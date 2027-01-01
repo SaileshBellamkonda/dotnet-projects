@@ -25,7 +25,7 @@ internal sealed record ScriptedServerOptions
 	/// <summary>
 	/// How long the server waits between the device closing its shell and sending the channel EOF and close. A real network operating
 	/// system needs a moment between echoing <c>exit</c> and closing the channel; zero reproduces a server that closes at the same instant
-	/// the client disposes its stream (the SSH.NET dispose deadlock that the session close timeout bounds).
+	/// the client disposes its stream (a close that the session close timeout bounds).
 	/// </summary>
 	public TimeSpan CloseDelay { get; init; } = TimeSpan.FromMilliseconds(100);
 
@@ -55,7 +55,7 @@ internal sealed record ScriptedServerOptions
 
 	/// <summary>
 	/// How many channels one connection may carry at once, shell included; <see langword="null"/> for no limit. A device of the Cisco IOS family accepts one: it refuses a further channel (the exec of an SCP
-	/// transfer) on a connection that already carries a shell. The refusal is the failure of the request, as FxSsh answers a request the application does not agree to.
+	/// transfer) on a connection that already carries a shell. The refusal is the failure of the request, as a server answers a request it does not agree to.
 	/// </summary>
 	public int? MaxChannelsPerConnection { get; init; }
 

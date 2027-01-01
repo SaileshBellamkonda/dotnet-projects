@@ -9,11 +9,30 @@ namespace GoldBull.Ssh.Client.Connection;
 
 /// <summary>A channel a client opened, with where the end of its program is kept.</summary>
 /// <remarks>Specification: RFC 4254 sections 5 and 6.10.</remarks>
-internal sealed class SshClientChannel(ISshConnection connection, ISshChannel inner, SshExitReport report, SshClientAudit audit) : ISshChannel, ISshSessionExitSource
+internal sealed class SshClientChannel(ISshConnection connection, ISshChannel inner, SshExitReport report, SshClientAudit audit, SshClientGate gate)
+	: ISshChannel, ISshSessionExitSource, ISshClientMiddlewareSlot
 {
 	private Action? _disposed;
 
+	// What the server gave this channel, which a command or shell on it is told to the middleware with.
+	private SshTerminalRequest? _terminal;
+
 	public SshSessionExit? ProgramExit => report.Exit;
+
+	public string? ClientName => gate.ClientName;
+
+	public SshClientIdentity Identity => gate.Identity;
+
+	public SshMiddlewareItems Items => gate.Items;
+
+	public ValueTask<TResult> PassAsync<TContext, TResult>(
+		Func<TContext> context,
+		Func<CancellationToken, ValueTask<TResult>> operation,
+		Func<SshAuditEvent> denied,
+		Func<string?, SshException> refusal,
+		CancellationToken cancellationToken = default)
+		where TContext : SshClientContext =>
+		gate.PassAsync(context, operation, denied, refusal, cancellationToken);
 
 	public ISshConnection Connection => connection;
 
@@ -29,13 +48,29 @@ internal sealed class SshClientChannel(ISshConnection connection, ISshChannel in
 
 	public async ValueTask<bool> SendRequestAsync(SshRequest request, CancellationToken cancellationToken = default)
 	{
-		// The requests that start something on the server are what is recorded.
-		if (inner.ChannelType == SshChannelTypes.SESSION)
+		// The requests that start something on the server are what is judged and recorded.
+		if (inner.ChannelType != SshChannelTypes.SESSION)
 		{
-			await RecordAsync(request, cancellationToken).ConfigureAwait(false);
+			return await inner.SendRequestAsync(request, cancellationToken).ConfigureAwait(false);
 		}
 
-		return await inner.SendRequestAsync(request, cancellationToken).ConfigureAwait(false);
+		bool succeeded = await gate.StartAsync(
+			request,
+			_terminal,
+			async token =>
+			{
+				await RecordAsync(request, token).ConfigureAwait(false);
+
+				return await inner.SendRequestAsync(request, token).ConfigureAwait(false);
+			},
+			cancellationToken).ConfigureAwait(false);
+
+		if (succeeded && request.Name == SshSessionRequestNames.PSEUDO_TERMINAL)
+		{
+			_terminal = Terminal(request);
+		}
+
+		return succeeded;
 	}
 
 	public ValueTask CompleteWritesAsync(CancellationToken cancellationToken = default) => inner.CompleteWritesAsync(cancellationToken);
@@ -53,6 +88,19 @@ internal sealed class SshClientChannel(ISshConnection connection, ISshChannel in
 			audit.DemandAsync(SshAuditEventTypes.SUBSYSTEM, action: null, SshSessionRequests.ParseSubsystem(request), cancellationToken),
 		_ => ValueTask.CompletedTask,
 	};
+
+	// A request the server took and this side cannot read describes no terminal.
+	private static SshTerminalRequest? Terminal(SshRequest request)
+	{
+		try
+		{
+			return SshSessionRequests.ParsePseudoTerminal(request);
+		}
+		catch (SshException)
+		{
+			return null;
+		}
+	}
 
 	public async ValueTask DisposeAsync()
 	{

@@ -44,7 +44,7 @@ public sealed class OpenSshChannelTests(OpenSshLabFixture fixture)
 
 	/// <summary>
 	/// A channel that carries a TCP connection through the server: with forwarding switched on, a connection to the server's own <c>sshd</c> returns its banner and carries what the test sends; a
-	/// port nobody listens on ends the stream without data. The shell is untouched.
+	/// port nobody listens on fails the open or ends the stream without data. The shell is untouched.
 	/// </summary>
 	[Fact(Timeout = TIMEOUT_MILLISECONDS)]
 	public async Task DirectTcpIp_ReachesAServiceBehindTheServer_AndAClosedPortEndsTheStream()

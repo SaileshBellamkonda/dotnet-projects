@@ -41,7 +41,7 @@ public sealed class NokiaSrlCommitPushOrchestrationTests(DtfxFixture fixture) : 
 	{
 		// Arrange
 		ConfigStore store = new();
-		using ScriptedSshServer device = new(SimulatedDevices.CommitModel("nokia_srl", store));
+		await using ScriptedSshServer device = await ScriptedSshServer.StartAsync(SimulatedDevices.CommitModel("nokia_srl", store), cancellationToken: TestContext.Current.CancellationToken);
 
 		// Act
 		DtfxRun<ConfigPushResultV2> run = await Host.RunPushAsync(new ConfigPushInputV2(DtfxOperations.Target(device, "nokia_srl"), Change(commit: true)) { Retry = DtfxOperations.Retry(1) }, TestContext.Current.CancellationToken);
@@ -65,7 +65,7 @@ public sealed class NokiaSrlCommitPushOrchestrationTests(DtfxFixture fixture) : 
 	{
 		// Arrange
 		ConfigStore store = new();
-		using ScriptedSshServer device = new(SimulatedDevices.CommitModel("nokia_srl", store));
+		await using ScriptedSshServer device = await ScriptedSshServer.StartAsync(SimulatedDevices.CommitModel("nokia_srl", store), cancellationToken: TestContext.Current.CancellationToken);
 
 		// Act
 		DtfxRun<ConfigPushResultV2> run = await Host.RunPushAsync(new ConfigPushInputV2(DtfxOperations.Target(device, "nokia_srl"), Change(commit: false)) { Retry = DtfxOperations.Retry(1) }, TestContext.Current.CancellationToken);

@@ -37,10 +37,13 @@ internal static class ProbeScenarios
 	/// The negative control: when the probes are not answered, the server cuts the session during the silence, which shows that the scenario above is decided by the answers and not by the server
 	/// being lenient.
 	/// </summary>
-	internal static async Task<TimeSpan> UnansweredProbesCutTheSessionAsync(IDeviceTransport transport, string silentCommand, string doneMarker, CancellationToken cancellationToken)
+	internal static async Task<TimeSpan> UnansweredProbesCutTheSessionAsync(IDeviceTransport transport, string silentCommand, string doneMarker, Action sent, CancellationToken cancellationToken)
 	{
 		Stopwatch watch = Stopwatch.StartNew();
 		await transport.WriteAsync(silentCommand + "\n", cancellationToken);
+		// The write returns once the text is queued, so it gets a moment to reach the wire before the caller cuts the client off.
+		await Task.Delay(TimeSpan.FromMilliseconds(500), cancellationToken);
+		sent();
 
 		_ = await Assert.ThrowsAsync<TimeoutException>(async () => await SshHarness.ReadUntilAsync(transport, doneMarker, TimeSpan.FromSeconds(40), cancellationToken));
 		watch.Stop();

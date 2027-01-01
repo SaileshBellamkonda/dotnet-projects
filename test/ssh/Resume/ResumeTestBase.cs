@@ -83,7 +83,7 @@ public abstract class ResumeTestBase : IAsyncLifetime
 	}
 
 	/// <summary>Makes the library's client, with resume unless said otherwise.</summary>
-	private protected ServiceProvider BuildClient(bool resume = true, ISshExtension? announced = null)
+	private protected ServiceProvider BuildClient(bool resume = true, ISshExtension? announced = null, Action<ISshClientBuilder>? configure = null)
 	{
 		ServiceCollection services = new();
 		ISshClientBuilder client = services.AddSshClient();
@@ -103,6 +103,7 @@ public abstract class ResumeTestBase : IAsyncLifetime
 			client.AddSessionResume(ResumeServer.OWNER);
 		}
 
+		configure?.Invoke(client);
 		ServiceProvider provider = services.BuildServiceProvider();
 		_owned.Add(provider);
 

@@ -41,7 +41,7 @@ public sealed class NokiaSrlCommitPushWorkflowTests(WorkflowFixture fixture) : I
 	{
 		// Arrange
 		ConfigStore store = new();
-		using ScriptedSshServer device = new(SimulatedDevices.CommitModel("nokia_srl", store));
+		await using ScriptedSshServer device = await ScriptedSshServer.StartAsync(SimulatedDevices.CommitModel("nokia_srl", store), cancellationToken: TestContext.Current.CancellationToken);
 
 		// Act
 		WorkflowRun<ConfigPushResultV2> run = await Host.RunPushAsync(new ConfigPushInputV2(WorkflowOperations.Target(device, "nokia_srl"), Change(commit: true)) { Retry = WorkflowOperations.Retry(1) }, TestContext.Current.CancellationToken);
@@ -65,7 +65,7 @@ public sealed class NokiaSrlCommitPushWorkflowTests(WorkflowFixture fixture) : I
 	{
 		// Arrange
 		ConfigStore store = new();
-		using ScriptedSshServer device = new(SimulatedDevices.CommitModel("nokia_srl", store));
+		await using ScriptedSshServer device = await ScriptedSshServer.StartAsync(SimulatedDevices.CommitModel("nokia_srl", store), cancellationToken: TestContext.Current.CancellationToken);
 
 		// Act
 		WorkflowRun<ConfigPushResultV2> run = await Host.RunPushAsync(new ConfigPushInputV2(WorkflowOperations.Target(device, "nokia_srl"), Change(commit: false)) { Retry = WorkflowOperations.Retry(1) }, TestContext.Current.CancellationToken);

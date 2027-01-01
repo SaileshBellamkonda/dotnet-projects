@@ -2,7 +2,7 @@
 
 #### A third-party package: the sample
 
-`samples/NetTiller.Sample`
+`samples/NetTiller/ThirdPartyExtension`
 is a set of verbs written the way a package outside this repository writes them, to prove that the public surface of the
 product is enough for the seams it shows and to show the shape. It references `NetTiller.Core`, `NetTiller.Profiles` and
 `NetTiller.Templates.TextExtract` (the core and the two packages whose seams it uses) and nothing else, declares no package
@@ -326,7 +326,7 @@ Each budget below is pinned by `test/architecture` (the repository's other budge
 | Project | May reference | Declared packages |
 |---|---|---|
 | `NetTiller.Core` | no NetTiller project | `Microsoft.Extensions.DependencyInjection.Abstractions`, `Microsoft.Extensions.Logging.Abstractions`, `Microsoft.Extensions.Options`, `Microsoft.Extensions.Options.ConfigurationExtensions`; no SSH library |
-| `NetTiller.Protocol.Ssh` | `NetTiller.Core` | `SSH.NET`; it is the only NetTiller project that declares it |
+| `NetTiller.Protocol.Ssh` | `NetTiller.Core`, and `Ssh.Client` of the SSH product | no package of its own |
 | `NetTiller.Protocol.Telnet` | `NetTiller.Core` | none |
 | `NetTiller.Protocol.RestConf` | `NetTiller.Core` | none; HTTPS is carried by `System.Net.Http`, and a step or activity layer of it is the only code under `src/` that references it besides an `Apps.*` project |
 | `NetTiller.Protocol.NetConf` | `NetTiller.Core` | none; TLS is `System.Net.Security`, and a step or activity layer of it is the only code under `src/` that references it besides an `Apps.*` project |
@@ -336,7 +336,7 @@ Each budget below is pinned by `test/architecture` (the repository's other budge
 | `NetTiller.Testing` | `NetTiller.Core` only | exactly `Microsoft.Extensions.DependencyInjection.Abstractions`; no framework reference and no test framework |
 | `NetTiller.Drivers.<Vendor>` | `NetTiller.Core` (required) and `NetTiller.Profiles` | none (`VendorDriverRuleTests`) |
 | `NetTiller.Drivers` | `NetTiller.Core` and vendor projects | none; under `src/` only an `Apps.*` project may reference it |
-| `samples/NetTiller.Sample` | exactly `NetTiller.Core`, `NetTiller.Profiles`, `NetTiller.Templates.TextExtract` | none |
+| `samples/NetTiller/ThirdPartyExtension` | exactly `NetTiller.Core`, `NetTiller.Profiles`, `NetTiller.Templates.TextExtract` | none |
 
 #### InternalsVisibleTo grants
 

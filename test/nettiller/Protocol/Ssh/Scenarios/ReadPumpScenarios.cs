@@ -63,7 +63,7 @@ internal static class ReadPumpScenarios
 		Assert.Equal(limit, failure.Limit);
 
 		Assert.True(await server.WaitForNoSessionsAsync(TimeSpan.FromSeconds(30), cancellationToken), "The server still had a session after the transport cut the flood off.");
-		Assert.True(transport.ReaderThread.Join(TimeSpan.FromSeconds(10)), "The reader thread did not stop.");
+		Assert.True(await SshHarness.EndsWithinAsync(transport.ReaderTask, TimeSpan.FromSeconds(10), cancellationToken), "The reader did not stop.");
 	}
 
 	/// <summary>

@@ -64,7 +64,9 @@ public sealed class SshIdentification
 	}
 
 	/// <summary>Gets the protocol version.</summary>
-	/// <value><c>2.0</c> for an instance made with the constructor.</value>
+	/// <value>
+	/// <c>2.0</c> for an instance made with the constructor. A server's may be <c>1.99</c>, which means 2.0.
+	/// </value>
 	public string ProtocolVersion { get; } = "2.0";
 
 	/// <summary>Gets the software version.</summary>
@@ -79,8 +81,10 @@ public sealed class SshIdentification
 	/// <remarks>
 	/// The character rules of a software version bind the sender only, so a peer's may hold a minus sign.
 	/// </remarks>
+	/// <param name="line">The line without its CR LF.</param>
+	/// <param name="fromServer">Whether a server sent the line, which may then name version 1.99.</param>
 	/// <exception cref="SshDisconnectedException">Thrown when the line is not an identification of version 2.0.</exception>
-	internal static SshIdentification Parse(ReadOnlySpan<byte> line)
+	internal static SshIdentification Parse(ReadOnlySpan<byte> line, bool fromServer = false)
 	{
 		// Gap TRN-G4.
 		if (line.ContainsAnyExceptInRange((byte)' ', (byte)'~'))
@@ -99,7 +103,7 @@ public sealed class SshIdentification
 		string protocolVersion = text[PREFIX.Length..versionEnd];
 
 		// Gaps TRN-G3, TRN-G41.
-		if (protocolVersion != "2.0")
+		if (protocolVersion != "2.0" && !(fromServer && protocolVersion == "1.99"))
 		{
 			throw Refused(SshDisconnectReason.ProtocolVersionNotSupported, "Only protocol version 2.0 is supported.");
 		}
@@ -112,6 +116,10 @@ public sealed class SshIdentification
 			? throw Refused(SshDisconnectReason.ProtocolError, "The identification has no software version.")
 			: new SshIdentification(protocolVersion, softwareVersion, space < 0 ? null : rest[(space + 1)..]);
 	}
+
+	/// <summary>Returns the identification line without its CR LF.</summary>
+	/// <returns>The line, such as <c>SSH-2.0-product_1.0 comments</c>, as the exchange hash takes it.</returns>
+	public override string ToString() => ToLine();
 
 	/// <summary>Returns the line without its CR LF, as the exchange hash takes it for this side.</summary>
 	internal string ToLine() => Comments is null

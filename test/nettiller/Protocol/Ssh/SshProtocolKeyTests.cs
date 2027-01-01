@@ -53,7 +53,7 @@ public sealed partial class SshProtocolKeyTests
 	public void Factory_Name_IsTheProtocolKey()
 	{
 		// Arrange
-		SshTransportFactory factory = new(static () => new SshOptions());
+		SshTransportFactory factory = new(static () => new SshOptions(), SshHarness.Stack);
 
 		// Act
 		string name = factory.Name;

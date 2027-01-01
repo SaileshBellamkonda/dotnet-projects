@@ -20,7 +20,10 @@ public sealed partial class ConnectTests : IDisposable
 
 	private readonly CancellationTokenSource _timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
 
-	public ConnectTests() => _timeout.CancelAfter(TimeSpan.FromSeconds(20));
+	public ConnectTests()
+	{
+		_timeout.CancelAfter(TimeSpan.FromSeconds(20));
+	}
 
 	private CancellationToken Token => _timeout.Token;
 
@@ -40,6 +43,21 @@ public sealed partial class ConnectTests : IDisposable
 		Assert.Equal(TestServer.USER, connection.UserName);
 		Assert.False(reply.Succeeded);
 		Assert.Single(server.AuthenticationRequests, static method => method == "password");
+	}
+
+	[Fact]
+	[Trait("Case", "TC-CONNECT-007")]
+	public async Task Connection_SaysWhatTheServerIdentifiedItselfWith()
+	{
+		await using TestServer server = new() { Identification = new SshIdentification("TestServer_1", "lab build") };
+		await using TestClient client = TestClient.Knowing(server.Connector, server.Entry());
+		Task<SshConnection> accepted = server.AcceptAsync(Token);
+
+		await using ISshConnection connection = await client.ConnectAsync(TestClient.Identity(), Token);
+		await accepted;
+
+		ISshServerIdentificationSource source = Assert.IsType<ISshServerIdentificationSource>(connection, exactMatch: false);
+		Assert.Equal("SSH-2.0-TestServer_1 lab build", source.ServerIdentification);
 	}
 
 	[Fact]

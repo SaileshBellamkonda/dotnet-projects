@@ -9,8 +9,7 @@ namespace GoldBull.NetTiller.Protocol.Ssh;
 /// Observes the outcome of work that was started on the thread pool and that nobody waits for any more.
 /// </summary>
 /// <remarks>
-/// A blocking call of the SSH library runs on the thread pool so that the caller never blocks and can give up on it; when the caller gives up (cancellation, timeout) the call keeps running
-/// until the teardown of the connection frees it. Whatever it throws then must not surface as an unobserved task exception.
+/// Work such as dropping a connection that did not close in time is started and not awaited. Whatever it throws must not surface as an unobserved task exception.
 /// </remarks>
 internal static class SshTaskObserver
 {

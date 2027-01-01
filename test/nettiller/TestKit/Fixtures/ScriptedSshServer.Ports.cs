@@ -7,10 +7,6 @@ using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Threading.Channels;
 
-using FxSsh;
-using FxSsh.Algorithms;
-using FxSsh.Services;
-
 namespace GoldBull.NetTiller.TestKit.Fixtures;
 
 internal sealed partial class ScriptedSshServer
@@ -88,51 +84,30 @@ internal sealed partial class ScriptedSshServer
 		throw new InvalidOperationException(string.Create(CultureInfo.InvariantCulture, $"The probe offered only ports that running servers already hold, in {MAX_PROBES} offers."));
 	}
 
-	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The started server is returned to the caller, which owns it; a server that failed to start is stopped before the next attempt.")]
-	private static (SshServer Server, int Port) StartOnAFreePort(Func<int> probe, Func<int, SshServer> create)
+	private static async Task<(InProcessSshHost Server, int Port)> StartOnAFreePortAsync(Func<int> probe, Func<int, CancellationToken, Task<InProcessSshHost>> create, CancellationToken cancellationToken = default)
 	{
-		// FxSsh cannot report the port of a listener that was started on port 0 without reading a private field, so the port is chosen first (see the remarks of the class). A failed attempt costs a fresh server instance: a server whose start failed cannot be started again.
+		// The port is chosen first and claimed, so that no other server of the tests is offered it. A failed attempt costs a fresh server instance.
 		for (int attempt = 1; ; attempt++)
 		{
 			int port = ClaimPort(probe);
-			SshServer? candidate = null;
 			bool started = false;
 			try
 			{
-				candidate = create(port);
-				candidate.Start();
+				InProcessSshHost server = await create(port, cancellationToken).ConfigureAwait(false);
 				started = true;
-				return (candidate, port);
+				return (server, port);
 			}
-			catch (Exception ex) when (attempt < PORT_ATTEMPTS && ex is SocketException or IOException)
+			catch (SocketException) when (attempt < PORT_ATTEMPTS)
 			{
 				// Somebody took the port between the probe and the start: the next attempt asks the probe again.
-				_ = ex;
 			}
 			finally
 			{
 				if (!started)
 				{
-					if (candidate is not null)
-					{
-						StopQuietly(candidate);
-					}
-
 					ReleasePort(port);
 				}
 			}
-		}
-	}
-
-	private static void StopQuietly(SshServer server)
-	{
-		try
-		{
-			server.Stop();
-		}
-		catch (Exception ex) when (ex is SocketException or IOException or InvalidOperationException or ObjectDisposedException)
-		{
-			_ = ex;
 		}
 	}
 }

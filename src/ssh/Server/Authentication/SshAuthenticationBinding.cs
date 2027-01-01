@@ -5,6 +5,7 @@
 
 using System.Net;
 
+using GoldBull.Ssh.Protocol.Middleware;
 using GoldBull.Ssh.Server.Accounts;
 
 namespace GoldBull.Ssh.Server.Authentication;
@@ -23,4 +24,11 @@ internal sealed record SshAuthenticationBinding(
 	Func<SshTransportProtections> Protection,
 	ReadOnlyMemory<byte> SessionId,
 	IDisposable? KeyExchangeState,
-	ISshAccountLogin? AccountLogin = null);
+	ISshAccountLogin? AccountLogin = null)
+{
+	/// <summary>
+	/// Gets the custom slot of a login, asked after the built-in checks and before an account session is opened.
+	/// </summary>
+	/// <value><see langword="null"/> passes every login.</value>
+	public Func<SshAuthenticatedUser, CancellationToken, ValueTask<SshMiddlewareResult>>? PassLogin { get; init; }
+}

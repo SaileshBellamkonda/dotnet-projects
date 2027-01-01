@@ -46,7 +46,7 @@ public sealed partial class ServerAlgorithmsTests
 	public async Task SampleChaCha20Poly1305_CarriesASessionUnderEitherName(string name)
 	{
 		void Add(ISshBuilder builder) => builder.ConfigureAlgorithms(algorithms => algorithms
-			.AddBouncyCastleAlgorithms()
+			.AddChaCha20Poly1305()
 			.UpdateAlgorithmOrder(Ends.OWNER, SshAlgorithmCategory.Cipher, _ => [name]));
 		await using LibraryServer server = await LibraryServer.StartAsync(_listener, [_hostKey], Add, Token);
 		await using LibraryClient client = new(new QueueConnector(_listener), Add);

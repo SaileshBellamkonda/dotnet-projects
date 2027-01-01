@@ -52,6 +52,10 @@ internal static partial class SshTestCaseRules
 		// Seeded mutation of the input of every parser. Each class says in its comments which input it mutates, and no
 		// test-case documents are written for them.
 		SshRepositoryFiles.TEST_FOLDER + "/Fuzz/",
+
+		// The tests of the BouncyCastle package have no test-case documents: each class says in its comments what it proves
+		// and where its expectations come from.
+		SshRepositoryFiles.TEST_FOLDER + "/Algorithms/BouncyCastle/",
 	];
 
 	/// <summary>

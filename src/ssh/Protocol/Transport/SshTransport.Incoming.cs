@@ -221,7 +221,7 @@ public sealed partial class SshTransport
 		{
 			case SshMessageNumbers.DISCONNECT:
 				SshDisconnect disconnect = ReadDisconnect(payload);
-				SshTransportLog.PeerDisconnected(_options.Logger, disconnect.Reason, ForLog(disconnect.Description));
+				SshTransportLog.PeerDisconnected(_options.Logger, disconnect.Reason, ForLog(SshPeerTextKind.DisconnectDescription, disconnect.Description));
 
 				throw new SshDisconnectedException("The peer ended the connection.")
 				{
@@ -301,7 +301,7 @@ public sealed partial class SshTransport
 			listener(new SshDebugMessage
 			{
 				AlwaysDisplay = alwaysDisplay,
-				LogText = SshPeerText.ForLog(text),
+				LogText = SshPeerText.ForLog(Filtered(SshPeerTextKind.DebugMessage, text)),
 				TerminalText = SshPeerText.ForTerminal(text),
 			});
 		}

@@ -89,7 +89,7 @@ public sealed class OpenSshServerFixture : IAsyncLifetime
 		HostbasedUsesNameFromPacketOnly yes
 		IgnoreRhosts shosts-only
 		IgnoreUserKnownHosts no
-		KexAlgorithms +diffie-hellman-group14-sha256
+		KexAlgorithms +diffie-hellman-group14-sha256,diffie-hellman-group16-sha512,diffie-hellman-group18-sha512,diffie-hellman-group-exchange-sha256,diffie-hellman-group14-sha1,diffie-hellman-group-exchange-sha1,diffie-hellman-group1-sha1,curve25519-sha256@libssh.org
 		Ciphers +aes128-cbc,aes192-cbc,aes256-cbc,3des-cbc
 		MACs +hmac-sha1-96,hmac-md5,hmac-md5-96
 		HostKeyAlgorithms +ssh-rsa

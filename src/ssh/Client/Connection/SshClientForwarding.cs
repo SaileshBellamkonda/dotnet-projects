@@ -4,6 +4,9 @@
 // ----------------------------------------------------------------------------------
 
 using System.Diagnostics.CodeAnalysis;
+using System.Text;
+
+using GoldBull.Ssh.Protocol.Packets;
 
 namespace GoldBull.Ssh.Client.Connection;
 
@@ -22,6 +25,10 @@ internal sealed class SshClientForwarding(
 	SshLimits limits,
 	TimeProvider time)
 {
+	// RFC 4254 section 7.1. A server listens for it whether or not this client has a protocol for it.
+	private const string TCP_LISTEN = "tcpip-forward";
+	private const string TCP_CONNECT = "direct-tcpip";
+
 	// How long the server may stay silent after the target has sent all it has, as on a server.
 	private static readonly TimeSpan Linger = TimeSpan.FromSeconds(5);
 
@@ -91,6 +98,90 @@ internal sealed class SshClientForwarding(
 
 			throw;
 		}
+	}
+
+	/// <summary>Says whether a global request asks the server to listen, and where.</summary>
+	/// <param name="request">The request.</param>
+	/// <param name="kind">What it forwards.</param>
+	/// <param name="binding">
+	/// The place; <see langword="null"/> where the request is no listen request, or its fields cannot be read.
+	/// </param>
+	/// <returns>Whether it is a listen request: of a registered protocol, or one for TCP.</returns>
+	public bool TryDescribeListen(SshRequest request, out SshForwardingKind kind, out SshForwardingEndpoint? binding)
+	{
+		binding = null;
+		ISshForwardingProtocol? protocol = protocols.FirstOrDefault(item => item.ListenRequestName == request.Name);
+		kind = Kind(protocol?.DirectChannelType, request.Name);
+
+		if (protocol is null && request.Name != TCP_LISTEN)
+		{
+			return false;
+		}
+
+		try
+		{
+			binding = protocol?.DecodeBinding(request.Data.Span) ?? TcpEndpoint(request.Data.Span);
+		}
+		catch (SshException)
+		{
+			// What cannot be read is still asked of the server, so it is judged and recorded without a place.
+		}
+
+		return true;
+	}
+
+	/// <summary>Says whether a channel asks the server to connect somewhere, and where.</summary>
+	/// <param name="channelType">The type the channel is opened with.</param>
+	/// <param name="data">The type-specific data of the request to open it.</param>
+	/// <param name="kind">What it forwards.</param>
+	/// <param name="target">The place; <see langword="null"/> where the data cannot be read.</param>
+	/// <returns>Whether it is a channel of a registered protocol, or one for TCP.</returns>
+	public bool TryDescribeConnect(
+		string channelType,
+		ReadOnlyMemory<byte> data,
+		out SshForwardingKind kind,
+		out SshForwardingEndpoint? target)
+	{
+		target = null;
+		ISshForwardingProtocol? protocol = protocols.FirstOrDefault(item => item.DirectChannelType == channelType);
+		kind = Kind(channelType, listenRequestName: null);
+
+		if (protocol is null && kind == SshForwardingKind.Other)
+		{
+			return false;
+		}
+
+		try
+		{
+			target = protocol?.DecodeChannelOpen(data.Span).Target ?? TcpEndpoint(data.Span);
+		}
+		catch (SshException)
+		{
+			// The server is still asked, so it is judged without a place.
+		}
+
+		return true;
+	}
+
+	/// <summary>Gets what the forwarding protocol of a name forwards.</summary>
+	public SshForwardingKind KindOf(string protocolName)
+	{
+		ISshForwardingProtocol? protocol = protocols.FirstOrDefault(item => item.Name == protocolName);
+
+		return Kind(protocol?.DirectChannelType, protocol?.ListenRequestName);
+	}
+
+	// By the names of the wire, which say it whatever a registration is called.
+	private static SshForwardingKind Kind(string? directChannelType, string? listenRequestName) =>
+		directChannelType == TCP_CONNECT || listenRequestName == TCP_LISTEN ? SshForwardingKind.Tcp : SshForwardingKind.Other;
+
+	// An address and a port, as a request to listen or to connect starts (RFC 4254 sections 7.1 and 7.2).
+	private static SshForwardingEndpoint TcpEndpoint(ReadOnlySpan<byte> data)
+	{
+		SshDataReader reader = new(data);
+		string address = Encoding.UTF8.GetString(reader.ReadString());
+
+		return new SshForwardingEndpoint(address, (int)reader.ReadUInt32());
 	}
 
 	private ISshForwardingConnector? ConnectorOf(string protocolName) => connectors.LastOrDefault(item => item.ProtocolName == protocolName);

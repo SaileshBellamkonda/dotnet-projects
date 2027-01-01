@@ -8,9 +8,9 @@ using GoldBull.NetTiller.TestKit.Fixtures;
 namespace GoldBull.NetTiller.Protocol.Ssh;
 
 /// <summary>
-/// The server's own keep-alive probes against a real OpenSSH server. The in-process server cannot decide this: it probes with global requests, which the SSH library always answers, while OpenSSH
-/// probes with a channel request that the library answers with a failure unless the transport removes it from the requests the library knows, and a probe that is answered with a failure counts as an
-/// answer. The pair below is the proof: the same server and the same silent command, once with the probes answered (the transport as shipped) and once with them left to the library.
+/// The server's own keep-alive probes against a real OpenSSH server. The in-process server cannot decide this: it probes with global requests, while OpenSSH probes with a channel request, which the
+/// SSH library answers with a failure, and a probe that is answered with a failure counts as an answer. The pair below is the proof: the same server and the same silent command, once as shipped
+/// and once with what the client sends held back, so no probe is answered.
 /// </summary>
 /// <param name="fixture">The container of the Docker tier.</param>
 [Trait("Category", "Docker")]
@@ -60,11 +60,11 @@ public sealed class OpenSshProbeTests(OpenSshLabFixture fixture)
 	}
 
 	/// <summary>
-	/// The negative control of the test above: with the probes left to the SSH library (the transport does not remove the request the library knows), the same server cuts the same session during the
-	/// silence and logs <c>client not responding</c> for it. The keep-alive the library sends on its own (ten seconds) is too slow to help, which is the behaviour this transport was written to fix.
+	/// The negative control of the test above: with what the client sends held back while the command is silent, no probe is answered, and the same server cuts the same session during the silence and
+	/// logs <c>client not responding</c> for it.
 	/// </summary>
 	[Fact(Timeout = TIMEOUT_MILLISECONDS)]
-	public async Task ServerProbe2x2_WithTheProbesLeftToTheLibrary_TheServerCutsTheSession()
+	public async Task ServerProbe2x2_WithTheProbesUnanswered_TheServerCutsTheSession()
 	{
 		CancellationToken ct = TestContext.Current.CancellationToken;
 		SshLab lab = await fixture.RequireAsync();
@@ -73,15 +73,16 @@ public sealed class OpenSshProbeTests(OpenSshLabFixture fixture)
 		{
 			await lab.ApplySshdConfigAsync(_shortServerWindow, ct);
 			SshScenarioEndpoint endpoint = OpenSshLabFixture.EndpointOf(lab);
-			SshOptions options = endpoint.Pinned();
-			options.AnswerServerProbes = false;
+			Assert.True(endpoint.Host is "localhost" or "127.0.0.1", "The relay of this test forwards to the loopback interface only.");
+			using CountingRelay relay = new(endpoint.Port);
+			SshScenarioEndpoint relayed = endpoint with { Host = "127.0.0.1", Port = relay.Port };
 			int timeoutsBefore = await lab.CountLogAsync(CLIENT_TIMEOUT_LINE, ct);
-			await using IDeviceTransport transport = await SshHarness.Factory(options).CreateAsync(endpoint.Request(), ct);
+			await using IDeviceTransport transport = await SshHarness.Factory(relayed.Pinned()).CreateAsync(relayed.Request(), ct);
 
-			TimeSpan cutAfter = await ProbeScenarios.UnansweredProbesCutTheSessionAsync(transport, SILENT_COMMAND, DONE_MARKER, ct);
+			TimeSpan cutAfter = await ProbeScenarios.UnansweredProbesCutTheSessionAsync(transport, SILENT_COMMAND, DONE_MARKER, relay.HoldClient, ct);
 
 			Assert.Equal(timeoutsBefore + 1, await lab.WaitForLogCountAsync(CLIENT_TIMEOUT_LINE, timeoutsBefore + 1, ct));
-			TestMetrics.Report($"OpenSSH negative control (probes left to the library): the server cut the session after {cutAfter.TotalSeconds:0.00} s and logged the timeout");
+			TestMetrics.Report($"OpenSSH negative control (probes unanswered): the server cut the session after {cutAfter.TotalSeconds:0.00} s and logged the timeout");
 		}
 		finally
 		{

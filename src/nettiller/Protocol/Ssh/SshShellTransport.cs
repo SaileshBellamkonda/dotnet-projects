@@ -3,35 +3,28 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-using Renci.SshNet;
-using Renci.SshNet.Common;
+using GoldBull.Ssh.Channels;
+using GoldBull.Ssh.Client.Sessions;
+using GoldBull.Ssh.Models;
 
 namespace GoldBull.NetTiller.Protocol.Ssh;
 
 /// <summary>
-/// The interactive shell channel of an <see cref="SshConnection"/> as an <see cref="IDeviceTransport"/>: one dedicated reader thread pumps the shell stream into the bounded
-/// <see cref="TransportInbox"/> that the session engine waits on, and writes go through the asynchronous write path.
+/// The interactive shell channel of an <see cref="SshConnection"/> as an <see cref="IDeviceTransport"/>: one reader task pumps the shell stream into the bounded <see cref="TransportInbox"/> that the
+/// session engine waits on, and writes go through the asynchronous write path.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Read model.</b> The shell stream of the SSH library has blocking reads only and keeps every received byte in a buffer that grows without bound until someone reads it; the library does not
-/// slow the device down (a client that does not read received 502 MiB in 6 seconds). One thread per session therefore blocks in <c>Read</c> (never <c>Expect</c>) and moves each chunk to the
-/// inbox as soon as it arrives. The inbox is bounded by <see cref="DeviceTransportRequest.MaxBufferedOutputLength"/>; when a device floods a session nobody reads, the reader stops, the
-/// connection is torn down (it would otherwise keep reading and discarding for ever) and the next read fails with a <see cref="DeviceOutputLimitExceededException"/>. The decoder of the inbox
-/// is stateful, so a multi-byte character split across two reads is reassembled.
+/// <b>Read model.</b> The reader takes each chunk as soon as it arrives and moves it to the inbox, so the window of the channel never holds the device back. The inbox is bounded by
+/// <see cref="DeviceTransportRequest.MaxBufferedOutputLength"/>; when a device floods a session nobody reads, the reader stops, the connection is torn down and the next read fails with a
+/// <see cref="DeviceOutputLimitExceededException"/>. The decoder of the inbox is stateful, so a multi-byte character split across two reads is reassembled. Standard error is read and discarded,
+/// because unread data would fill the window of the channel; a pseudo-terminal carries it on standard output.
 /// </para>
 /// <para>
-/// <b>Remote close.</b> A clean logout closes the channel and the library disposes the stream, which ends the reader, but not before it has handed over what the device sent: the stream keeps
-/// the received bytes until they are read and only then reports the end. The close event therefore never completes the inbox. It marks the transport closed (<see cref="IsAlive"/> turns
-/// <see langword="false"/>), and the reader completes the inbox itself once its last read has returned and its text is queued; the close can be seen while the reader still holds or has yet to
-/// take the last output, and completing the inbox from the event would drop that output. A pending <see cref="WaitForDataAsync"/> returns <see langword="false"/> as soon as the reader has finished.
-/// A dropped connection raises only <c>ErrorOccurred</c> and wakes nothing, so that event completes the inbox at once (a pending wait returns promptly even when the teardown is slow, and output
-/// that had not reached the inbox by then is not guaranteed to be delivered) and tears the connection down client first, which disposes the stream and ends the reader. An abort or a dispose of
-/// the transport ends the waits at once as well. A peer that goes silent without closing is detected by the read timeouts of the engine, not here.
-/// </para>
-/// <para>
-/// <b>Threads.</b> The event handlers run on the library's message-loop thread and only set flags, log the type of a failure once, start the teardown and, for a lost connection, complete the
-/// inbox; they never wait. The reader thread belongs to this transport; <see cref="DisposeAsync"/> joins it after the connection was torn down, bounded by the close limit.
+/// <b>Remote close.</b> A clean logout closes the channel. That marks the transport closed (<see cref="IsAlive"/> turns <see langword="false"/>) and does not complete the inbox: the reader completes it
+/// itself once its last read has returned and its text is queued, because completing it from the close would drop output the reader has not queued yet. A lost connection completes the inbox at once, so a
+/// pending <see cref="WaitForDataAsync"/> returns promptly (output that had not reached the inbox by then is not guaranteed to be delivered). An abort or a dispose of the transport ends the waits at once as
+/// well. A peer that goes silent without closing is detected by the read timeouts of the engine, not here.
 /// </para>
 /// </remarks>
 [SuppressMessage("Usage", "CA2213:Disposable fields should be disposed",
@@ -42,15 +35,15 @@ internal sealed class SshShellTransport : IDeviceTransport, IAbortableTransport,
 
 	private readonly SshConnection _connection;
 
-	private readonly ShellStream _stream;
+	private readonly ISshRemoteProgram _shell;
+
+	private readonly Stream _stream;
 
 	private readonly TransportInbox _inbox;
 
 	private readonly Encoding _encoding;
 
 	private readonly SemaphoreSlim _writeGate = new(1, 1);
-
-	private readonly Thread _reader;
 
 	private readonly TaskCompletionSource _readerExited = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -67,15 +60,11 @@ internal sealed class SshShellTransport : IDeviceTransport, IAbortableTransport,
 	private SshShellTransport(SshConnection connection, DeviceTransportRequest request)
 	{
 		_connection = connection;
-		_stream = connection.Shell ?? throw new InvalidOperationException("The connection has no interactive shell.");
+		_shell = connection.Shell ?? throw new InvalidOperationException("The connection has no interactive shell.");
+		_stream = _shell.Channel.Stream;
 		_encoding = connection.Encoding;
 		_maxBufferedChars = request.MaxBufferedOutputLength;
 		_inbox = new TransportInbox(connection.Encoding, connection.TimeProvider, request.MaxBufferedOutputLength);
-		_reader = new Thread(ReadLoop)
-		{
-			IsBackground = true,
-			Name = "nt-ssh-reader",
-		};
 	}
 
 	/// <inheritdoc/>
@@ -83,19 +72,7 @@ internal sealed class SshShellTransport : IDeviceTransport, IAbortableTransport,
 	{
 		get
 		{
-			if (Volatile.Read(ref _closed) != 0 || Volatile.Read(ref _disposed) != 0 || !_connection.IsConnected)
-			{
-				return false;
-			}
-
-			try
-			{
-				return _stream.CanWrite;
-			}
-			catch (ObjectDisposedException)
-			{
-				return false;
-			}
+			return Volatile.Read(ref _closed) == 0 && Volatile.Read(ref _disposed) == 0 && _connection.IsConnected && !_shell.Channel.Closed.IsCompleted;
 		}
 	}
 
@@ -106,9 +83,9 @@ internal sealed class SshShellTransport : IDeviceTransport, IAbortableTransport,
 	/// <inheritdoc/>
 	DeviceConnectionDetails IDeviceConnectionDetailsSource.ConnectionDetails => Details;
 
-	/// <summary>Gets the thread that moves the shell stream into the inbox.</summary>
-	/// <value>The reader thread; for tests that prove no thread is left behind.</value>
-	internal Thread ReaderThread => _reader;
+	/// <summary>Gets the reader that moves the shell stream into the inbox.</summary>
+	/// <value>A task that completes when the reader has stopped; for tests that prove the reader ends.</value>
+	internal Task ReaderTask => _readerExited.Task;
 
 	/// <summary>Gets the connection this transport sits on.</summary>
 	/// <value>The connection.</value>
@@ -168,15 +145,11 @@ internal sealed class SshShellTransport : IDeviceTransport, IAbortableTransport,
 		await _writeGate.WaitAsync(cancellationToken).ConfigureAwait(false);
 		try
 		{
-			// The stream sends when its buffer is full and the send waits for the window of the device without observing a token, so the write runs on the pool: the caller is never
-			// blocked, and a cancelled write cannot be taken back, which is why it ends the connection (see below).
-			Task write = Task.Run(() => WriteAndFlush(bytes), CancellationToken.None);
-			SshTaskObserver.ObserveFailure(write);
-			await write.WaitAsync(cancellationToken).ConfigureAwait(false);
+			await _stream.WriteAsync(bytes, cancellationToken).ConfigureAwait(false);
 		}
 		catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
 		{
-			// A write that was cancelled while it was running left an unknown part of the text on the wire: the shell cannot be used any more, and the blocked send is freed by the teardown.
+			// A write that was cancelled while it was running left an unknown part of the text on the wire: the shell cannot be used any more.
 			Abort();
 			throw;
 		}
@@ -198,7 +171,7 @@ internal sealed class SshShellTransport : IDeviceTransport, IAbortableTransport,
 		_inbox.WaitForDataAsync(timeout, cancellationToken);
 
 	/// <inheritdoc/>
-	/// <remarks>Marks the transport closed and starts the client-first teardown of the connection; see <see cref="SshConnection"/>.</remarks>
+	/// <remarks>Marks the transport closed and starts the teardown of the connection; see <see cref="SshConnection"/>.</remarks>
 	public void Abort()
 	{
 		MarkClosed();
@@ -207,8 +180,8 @@ internal sealed class SshShellTransport : IDeviceTransport, IAbortableTransport,
 
 	/// <inheritdoc/>
 	/// <remarks>
-	/// Idempotent and never throws. Tears the connection down client first (bounded by the close limit of the request), then joins the reader thread, which the teardown woke by disposing
-	/// the shell stream. A reader that has not stopped by then is left behind and logged. Every call returns the same task, which completes when that close has finished, also a call that
+	/// Idempotent and never throws. Tears the connection down (bounded by the close limit of the request), then waits for the reader, which the end of the connection woke. A reader that has not
+	/// stopped by then is left behind and logged. Every call returns the same task, which completes when that close has finished, also a call that
 	/// arrives while the first one is still starting it.
 	/// </remarks>
 	public ValueTask DisposeAsync()
@@ -239,11 +212,6 @@ internal sealed class SshShellTransport : IDeviceTransport, IAbortableTransport,
 			MarkClosed();
 			await _connection.DisposeAsync().ConfigureAwait(false);
 
-			if (!_reader.IsAlive)
-			{
-				return;
-			}
-
 			try
 			{
 				await _readerExited.Task.WaitAsync(_connection.CloseTimeout, _connection.TimeProvider).ConfigureAwait(false);
@@ -261,35 +229,32 @@ internal sealed class SshShellTransport : IDeviceTransport, IAbortableTransport,
 
 	private void Attach()
 	{
-		_stream.Closed += OnClosed;
-		_stream.ErrorOccurred += OnError;
-		_connection.Client.ErrorOccurred += OnError;
-		_reader.Start();
+		_ = _shell.Channel.Closed.ContinueWith(
+			static (_, state) => ((SshShellTransport)state!).MarkClosedByDevice(),
+			this,
+			CancellationToken.None,
+			TaskContinuationOptions.ExecuteSynchronously,
+			TaskScheduler.Default);
+		_ = _connection.Lost.ContinueWith(
+			static (_, state) => ((SshShellTransport)state!).MarkClosed(),
+			this,
+			CancellationToken.None,
+			TaskContinuationOptions.OnlyOnRanToCompletion,
+			TaskScheduler.Default);
+		_ = Task.Run(() => ReadLoopAsync(CancellationToken.None), CancellationToken.None);
+		_ = Task.Run(() => DrainErrorAsync(CancellationToken.None), CancellationToken.None);
 
-		// A failure between opening the shell and the subscription raised nothing anyone saw. A connection that is gone ends the waits at once. A channel that the device closed meanwhile still holds
-		// what the device sent before: the reader takes it and completes the inbox when the stream ends.
+		// A connection that is gone ends the waits at once. A channel that the device closed meanwhile still holds what the device sent before: the reader takes it and completes the inbox when the
+		// stream ends.
 		if (!_connection.IsConnected)
 		{
 			MarkClosed();
 		}
-		else if (!_stream.CanWrite)
-		{
-			MarkClosedByDevice();
-		}
-	}
-
-	// The handlers below run on the library's message-loop thread: they flag and start the teardown, complete the inbox only for a lost connection, and never wait for anything.
-	private void OnClosed(object? sender, EventArgs e) => MarkClosedByDevice();
-
-	private void OnError(object? sender, ExceptionEventArgs e)
-	{
-		MarkClosed();
-		_connection.Abort(e.Exception);
 	}
 
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types",
-		Justification = "The reader owns its thread: an exception that escaped it would end the process, and any failure of the stream means the channel is gone, which is recorded as a close.")]
-	private void ReadLoop()
+		Justification = "The reader owns its task: an exception that escaped it would be unobserved, and any failure of the stream means the channel is gone, which is recorded as a close.")]
+	private async Task ReadLoopAsync(CancellationToken cancellationToken = default)
 	{
 		byte[] buffer = new byte[READ_BUFFER_SIZE];
 		bool overflowed = false;
@@ -297,7 +262,7 @@ internal sealed class SshShellTransport : IDeviceTransport, IAbortableTransport,
 		{
 			while (true)
 			{
-				int read = _stream.Read(buffer, 0, buffer.Length);
+				int read = await _stream.ReadAsync(buffer, cancellationToken).ConfigureAwait(false);
 				if (read <= 0)
 				{
 					break;
@@ -333,14 +298,22 @@ internal sealed class SshShellTransport : IDeviceTransport, IAbortableTransport,
 		}
 	}
 
-	private void WriteAndFlush(byte[] bytes)
+	[SuppressMessage("Design", "CA1031:Do not catch general exception types",
+		Justification = "The drain owns its task: an exception that escaped it would be unobserved, and any failure of the stream means the channel is gone.")]
+	private async Task DrainErrorAsync(CancellationToken cancellationToken = default)
 	{
-		_stream.Write(bytes, 0, bytes.Length);
-		_stream.Flush();
+		try
+		{
+			await _shell.Channel.GetExtendedDataStream(SshExtendedDataTypes.STANDARD_ERROR).CopyToAsync(Stream.Null, cancellationToken).ConfigureAwait(false);
+		}
+		catch (Exception ex) when (ex is not OutOfMemoryException)
+		{
+			_ = ex;
+		}
 	}
 
 	// The device closed the channel: the transport is closed, but the inbox stays open until the reader has queued what the stream still holds, because output the reader has not queued yet would be dropped
-	// by a completed inbox. The library disposes the stream on that close, so the reader reads the rest, sees the end and completes the inbox in its own finally block.
+	// by a completed inbox.
 	private void MarkClosedByDevice() => _ = Interlocked.Exchange(ref _closed, 1);
 
 	private void MarkClosed()

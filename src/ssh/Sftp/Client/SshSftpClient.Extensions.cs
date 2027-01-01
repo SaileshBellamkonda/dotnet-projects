@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using GoldBull.Ssh.Sftp.Client.Middleware;
+
 using static GoldBull.Ssh.Sftp.Client.SshSftpKnownExtensions;
 
 namespace GoldBull.Ssh.Sftp.Client;
@@ -16,21 +18,36 @@ internal sealed partial class SshSftpClient
 	{
 		ArgumentNullException.ThrowIfNull(userName);
 
-		return NameAsync(Extended(HOME_DIRECTORY, Fields(userName)), cancellationToken);
+		SshSftpExtendedMessage request = Extended(HOME_DIRECTORY, Fields(userName));
+
+		return AskAsync(SshSftpClientOperation.ReadHomeDirectory, path: null, token => NameAsync(request, token), cancellationToken: cancellationToken);
 	}
 
 	/// <inheritdoc/>
-	public ValueTask<string> CreateTemporaryDirectoryAsync(CancellationToken cancellationToken = default) =>
-		NameAsync(Extended(MAKE_TEMPORARY_FOLDER, ReadOnlyMemory<byte>.Empty), cancellationToken);
+	public ValueTask<string> CreateTemporaryDirectoryAsync(CancellationToken cancellationToken = default)
+	{
+		SshSftpExtendedMessage request = Extended(MAKE_TEMPORARY_FOLDER, ReadOnlyMemory<byte>.Empty);
+
+		return AskAsync(SshSftpClientOperation.CreateTemporaryDirectory, path: null, token => NameAsync(request, token), cancellationToken: cancellationToken);
+	}
 
 	/// <inheritdoc/>
 	public async ValueTask<SshSftpSpace> GetSpaceAsync(string path, CancellationToken cancellationToken = default)
 	{
 		ArgumentException.ThrowIfNullOrEmpty(path);
-		SshSftpPendingRequest pending = await PostAsync(Extended(SPACE_AVAILABLE, Fields(path)), cancellationToken).ConfigureAwait(false);
-		SshSftpExtendedReplyMessage reply = await SshSftpReplies.ValueAsync<SshSftpExtendedReplyMessage>(pending).ConfigureAwait(false);
+		SshSftpExtendedMessage request = Extended(SPACE_AVAILABLE, Fields(path));
 
-		return ReadSpace(reply.Data, Version);
+		return await AskAsync(
+			SshSftpClientOperation.ReadSpace,
+			path,
+			async token =>
+			{
+				SshSftpPendingRequest pending = await PostAsync(request, token).ConfigureAwait(false);
+				SshSftpExtendedReplyMessage reply = await SshSftpReplies.ValueAsync<SshSftpExtendedReplyMessage>(pending).ConfigureAwait(false);
+
+				return ReadSpace(reply.Data, Version);
+			},
+			cancellationToken: cancellationToken).ConfigureAwait(false);
 	}
 
 	/// <inheritdoc/>
@@ -39,7 +56,9 @@ internal sealed partial class SshSftpClient
 		ArgumentException.ThrowIfNullOrEmpty(sourcePath);
 		ArgumentException.ThrowIfNullOrEmpty(targetPath);
 
-		return ConfirmedAsync(Extended(COPY_FILE, CopyFields(sourcePath, targetPath, overwrite)), cancellationToken);
+		SshSftpExtendedMessage request = Extended(COPY_FILE, CopyFields(sourcePath, targetPath, overwrite));
+
+		return TellAsync(SshSftpClientOperation.CopyFile, sourcePath, token => ConfirmedAsync(request, token), targetPath, cancellationToken: cancellationToken);
 	}
 
 	/// <inheritdoc/>
@@ -53,20 +72,30 @@ internal sealed partial class SshSftpClient
 			throw new ArgumentException("An extension of your own is named name@domain.", nameof(name));
 		}
 
-		SshSftpPendingRequest pending = await PostAsync(Extended(name, data), cancellationToken).ConfigureAwait(false);
-		SshSftpIdentifiedMessage reply = await pending.Reply.ConfigureAwait(false);
+		SshSftpExtendedMessage request = Extended(name, data);
 
-		if (reply is SshSftpStatusMessage status && status.Code != SshSftpStatusCode.Ok)
-		{
-			throw SshSftpReplies.Failed(status);
-		}
+		return await AskAsync(
+			SshSftpClientOperation.Extension,
+			path: null,
+			async token =>
+			{
+				SshSftpPendingRequest pending = await PostAsync(request, token).ConfigureAwait(false);
+				SshSftpIdentifiedMessage reply = await pending.Reply.ConfigureAwait(false);
 
-		// The packet as it came: the type, the identifier and what belongs to the extension.
-		return new SshSftpExtensionReply
-		{
-			PacketType = pending.ReplyPacket.Span[0],
-			Data = pending.ReplyPacket[(sizeof(byte) + sizeof(uint))..],
-		};
+				if (reply is SshSftpStatusMessage status && status.Code != SshSftpStatusCode.Ok)
+				{
+					throw SshSftpReplies.Failed(status);
+				}
+
+				// The packet as it came: the type, the identifier and what belongs to the extension.
+				return new SshSftpExtensionReply
+				{
+					PacketType = pending.ReplyPacket.Span[0],
+					Data = pending.ReplyPacket[(sizeof(byte) + sizeof(uint))..],
+				};
+			},
+			extension: name,
+			cancellationToken: cancellationToken).ConfigureAwait(false);
 	}
 
 	private SshSftpExtendedMessage Extended(string name, ReadOnlyMemory<byte> data)

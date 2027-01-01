@@ -68,7 +68,7 @@ and it covers ASP.NET Core and the concrete host. It is enforced by `test/archit
   (`NetTiller.Protocol.<X>.Workflow.Steps`, `NetTiller.Protocol.<X>.DTFx.Activities`,
   [section 18](../../guide/nettiller/18-satellite-authoring.md#18-satellite-authoring-guide)); `NetTiller.Workflow.Steps` and `NetTiller.DTFx.Activities` reference no
   protocol package;
-- a standalone project other than `NetTiller.Protocol.Ssh`, or a project it reaches, declares `SSH.NET`, or
+- a standalone project, or a project it reaches, declares `SSH.NET`, or
   `NetTiller.Protocol.Telnet` declares a package, or `NetTiller.Protocol.RestConf` or `NetTiller.Protocol.NetConf`
   declares a package or sets `IsAotCompatible` to anything but `true` (each keeps the claim that the root build file gives every project, so the trim
   and native-AOT analyzers run over it);
@@ -94,7 +94,7 @@ and it covers ASP.NET Core and the concrete host. It is enforced by `test/archit
   projects. A body is any `NetTiller` project with a `Workflow` or `DTFx` name segment that is not a step layer (`.Steps`)
   or an activity layer (`.Activities`); inside a protocol pack only its `.Workflow.Steps` and `.DTFx.Activities`
   projects are not bodies. Bodies work from plain data that the step and activity layers serve;
-- the sample package `samples/NetTiller.Sample` references anything but `NetTiller.Core`, `NetTiller.Profiles` and
+- the sample package `samples/NetTiller/ThirdPartyExtension` references anything but `NetTiller.Core`, `NetTiller.Profiles` and
   `NetTiller.Templates.TextExtract`, leaves one of the three out, or declares a package, or its closure holds another
   NetTiller project, a workflow or Durable Task project, or such a package; its test project references anything but the
   sample and the shared test library, and the `NetTiller.Acme.Tests` project anything but `NetTiller.Core` and the test
@@ -105,13 +105,12 @@ and it covers ASP.NET Core and the concrete host. It is enforced by `test/archit
   [section 13.6](integration-tiers.md#136-the-standalone-integration-project-testnettillerintegrationstandalone)) references anything other
   than `NetTiller.Core`, the four governance packages, `NetTiller.Resilience`, the template package, the foundation lab
   library `ContainerLab` and the shared test library, or reaches the forbidden set (through the test library too). It
-  legitimately references the ASP.NET Core shared framework and the test-only FxSsh package, so the
+  legitimately references the ASP.NET Core shared framework, so the
   web-host rule does not apply to it;
 - the test library `NetTiller.TestKit` references anything but `NetTiller.Core`, the SSH and Telnet packages (not the
-  RESTCONF package), `NetTiller.Drivers`, `NetTiller.Testing` and `ContainerLab.Testing`, or reaches the forbidden set or ASP.NET Core, or
+  RESTCONF package), `NetTiller.Drivers`, `NetTiller.Testing`, `ContainerLab.Testing` and `Ssh.Server` (besides other `ssh` projects, which it may take), or reaches the forbidden set or ASP.NET Core, or
   declares a package that would turn it into a test host (`xunit.v3.mtp-v2`, `Microsoft.Testing.*`);
-- the SSH server library FxSsh is pinned anywhere but in the test dependencies of `Directory.Packages.props`, or is
-  declared by a shipped project.
+- any project declares the third-party SSH server package FxSsh, or any build file pins it.
 
 A second rule set pins the native-AOT smoke host (`NetTillerAotSmokeRuleTests`): it references exactly `NetTiller.Core`,
 `NetTiller.Drivers`, `NetTiller.Health`, `NetTiller.Leasing.InMemory`, `NetTiller.Protocol.NetConf`, `NetTiller.Protocol.RestConf`,

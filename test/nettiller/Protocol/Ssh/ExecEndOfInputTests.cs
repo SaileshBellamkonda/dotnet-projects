@@ -3,8 +3,6 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-using FxSsh.Services;
-
 namespace GoldBull.NetTiller.Protocol.Ssh;
 
 /// <summary>
@@ -22,7 +20,7 @@ public sealed class ExecEndOfInputTests
 	{
 		// Arrange
 		using SinkDevice sink = new();
-		using CarrierServer server = new(new CarrierServerOptions { ExecHandler = sink.Handle });
+		await using CarrierServer server = await CarrierServer.StartAsync(new CarrierServerOptions { ExecHandler = sink.Handle }, cancellationToken: Ct);
 		await using SshShellTransport transport = await SshHarness.ConnectAsync(server, Ct);
 		await using ISshChannel channel = await transport.Channels.OpenExecAsync(SinkDevice.COMMAND, cancellationToken: Ct);
 		byte[] chunk = new byte[CHUNK_BYTES];

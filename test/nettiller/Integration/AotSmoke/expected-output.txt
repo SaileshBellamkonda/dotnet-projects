@@ -477,20 +477,22 @@ ok the password the device echoed is masked in the transcripts
 == ssh
 rsa key, handshake stopped by the server: connected: no
 rsa key, error kind: DeviceConnectionException
-ok rsa private key was parsed and the connection info was built
+ok rsa private key was parsed and the connection was prepared
 ok rsa key does not appear in the result
 ecdsa key, handshake stopped by the server: connected: no
 ecdsa key, error kind: DeviceConnectionException
-ok ecdsa private key was parsed and the connection info was built
+ok ecdsa private key was parsed and the connection was prepared
 ok ecdsa key does not appear in the result
-ed25519 key, handshake stopped by the server: connected: no
-ed25519 key, error kind: DeviceConnectionException
-ok ed25519 private key was parsed and the connection info was built
-ok ed25519 key does not appear in the result
+encrypted pkcs8 key, handshake stopped by the server: connected: no
+encrypted pkcs8 key, error kind: DeviceConnectionException
+ok encrypted pkcs8 private key was parsed and the connection was prepared
+ok encrypted pkcs8 key does not appear in the result
+openssh format key: error kind: DeviceAuthenticationException
+openssh format key: error: Failed to load the configured private key. The OpenSSH private key format is not read. Rewrite it as PEM ('ssh-keygen -p -m PEM'), without a passphrase or followed by the conversion to PKCS#8.
 not an ssh server: connected: no
 not an ssh server: error kind: DeviceConnectionException
 unreadable key: connected: no
 unreadable key: error kind: DeviceAuthenticationException
-unreadable key: error: Failed to load the configured private key. Verify the private key, its path, and its passphrase.
+unreadable key: error: Failed to load the configured private key. It holds no readable PEM block. Verify the private key, its path, and its passphrase.
 == result
 failed checks: 0

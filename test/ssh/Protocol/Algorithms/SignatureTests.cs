@@ -124,7 +124,6 @@ public sealed class SignatureTests
 	[InlineData("r order")]
 	[InlineData("s above order")]
 	[InlineData("negative r")]
-	[InlineData("redundant zero")]
 	[InlineData("trailing value")]
 	[InlineData("trailing blob")]
 	[InlineData("missing s")]
@@ -145,7 +144,6 @@ public sealed class SignatureTests
 			"r order" => Values(_order, s),
 			"s above order" => Values(r, _order + s),
 			"negative r" => Values(-r, s),
-			"redundant zero" => [.. new PeerDataWriter().WriteString((byte[])[0, 0, .. value.AsSpan(0, 32)]).ToArray(), .. new PeerDataWriter().WriteMpint(s).ToArray()],
 			"trailing value" => [.. Values(r, s), 0],
 			"missing s" => new PeerDataWriter().WriteMpint(r).ToArray(),
 			_ => Values(r, s),
@@ -163,6 +161,43 @@ public sealed class SignatureTests
 		SshPublicKey key = Ecdsa(kind == "other curve id" ? "nistp384" : "nistp256", KexPoint(ecdsa));
 
 		Assert.Equal(kind == "valid", SshEcdsaAlgorithm.NistP256.Verify(key, _data, signature));
+	}
+
+	// An owner decision (gap TRN-G27): some peers pad r and s, which is tolerated for these two values only.
+	[Theory]
+	[InlineData("padded r", true)]
+	[InlineData("padded s", true)]
+	[InlineData("padded both", true)]
+	[InlineData("padded zero r", false)]
+	[InlineData("padded negative s", false)]
+	[InlineData("padded oversized r", false)]
+	[InlineData("padded trailing value", false)]
+	[Trait("Case", "TC-HOSTKEY-024")]
+	public void EcdsaSignature_WithRedundantLeadingBytes_IsAcceptedOnlyForAPositiveValueOfTheCurve(string kind, bool accepted)
+	{
+		using ECDsa ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+		byte[] value = ecdsa.SignData(_data, HashAlgorithmName.SHA256);
+		BigInteger r = new(value.AsSpan(0, 32), isUnsigned: true, isBigEndian: true);
+		BigInteger s = new(value.AsSpan(32), isUnsigned: true, isBigEndian: true);
+		byte[] values = kind switch
+		{
+			"padded r" => [.. Padded(r), .. Shortest(s)],
+			"padded s" => [.. Shortest(r), .. Padded(s)],
+			"padded zero r" => [.. Padded(BigInteger.Zero), .. Shortest(s)],
+			// Redundant 0xFF bytes before a negative value.
+			"padded negative s" => [.. Shortest(r), .. new PeerDataWriter().WriteString((byte[])[0xFF, 0xFF, .. (-s).ToByteArray(isUnsigned: false, isBigEndian: true)]).ToArray()],
+			"padded oversized r" => [.. Padded(r + (BigInteger.One << 256)), .. Shortest(s)],
+			"padded trailing value" => [.. Padded(r), .. Padded(s), 0],
+			_ => [.. Padded(r), .. Padded(s)],
+		};
+		byte[] signature = new PeerDataWriter().WriteString("ecdsa-sha2-nistp256").WriteString(values).ToArray();
+
+		Assert.Equal(accepted, SshEcdsaAlgorithm.NistP256.Verify(Ecdsa("nistp256", KexPoint(ecdsa)), _data, signature));
+
+		static byte[] Shortest(BigInteger number) => new PeerDataWriter().WriteMpint(number).ToArray();
+
+		static byte[] Padded(BigInteger number) =>
+			new PeerDataWriter().WriteString((byte[])[0, 0, .. number.ToByteArray(isUnsigned: false, isBigEndian: true)]).ToArray();
 	}
 
 	[Theory]

@@ -27,7 +27,7 @@ public sealed class TelnetGateOrchestrationTests(TelnetGateFixture fixture) : IC
 	public async Task RunCommands_OnATelnetDeviceTypeWhileTelnetIsSwitchedOff_IsRefusedByThePackageAfterOneAttempt()
 	{
 		// Arrange
-		using ScriptedSshServer device = DeviceScenarios.For("cisco_ios").StartServer();
+		await using ScriptedSshServer device = await DeviceScenarios.For("cisco_ios").StartServerAsync(cancellationToken: TestContext.Current.CancellationToken);
 
 		// Act
 		DtfxRun<DeviceRunResultV2> run = await fixture.SwitchedOff.RunDeviceAsync(Input(DtfxOperations.Target(device, TELNET_TYPE, serviceKey: DtfxDomain.TELNET)), TestContext.Current.CancellationToken);
@@ -47,7 +47,7 @@ public sealed class TelnetGateOrchestrationTests(TelnetGateFixture fixture) : IC
 	public async Task RunCommands_OnTheSshDeviceTypeOfTheSameFamily_IsNotRefused()
 	{
 		// Arrange
-		using ScriptedSshServer device = DeviceScenarios.For("cisco_ios").StartServer();
+		await using ScriptedSshServer device = await DeviceScenarios.For("cisco_ios").StartServerAsync(cancellationToken: TestContext.Current.CancellationToken);
 
 		// Act
 		DtfxRun<DeviceRunResultV2> run = await fixture.SwitchedOff.RunDeviceAsync(Input(DtfxOperations.Target(device, "cisco_ios")), TestContext.Current.CancellationToken);
@@ -65,7 +65,7 @@ public sealed class TelnetGateOrchestrationTests(TelnetGateFixture fixture) : IC
 	public async Task WaitUntilReachable_OnATelnetDeviceTypeWhileTelnetIsSwitchedOff_GivesUpAtOnceAndReportsAFinalFailure()
 	{
 		// Arrange
-		using ScriptedSshServer device = DeviceScenarios.For("cisco_ios").StartServer();
+		await using ScriptedSshServer device = await DeviceScenarios.For("cisco_ios").StartServerAsync(cancellationToken: TestContext.Current.CancellationToken);
 		DeviceWaitInputV2 input = new(DtfxOperations.Target(device, TELNET_TYPE, serviceKey: DtfxDomain.TELNET)) { Timeout = TimeSpan.FromSeconds(60), Interval = TimeSpan.FromSeconds(1), BackoffCoefficient = 1.0, MaxInterval = TimeSpan.FromSeconds(1) };
 
 		// Act
@@ -87,8 +87,8 @@ public sealed class TelnetGateOrchestrationTests(TelnetGateFixture fixture) : IC
 	{
 		// Arrange
 		DeviceScenario ios = DeviceScenarios.For("cisco_ios");
-		using ScriptedSshServer telnetDevice = ios.StartServer();
-		using ScriptedSshServer sshDevice = ios.StartServer();
+		await using ScriptedSshServer telnetDevice = await ios.StartServerAsync(cancellationToken: TestContext.Current.CancellationToken);
+		await using ScriptedSshServer sshDevice = await ios.StartServerAsync(cancellationToken: TestContext.Current.CancellationToken);
 		DeviceTargetV2[] targets = [DtfxOperations.Target(telnetDevice, TELNET_TYPE, "telnet", DtfxDomain.TELNET), DtfxOperations.Target(sshDevice, "cisco_ios", "ssh")];
 
 		// Act

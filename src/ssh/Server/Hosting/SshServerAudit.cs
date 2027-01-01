@@ -3,6 +3,7 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Collections.ObjectModel;
 using System.Diagnostics.CodeAnalysis;
 
 using GoldBull.Ssh.Server.Authorization;
@@ -62,15 +63,33 @@ internal sealed class SshServerAudit(SshServerConnection connection, ISshAuditRe
 	public ValueTask<bool> DeniedAsync(SshAuthorizationRequest request, CancellationToken cancellationToken) =>
 		DecidedAsync(request, SshAuditOutcome.Denied, cancellationToken);
 
+	/// <summary>Records that a middleware refused something.</summary>
+	public ValueTask<bool> DeniedAsync(SshAuthorizationRequest request, string? middleware, CancellationToken cancellationToken) =>
+		DecidedAsync(request, SshAuditOutcome.Denied, cancellationToken, Named(middleware));
+
+	/// <summary>Gets the properties of a denial that names a middleware.</summary>
+	public static IReadOnlyDictionary<string, string> Named(string? middleware) => middleware is null
+		? ReadOnlyDictionary<string, string>.Empty
+		: new Dictionary<string, string>(StringComparer.Ordinal) { [SshServerRequestPipeline.MIDDLEWARE_PROPERTY] = middleware };
+
 	/// <summary>Records that the policies allowed something.</summary>
 	public ValueTask<bool> AllowedAsync(SshAuthorizationRequest request, CancellationToken cancellationToken) =>
 		DecidedAsync(request, SshAuditOutcome.Success, cancellationToken);
 
-	private ValueTask<bool> DecidedAsync(SshAuthorizationRequest request, SshAuditOutcome outcome, CancellationToken cancellationToken) =>
+	private ValueTask<bool> DecidedAsync(
+		SshAuthorizationRequest request,
+		SshAuditOutcome outcome,
+		CancellationToken cancellationToken,
+		IReadOnlyDictionary<string, string>? properties = null) =>
 		RecordAsync(
-			SshAuditEventTypes.POLICY_DECISION,
-			outcome,
-			request.RequestName ?? "channel-open",
-			request.RequestName is null ? request.ChannelType : connection.Settings.Redaction.Target(request),
+			new SshAuditEvent
+			{
+				Type = SshAuditEventTypes.POLICY_DECISION,
+				Time = default,
+				Outcome = outcome,
+				Action = request.RequestName ?? "channel-open",
+				Target = request.RequestName is null ? request.ChannelType : connection.Settings.Redaction.Target(request),
+				Properties = properties ?? ReadOnlyDictionary<string, string>.Empty,
+			},
 			cancellationToken);
 }

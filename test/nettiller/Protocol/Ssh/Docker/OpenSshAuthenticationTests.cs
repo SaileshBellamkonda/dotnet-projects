@@ -77,12 +77,10 @@ public sealed class OpenSshAuthenticationTests(OpenSshLabFixture fixture)
 			int passwordLoginsBefore = await lab.CountLogAsync("Accepted password|Accepted keyboard-interactive", ct);
 			(string Name, LabKey Key, string? Passphrase)[] cases =
 			[
-				("ed25519", await lab.GenerateClientKeyAsync("ed25519", cancellationToken: ct), null),
-				("rsa openssh-format", await lab.GenerateClientKeyAsync("rsa", cancellationToken: ct), null),
+				("ecdsa pem", await lab.GenerateClientKeyAsync("ecdsa", pem: true, cancellationToken: ct), null),
 				("rsa pem", await lab.GenerateClientKeyAsync("rsa", pem: true, cancellationToken: ct), null),
-				("ed25519 passphrase", await lab.GenerateClientKeyAsync("ed25519", "nt-pass-ed25519", cancellationToken: ct), "nt-pass-ed25519"),
-				("rsa pem passphrase", await lab.GenerateClientKeyAsync("rsa", "nt-pass-rsa-pem", pem: true, cancellationToken: ct), "nt-pass-rsa-pem"),
-				("rsa openssh-format passphrase", await lab.GenerateClientKeyAsync("rsa", "nt-pass-rsa-ssh", cancellationToken: ct), "nt-pass-rsa-ssh"),
+				("ecdsa pkcs8 passphrase", (await lab.GenerateClientKeyAsync("ecdsa", pem: true, cancellationToken: ct)).Protect("nt-pass-ecdsa"), "nt-pass-ecdsa"),
+				("rsa pkcs8 passphrase", (await lab.GenerateClientKeyAsync("rsa", pem: true, cancellationToken: ct)).Protect("nt-pass-rsa"), "nt-pass-rsa"),
 			];
 
 			List<string> failures = [];
@@ -135,8 +133,8 @@ public sealed class OpenSshAuthenticationTests(OpenSshLabFixture fixture)
 		{
 			await lab.ApplySshdConfigAsync(_keysOnly, ct);
 			SshScenarioEndpoint endpoint = OpenSshLabFixture.EndpointOf(lab);
-			LabKey protectedKey = await lab.GenerateClientKeyAsync("ed25519", "nt-right-passphrase", cancellationToken: ct);
-			LabKey unknown = await lab.GenerateClientKeyAsync("ed25519", cancellationToken: ct);
+			LabKey protectedKey = (await lab.GenerateClientKeyAsync("ecdsa", pem: true, cancellationToken: ct)).Protect("nt-right-passphrase");
+			LabKey unknown = await lab.GenerateClientKeyAsync("ecdsa", pem: true, cancellationToken: ct);
 			_ = await lab.ExecAsync($": > {SshLabScripts.AUTHORIZED_KEYS}", ct);
 
 			// The reload connects too (its key scans): the count starts once those lines are in the log.
@@ -171,7 +169,7 @@ public sealed class OpenSshAuthenticationTests(OpenSshLabFixture fixture)
 		{
 			await lab.ApplySshdConfigAsync(_keyboardInteractiveOnly, ct);
 			SshScenarioEndpoint endpoint = OpenSshLabFixture.EndpointOf(lab);
-			LabKey key = await lab.GenerateClientKeyAsync("ed25519", cancellationToken: ct);
+			LabKey key = await lab.GenerateClientKeyAsync("ecdsa", pem: true, cancellationToken: ct);
 			_ = await lab.ExecAsync($": > {SshLabScripts.AUTHORIZED_KEYS}", ct);
 			int before = await lab.CountLogAsync("Accepted keyboard-interactive/pam", ct);
 

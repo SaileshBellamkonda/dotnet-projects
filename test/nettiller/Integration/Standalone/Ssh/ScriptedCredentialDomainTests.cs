@@ -34,8 +34,8 @@ public sealed class ScriptedCredentialDomainTests
 	{
 		// Arrange
 		DeviceScenario scenario = DeviceScenarios.For(DEVICE_TYPE);
-		using ScriptedSshServer defaultServer = scenario.StartServer();
-		using ScriptedSshServer labServer = scenario.StartServer(_labServer);
+		await using ScriptedSshServer defaultServer = await scenario.StartServerAsync(cancellationToken: TestContext.Current.CancellationToken);
+		await using ScriptedSshServer labServer = await scenario.StartServerAsync(_labServer, cancellationToken: TestContext.Current.CancellationToken);
 		using ServiceProvider provider = BuildProvider(defaultServer, labServer, sharePins: false);
 		INetTillerClient defaultClient = provider.GetRequiredService<INetTillerClient>();
 		INetTillerClient labClient = provider.GetRequiredKeyedService<INetTillerClient>(LAB_KEY);
@@ -65,8 +65,8 @@ public sealed class ScriptedCredentialDomainTests
 	{
 		// Arrange
 		DeviceScenario scenario = DeviceScenarios.For(DEVICE_TYPE);
-		using ScriptedSshServer defaultServer = scenario.StartServer();
-		using ScriptedSshServer labServer = scenario.StartServer(_labServer);
+		await using ScriptedSshServer defaultServer = await scenario.StartServerAsync(cancellationToken: TestContext.Current.CancellationToken);
+		await using ScriptedSshServer labServer = await scenario.StartServerAsync(_labServer, cancellationToken: TestContext.Current.CancellationToken);
 		using ServiceProvider provider = BuildProvider(defaultServer, labServer, sharePins: true);
 		INetTillerClient defaultClient = provider.GetRequiredService<INetTillerClient>();
 		INetTillerClient labClient = provider.GetRequiredKeyedService<INetTillerClient>(LAB_KEY);
@@ -94,14 +94,14 @@ public sealed class ScriptedCredentialDomainTests
 	{
 		// Arrange
 		DeviceScenario scenario = DeviceScenarios.For(DEVICE_TYPE);
-		using ScriptedSshServer server = scenario.StartServer(new ScriptedServerOptions
+		await using ScriptedSshServer server = await scenario.StartServerAsync(new ScriptedServerOptions
 		{
 			Accounts = new Dictionary<string, string>(StringComparer.Ordinal)
 			{
 				[ScriptedCredentials.USER] = ScriptedCredentials.PASSWORD,
 				[ScriptedCredentials.LAB_USER] = ScriptedCredentials.LAB_PASSWORD,
 			},
-		});
+		}, cancellationToken: TestContext.Current.CancellationToken);
 		using ScriptedClient host = ScriptedClient.Create(server, DEVICE_TYPE);
 		DeviceTarget own = host.Target with { Credentials = new DeviceCredentials(ScriptedCredentials.LAB_USER, ScriptedCredentials.LAB_PASSWORD) };
 		CancellationToken testToken = TestContext.Current.CancellationToken;

@@ -128,7 +128,7 @@ public partial class NetTillerStandaloneRuleTests
 
 	/// <summary>
 	/// Verifies that the standalone integration test project's own closure is clean: no <c>Workflow</c> or <c>Workflow.*</c> project
-	/// and no workflow-engine package, declared or centrally injected, in the project or in the shared test library it references. Its test dependencies (FxSsh, Berth)
+	/// and no workflow-engine package, declared or centrally injected, in the project or in the shared test library it references. Its test dependencies (Berth)
 	/// are not on the forbidden list. The test library is loaded into the graph, because a closure walk does not enter a project that the graph does not hold.
 	/// </summary>
 	[Fact]
@@ -170,7 +170,7 @@ public partial class NetTillerStandaloneRuleTests
 
 	/// <summary>
 	/// Verifies that the standalone integration project is discovered on disk and really is what the two rules above assume: it declares the packages the
-	/// suite needs (FxSsh, Berth) and the ASP.NET Core framework reference, so a rename or a move cannot make the rules pass on an empty or wrong project.
+	/// suite needs (Berth) and the ASP.NET Core framework reference, so a rename or a move cannot make the rules pass on an empty or wrong project.
 	/// </summary>
 	[Fact]
 	public void StandaloneIntegrationProject_ShouldBeDiscoveredWithItsPackagesAndTheAspNetFramework()
@@ -186,12 +186,11 @@ public partial class NetTillerStandaloneRuleTests
 		// Assert
 		Assert.Equal("NetTiller.Integration.Standalone.Tests", project.Name);
 		Assert.Equal(AllowedIntegrationReferences.Order(StringComparer.Ordinal), project.References.Select(static edge => edge.Name).Order(StringComparer.Ordinal));
-		Assert.Contains("FxSsh", manifest.PackageReferences);
 		Assert.Contains("Microsoft.AspNetCore.App", manifest.FrameworkReferences);
 	}
 
 	/// <summary>
-	/// Verifies that the shared test library references only <c>NetTiller.Core</c>, the test-support package (the fake clock), the umbrella package of the device drivers, its two transport packages (a real client needs a transport) and the shared Docker test library: it must not grow a reference to a project
+	/// Verifies that the shared test library references only <c>NetTiller.Core</c>, the test-support package (the fake clock), the umbrella package of the device drivers, its two transport packages (a real client needs a transport), the shared Docker test library and <c>Ssh.Server</c> (the in-process SSH servers of the fixtures): it must not grow a reference to a project
 	/// that the standalone integration project, which reaches the library, may not reach itself.
 	/// </summary>
 	[Fact]
@@ -253,7 +252,8 @@ public partial class NetTillerStandaloneRuleTests
 		Assert.False(project.Name.StartsWith("Apps.Cli.", StringComparison.Ordinal));
 		Assert.Equal("Microsoft.NET.Sdk", manifest.Sdk);
 		Assert.Empty(manifest.FrameworkReferences);
-		Assert.Contains("FxSsh", manifest.PackageReferences);
+		Assert.Contains("Microsoft.Extensions.DependencyInjection", manifest.PackageReferences);
+		Assert.Contains("Ssh.Server", project.References.Select(static edge => edge.Name));
 		Assert.Contains("Berth", project.References.Select(static edge => edge.Name));
 		Assert.Contains("xunit.v3.extensibility.core", manifest.PackageReferences);
 		Assert.Contains("xunit.v3.assert", manifest.PackageReferences);

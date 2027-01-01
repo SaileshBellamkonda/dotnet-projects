@@ -19,7 +19,7 @@ public abstract class SavingConfigFamilyTests(string deviceType) : ConfigFamilyT
 	public async Task SendConfigAsync_WithSaveAfter_SavesTheConfigurationOnce()
 	{
 		// Arrange
-		using ScriptedRig rig = ScriptedRig.Start(DeviceType);
+		await using ScriptedRig rig = await ScriptedRig.StartAsync(DeviceType, cancellationToken: TestContext.Current.CancellationToken);
 		ConfigCase config = rig.Scenario.Config!;
 		using CancellationTokenSource limit = TestTime.Bound(TestContext.Current.CancellationToken);
 

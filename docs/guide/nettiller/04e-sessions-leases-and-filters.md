@@ -98,8 +98,7 @@ the limit of the local process because its store was down, `FailOpen`, see **The
 
   - ⚠️ `Service` channels are refused: the SSH library behind the transport offers none.
   - ⚠️ A lost connection makes reads and writes throw `DeviceConnectionException`.
-  - ⚠️ A `Forward` channel cannot half-close. `CompleteWritingAsync` ends the whole channel, so read the answer first.
-  - ⚠️ The normal end of a `Forward` channel is reported after 250 ms, the time the connection is given to report a loss.
+  - A `Forward` channel half-closes: after `CompleteWritingAsync` the answer can still be read.
 - **Registration.** An application that registered its own `INetTillerClient` (a fake) keeps it; asking such a
   container for `INetTillerDeviceClient` then throws `InvalidOperationException` unless the application registered that
   service too.

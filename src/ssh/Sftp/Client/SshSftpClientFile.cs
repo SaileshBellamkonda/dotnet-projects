@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using GoldBull.Ssh.Sftp.Client.Middleware;
+
 namespace GoldBull.Ssh.Sftp.Client;
 
 /// <summary>A file the server opened for this client.</summary>
@@ -15,29 +17,29 @@ namespace GoldBull.Ssh.Sftp.Client;
 /// Specification: draft-ietf-secsh-filexfer-02 sections 6.3 and 6.4; draft-ietf-secsh-filexfer-13 section 8.8.
 /// </para>
 /// </remarks>
-internal sealed class SshSftpClientFile : ISshSftpFile
+internal sealed class SshSftpClientFile(
+	SshSftpSession session,
+	ReadOnlyMemory<byte> handle,
+	SshSftpClientOptions settings,
+	SshSftpServerFeatures features,
+	SshSftpClient client,
+	string path) : ISshSftpFile
 {
-	private readonly SshSftpSession _session;
-	private readonly ReadOnlyMemory<byte> _handle;
-	private readonly SshSftpServerFeatures _features;
-	private readonly int _requestLength;
-	private readonly int _window;
-	private readonly int _emptyReplyLimit;
+	[SuppressMessage("Usage", "CA2213:Disposable fields should be disposed", Justification = "The client that opened the file owns the session.")]
+	private readonly SshSftpSession _session = session;
+	private readonly ReadOnlyMemory<byte> _handle = handle;
+	private readonly SshSftpServerFeatures _features = features;
+	[SuppressMessage("Usage", "CA2213:Disposable fields should be disposed", Justification = "The client that opened the file is owned by whoever made it, not by the file.")]
+	private readonly SshSftpClient _client = client;
+	private readonly string _path = path;
+	private readonly int _requestLength = settings.RequestLength;
+	private readonly int _window = settings.MaximumOutstandingRequests;
+	private readonly int _emptyReplyLimit = settings.EmptyReplyLimit;
 	private readonly Lock _gate = new();
 	private Task _turn = Task.CompletedTask;
 	private volatile bool _closed;
 	private volatile bool _written;
 	private int _disposed;
-
-	public SshSftpClientFile(SshSftpSession session, ReadOnlyMemory<byte> handle, SshSftpClientOptions settings, SshSftpServerFeatures features)
-	{
-		_session = session;
-		_handle = handle;
-		_features = features;
-		_requestLength = settings.RequestLength;
-		_window = settings.MaximumOutstandingRequests;
-		_emptyReplyLimit = settings.EmptyReplyLimit;
-	}
 
 	/// <inheritdoc/>
 	public async ValueTask<int> ReadAsync(long offset, Memory<byte> buffer, CancellationToken cancellationToken = default)
@@ -166,19 +168,21 @@ internal sealed class SshSftpClientFile : ISshSftpFile
 	}
 
 	/// <inheritdoc/>
-	public async ValueTask<SshSftpAttributes> GetAttributesAsync(CancellationToken cancellationToken = default)
-	{
-		SshSftpPendingRequest pending = await PostInTurnAsync(new SshSftpHandleMessage(0, SshSftpPacketTypes.FSTAT, _handle), cancellationToken).ConfigureAwait(false);
-
-		return (await SshSftpReplies.ValueAsync<SshSftpAttributesMessage>(pending).ConfigureAwait(false)).Attributes;
-	}
+	public ValueTask<SshSftpAttributes> GetAttributesAsync(CancellationToken cancellationToken = default) => AskInTurnAsync(
+		SshSftpClientOperation.ReadAttributes,
+		new SshSftpHandleMessage(0, SshSftpPacketTypes.FSTAT, _handle),
+		static async pending => (await SshSftpReplies.ValueAsync<SshSftpAttributesMessage>(pending).ConfigureAwait(false)).Attributes,
+		cancellationToken);
 
 	/// <inheritdoc/>
 	public async ValueTask SetAttributesAsync(SshSftpAttributes attributes, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(attributes);
-		SshSftpPendingRequest pending = await PostInTurnAsync(new SshSftpHandleAttributesMessage(0, _handle, attributes), cancellationToken).ConfigureAwait(false);
-		await SshSftpReplies.ConfirmAsync(pending).ConfigureAwait(false);
+		_ = await AskInTurnAsync(
+			SshSftpClientOperation.SetAttributes,
+			new SshSftpHandleAttributesMessage(0, _handle, attributes),
+			ConfirmedAsync,
+			cancellationToken).ConfigureAwait(false);
 	}
 
 	/// <inheritdoc/>
@@ -252,8 +256,11 @@ internal sealed class SshSftpClientFile : ISshSftpFile
 		ArgumentOutOfRangeException.ThrowIfNegative(length);
 		_features.CheckLock(modes);
 		SshSftpLockMessage request = new(0, _handle, (ulong)offset, (ulong)length, modes);
-		SshSftpPendingRequest pending = await PostInTurnAsync(request, cancellationToken).ConfigureAwait(false);
-		await SshSftpReplies.ConfirmAsync(pending).ConfigureAwait(false);
+		_ = await AskInTurnAsync(
+			modes == SshSftpLockModes.None ? SshSftpClientOperation.Unlock : SshSftpClientOperation.Lock,
+			request,
+			ConfirmedAsync,
+			cancellationToken).ConfigureAwait(false);
 	}
 
 	private ValueTask<SshSftpPendingRequest> PostAsync(SshSftpIdentifiedMessage request, CancellationToken cancellationToken) =>
@@ -262,21 +269,53 @@ internal sealed class SshSftpClientFile : ISshSftpFile
 	private ValueTask<SshSftpPendingRequest> PostReadAsync(long offset, int length, CancellationToken cancellationToken) =>
 		PostAsync(new SshSftpReadMessage(0, _handle, (ulong)offset, (uint)length), cancellationToken);
 
-	private async ValueTask<SshSftpPendingRequest> PostInTurnAsync(SshSftpIdentifiedMessage request, CancellationToken cancellationToken)
+	private static async ValueTask<bool> ConfirmedAsync(SshSftpPendingRequest pending)
+	{
+		await SshSftpReplies.ConfirmAsync(pending).ConfigureAwait(false);
+
+		return true;
+	}
+
+	// The middleware are asked in the turn of the call, so that what is called later is not sent while they decide.
+	private async ValueTask<T> AskInTurnAsync<T>(
+		SshSftpClientOperation operation,
+		SshSftpIdentifiedMessage request,
+		Func<SshSftpPendingRequest, ValueTask<T>> answer,
+		CancellationToken cancellationToken = default)
 	{
 		ThrowIfClosed();
 		TaskCompletionSource turn = new(TaskCreationOptions.RunContinuationsAsynchronously);
 		Task previous = TakeTurn(turn);
+		bool passed = false;
+
+		void Pass()
+		{
+			if (!passed)
+			{
+				passed = true;
+				PassTurn(previous, turn);
+			}
+		}
 
 		try
 		{
 			await previous.WaitAsync(cancellationToken).ConfigureAwait(false);
 
-			return await PostAsync(request, cancellationToken).ConfigureAwait(false);
+			return await _client.AskAsync(
+				operation,
+				_path,
+				async token =>
+				{
+					SshSftpPendingRequest pending = await PostAsync(request, token).ConfigureAwait(false);
+					Pass();
+
+					return await answer(pending).ConfigureAwait(false);
+				},
+				cancellationToken: cancellationToken).ConfigureAwait(false);
 		}
 		finally
 		{
-			PassTurn(previous, turn);
+			Pass();
 		}
 	}
 

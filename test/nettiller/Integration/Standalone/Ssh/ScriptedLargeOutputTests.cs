@@ -6,8 +6,7 @@
 namespace GoldBull.Integration.NetTiller.Standalone;
 
 /// <summary>
-/// T1: a command with a very large output (a device configuration, <c>show tech-support</c>) over real SSH. The scripted server sends an answer larger than about 32 KB in several packets,
-/// because FxSsh refuses a channel-data packet of that size and the whole shell would fail.
+/// T1: a command with a very large output (a device configuration, <c>show tech-support</c>) over real SSH. An answer larger than one SSH data packet reaches the client in several of them, which the transport has to put together.
 /// </summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 public sealed class ScriptedLargeOutputTests
@@ -26,7 +25,7 @@ public sealed class ScriptedLargeOutputTests
 	{
 		// Arrange
 		string[] output = [.. Enumerable.Range(0, lines).Select(static index => $"line {index:D5} of a very long device output with some padding to make it bigger")];
-		using ScriptedRig rig = ScriptedRig.Start("linux", customizeDevice: device => device.Outputs["show version"] = output);
+		await using ScriptedRig rig = await ScriptedRig.StartAsync("linux", customizeDevice: device => device.Outputs["show version"] = output, cancellationToken: TestContext.Current.CancellationToken);
 		using CancellationTokenSource limit = TestTime.Bound(TestContext.Current.CancellationToken);
 
 		// Act

@@ -52,11 +52,12 @@ internal sealed record DeviceScenario
 	/// <summary>Creates a server that plays this scenario.</summary>
 	/// <param name="options">The server options; <see langword="null"/> for the defaults of the scenario.</param>
 	/// <param name="customize">A hook that changes each simulated device before it serves its shell (for example to add a refused line); <see langword="null"/> for none.</param>
-	/// <returns>The running server.</returns>
-	public ScriptedSshServer StartServer(ScriptedServerOptions? options = null, Action<ScriptedDevice>? customize = null)
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+	/// <returns>A <see cref="Task{TResult}"/> that returns the running server.</returns>
+	public Task<ScriptedSshServer> StartServerAsync(ScriptedServerOptions? options = null, Action<ScriptedDevice>? customize = null, CancellationToken cancellationToken = default)
 	{
 		Func<ScriptedDevice> create = Create;
-		return new ScriptedSshServer(
+		return ScriptedSshServer.StartAsync(
 			customize is null
 				? create
 				: () =>
@@ -65,7 +66,8 @@ internal sealed record DeviceScenario
 					customize(device);
 					return device;
 				},
-			(options ?? new ScriptedServerOptions()) with { DelayedOutputWindow = DelayedOutputWindow, AcceptsLoginOptions = AcceptsLoginOptions || options?.AcceptsLoginOptions == true });
+			(options ?? new ScriptedServerOptions()) with { DelayedOutputWindow = DelayedOutputWindow, AcceptsLoginOptions = AcceptsLoginOptions || options?.AcceptsLoginOptions == true },
+			cancellationToken);
 	}
 
 	/// <inheritdoc/>

@@ -6,11 +6,8 @@
 	</PropertyGroup>
 
 	<ItemGroup>
-		<PackageReference Include="SSH.NET" />
-	</ItemGroup>
-
-	<ItemGroup>
 		<ProjectReference Include="..\..\Core\NetTiller.Core.csproj" />
+		<ProjectReference Include="..\..\..\ssh\Client\Ssh.Client.csproj" />
 	</ItemGroup>
 
 	<ItemGroup>

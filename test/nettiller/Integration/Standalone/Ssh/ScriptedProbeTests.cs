@@ -7,7 +7,7 @@ namespace GoldBull.Integration.NetTiller.Standalone;
 
 /// <summary>
 /// T1: the connection probe and host-key pinning for every SSH device type of the registry, over a real SSH connection to an in-process
-/// FxSsh server whose shell is a transcript simulator of the platform.
+/// SSH server whose shell is a transcript simulator of the platform.
 /// </summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 public sealed class ScriptedProbeTests
@@ -30,7 +30,7 @@ public sealed class ScriptedProbeTests
 	public async Task TestConnectionAsync_OverRealSsh_ReportsThePinnedHostKey(string deviceType)
 	{
 		// Arrange
-		using ScriptedRig rig = ScriptedRig.Start(deviceType);
+		await using ScriptedRig rig = await ScriptedRig.StartAsync(deviceType, cancellationToken: TestContext.Current.CancellationToken);
 		using CancellationTokenSource limit = TestTime.Bound(TestContext.Current.CancellationToken);
 
 		// Act
@@ -40,7 +40,7 @@ public sealed class ScriptedProbeTests
 		Assert.True(probe.Connected, probe.Error);
 		Assert.False(string.IsNullOrWhiteSpace(probe.Prompt));
 		Assert.Equal(deviceType, probe.DeviceType);
-		Assert.StartsWith("SSH-2.0-NetTillerScriptedDevice", probe.ServerVersion, StringComparison.Ordinal);
+		Assert.Equal(InProcessSshHost.Identification, probe.ServerVersion);
 		Assert.Equal("ecdsa-sha2-nistp256", probe.HostKeyName);
 		Assert.Equal(ScriptedSshServer.HostKeyFingerprintSha256, probe.HostKeyFingerprintSha256);
 		Assert.Contains("vt100 511x1000", rig.Server.PtyRequests);

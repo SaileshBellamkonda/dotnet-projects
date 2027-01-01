@@ -6,7 +6,7 @@
 namespace GoldBull.Integration.NetTiller.Standalone;
 
 /// <summary>
-/// T1: the detection of the device type (<see cref="INetTillerClient.DetectDeviceTypeAsync"/>) for every platform that owns a transcript simulator, over a real SSH connection to an in-process FxSsh server whose
+/// T1: the detection of the device type (<see cref="INetTillerClient.DetectDeviceTypeAsync"/>) for every platform that owns a transcript simulator, over a real SSH connection to an in-process SSH server whose
 /// shell plays the platform.
 /// </summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
@@ -36,7 +36,7 @@ public sealed class ScriptedDetectionTests
 	public async Task DetectDeviceTypeAsync_WithoutAHint_RecognizesThePlatformOverRealSsh(string deviceType)
 	{
 		// Arrange
-		using ScriptedRig rig = ScriptedRig.Start(deviceType, configure: static options => options.DeviceType = null);
+		await using ScriptedRig rig = await ScriptedRig.StartAsync(deviceType, configure: static options => options.DeviceType = null, cancellationToken: TestContext.Current.CancellationToken);
 		using CancellationTokenSource limit = TestTime.Bound(TestContext.Current.CancellationToken);
 
 		// Act
@@ -56,7 +56,7 @@ public sealed class ScriptedDetectionTests
 	public async Task DetectDeviceTypeAsync_WithTheHint_RecognizesThePlatformOverRealSsh(string deviceType)
 	{
 		// Arrange
-		using ScriptedRig rig = ScriptedRig.Start(deviceType);
+		await using ScriptedRig rig = await ScriptedRig.StartAsync(deviceType, cancellationToken: TestContext.Current.CancellationToken);
 		using CancellationTokenSource limit = TestTime.Bound(TestContext.Current.CancellationToken);
 
 		// Act

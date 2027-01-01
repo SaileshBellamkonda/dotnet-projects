@@ -25,7 +25,7 @@ internal sealed class X11Server : IAsyncDisposable
 	private readonly ConcurrentQueue<InMemoryCarrier> _carriers = new();
 
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The host key owns the key it is given.")]
-	private X11Server(bool permitted, bool loopback, ILoggerFactory? log, ISshAuditSink? audit)
+	private X11Server(bool permitted, bool loopback, ILoggerFactory? log, ISshAuditSink? audit, Action<ISshServerBuilder>? configure)
 	{
 		Connector = new InMemoryCarrierConnector { Configure = (client, _) => _carriers.Enqueue(client) };
 		ServiceCollection services = new();
@@ -63,6 +63,7 @@ internal sealed class X11Server : IAsyncDisposable
 				scope.AddForwardingPolicy(X11Client.OWNER, "test", new AllowPolicy());
 			}
 		});
+		configure?.Invoke(builder);
 		_provider = services.BuildServiceProvider();
 	}
 
@@ -79,14 +80,16 @@ internal sealed class X11Server : IAsyncDisposable
 	/// <param name="loopback">Whether the server listens on a TCP port of its own, as it does by default.</param>
 	/// <param name="log">What the server logs to.</param>
 	/// <param name="audit">What takes the server's audit events.</param>
+	/// <param name="configure">Further set-up.</param>
 	public static async Task<X11Server> StartAsync(
 		bool permitted,
 		CancellationToken cancellationToken,
 		bool loopback = false,
 		ILoggerFactory? log = null,
-		ISshAuditSink? audit = null)
+		ISshAuditSink? audit = null,
+		Action<ISshServerBuilder>? configure = null)
 	{
-		X11Server server = new(permitted, loopback, log, audit);
+		X11Server server = new(permitted, loopback, log, audit, configure);
 		server._provider.GetService<IStartupValidator>()?.Validate();
 
 		foreach (IHostedService service in server._provider.GetServices<IHostedService>())

@@ -49,4 +49,11 @@ public sealed class SshServerOptions
 	/// <value>5 minutes by default, after which it is denied.</value>
 	// Gap OPS-G13.
 	public TimeSpan ApprovalTimeout { get; set; } = TimeSpan.FromMinutes(5);
+
+	/// <summary>Gets or sets how long a middleware of a request, a forwarding or an attach has.</summary>
+	/// <value>
+	/// 30 seconds by default, after which the request is refused. The time its next takes does not count. A login is
+	/// bounded by the time limit of the authentication instead.
+	/// </value>
+	public TimeSpan MiddlewareTimeLimit { get; set; } = TimeSpan.FromSeconds(30);
 }

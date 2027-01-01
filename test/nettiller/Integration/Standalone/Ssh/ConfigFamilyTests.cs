@@ -30,7 +30,7 @@ public abstract class ConfigFamilyTests(string deviceType)
 	public async Task SendConfigAsync_WithValidLines_AppliesThemOnTheDevice()
 	{
 		// Arrange
-		using ScriptedRig rig = ScriptedRig.Start(DeviceType);
+		await using ScriptedRig rig = await ScriptedRig.StartAsync(DeviceType, cancellationToken: TestContext.Current.CancellationToken);
 		ConfigCase config = rig.Scenario.Config!;
 		using CancellationTokenSource limit = TestTime.Bound(TestContext.Current.CancellationToken);
 
@@ -59,7 +59,7 @@ public abstract class ConfigFamilyTests(string deviceType)
 		// Arrange
 		DeviceScenario scenario = DeviceScenarios.For(DeviceType);
 		ConfigCase config = scenario.Config!;
-		using ScriptedRig rig = ScriptedRig.Start(DeviceType, customizeDevice: device => Assert.True(device.Rejected!.Add(config.RejectedLine)));
+		await using ScriptedRig rig = await ScriptedRig.StartAsync(DeviceType, customizeDevice: device => Assert.True(device.Rejected!.Add(config.RejectedLine)), cancellationToken: TestContext.Current.CancellationToken);
 		ConfigOptions options = config.Options with { ErrorPattern = config.ErrorPattern };
 		string[] lines = [.. config.Lines, config.RejectedLine];
 		using CancellationTokenSource limit = TestTime.Bound(TestContext.Current.CancellationToken);

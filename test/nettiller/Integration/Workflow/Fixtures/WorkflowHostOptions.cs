@@ -58,6 +58,9 @@ internal sealed record WorkflowHostOptions
 	/// </summary>
 	public Action<string?, SshOptions>? ConfigureSsh { get; init; }
 
+	/// <summary>Gets a hook that configures the NetTiller builder of an SSH domain after its protocol was selected (the first argument is the domain key): what a device needs from the SSH client.</summary>
+	public Action<string?, INetTillerBuilder>? ConfigureSshDomain { get; init; }
+
 	/// <summary>
 	/// Gets whether the worker also registers the credential domain <see cref="WorkflowDomain.TELNET"/>, which selects Telnet as its session protocol. A credential domain has one session protocol, so Telnet cannot
 	/// join the SSH domains. The protocol is switched off unless <see cref="ConfigureTelnet"/> allows it, so a request that names the domain with a Telnet device type is refused by the package itself

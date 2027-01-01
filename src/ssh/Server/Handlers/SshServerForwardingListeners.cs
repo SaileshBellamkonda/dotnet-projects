@@ -45,6 +45,15 @@ internal sealed class SshServerForwardingListeners(SshServerConnection server)
 		CancellationToken cancellationToken)
 	{
 		SshForwardingEndpoint requested = protocol.DecodeBinding(data.Span);
+
+		// Refused before anybody is asked. With a network process the monitor, which drains, refuses it.
+		if (server.Draining)
+		{
+			await SshAuthorityForwarding.DeniedAsync(server, "listen", requested, cancellationToken).ConfigureAwait(false);
+
+			return Refused;
+		}
+
 		SshAuthorityListener? listener = await server.Authority
 			.ListenAsync(connection, protocol.Name, requested, cancellationToken)
 			.ConfigureAwait(false);

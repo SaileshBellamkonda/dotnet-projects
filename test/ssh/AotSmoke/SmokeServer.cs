@@ -56,6 +56,8 @@ internal sealed class SmokeServer : IAsyncDisposable, ISshCommandHandler, ISshPa
 		AddHostKey(builder, "certificate", Keep(Certified(Keep(SshEcdsaKeyType.NistP256.Generate()), nistP256)));
 		AddX509HostKey(builder);
 
+		services.AddSingleton(Trace);
+		MiddlewareSteps.Register(builder);
 		builder.UsePasswordVerifier(OWNER, this);
 		builder.AddAuthorizationPolicy(OWNER, "smoke", this);
 		builder.AddPathPolicy(OWNER, "smoke", this);
@@ -70,6 +72,12 @@ internal sealed class SmokeServer : IAsyncDisposable, ISshCommandHandler, ISshPa
 
 	/// <summary>Gets the folder SFTP serves.</summary>
 	public string Root { get; }
+
+	/// <summary>Gets what the middleware of the server ran.</summary>
+	public MiddlewareTrace Trace { get; } = new();
+
+	/// <summary>Gets the composed middleware pipelines of the server.</summary>
+	public SshServerMiddlewarePipelines Middleware => _provider.GetRequiredService<SshServerMiddlewarePipelines>();
 
 	/// <summary>Gets what keeps the audit events.</summary>
 	public AuditRecorder Audit { get; } = new();

@@ -8,7 +8,7 @@ namespace GoldBull.Integration.NetTiller.Standalone;
 /// <summary>
 /// One scripted device, its SSH server and a client pointed at it: the arrangement of nearly every real-SSH test.
 /// </summary>
-internal sealed class ScriptedRig : IDisposable
+internal sealed class ScriptedRig : IAsyncDisposable
 {
 	private ScriptedRig(DeviceScenario scenario, ScriptedSshServer server, ScriptedClient host)
 	{
@@ -39,17 +39,19 @@ internal sealed class ScriptedRig : IDisposable
 	/// <param name="configure">Further client option changes.</param>
 	/// <param name="withSecret">Whether the client carries the scenario's enable secret.</param>
 	/// <param name="scenarioDeviceType">The device type whose scenario plays the server, when it is not <paramref name="deviceType"/> (a device type the catalogue has no scenario for, such as a Telnet one).</param>
-	/// <returns>The rig; dispose it when the test ends.</returns>
-	public static ScriptedRig Start(
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+	/// <returns>A <see cref="Task{TResult}"/> that returns the rig; dispose it when the test ends.</returns>
+	public static async Task<ScriptedRig> StartAsync(
 		string deviceType,
 		ScriptedServerOptions? serverOptions = null,
 		Action<ScriptedDevice>? customizeDevice = null,
 		Action<NetTillerOptions>? configure = null,
 		bool withSecret = true,
-		string? scenarioDeviceType = null)
+		string? scenarioDeviceType = null,
+		CancellationToken cancellationToken = default)
 	{
 		DeviceScenario scenario = DeviceScenarios.For(scenarioDeviceType ?? deviceType);
-		ScriptedSshServer server = scenario.StartServer(serverOptions, customizeDevice);
+		ScriptedSshServer server = await scenario.StartServerAsync(serverOptions, customizeDevice, cancellationToken: cancellationToken);
 		try
 		{
 			ScriptedClient host = ScriptedClient.Create(
@@ -64,15 +66,15 @@ internal sealed class ScriptedRig : IDisposable
 		}
 		catch
 		{
-			server.Dispose();
+			await server.DisposeAsync();
 			throw;
 		}
 	}
 
 	/// <inheritdoc/>
-	public void Dispose()
+	public async ValueTask DisposeAsync()
 	{
 		Host.Dispose();
-		Server.Dispose();
+		await Server.DisposeAsync();
 	}
 }

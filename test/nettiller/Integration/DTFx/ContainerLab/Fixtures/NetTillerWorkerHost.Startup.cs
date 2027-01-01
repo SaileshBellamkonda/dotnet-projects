@@ -4,6 +4,7 @@
 // ----------------------------------------------------------------------------------
 
 using GoldBull.NetTiller.Core.Configuration;
+
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Hosting.Server;
@@ -112,7 +113,8 @@ internal sealed partial class NetTillerWorkerHost
 			NetTillerDomain current = domain;
 			_ = services
 				.AddNetTiller(core => CopyOptions(current.Core, core), current.Key)
-				.UseSshProtocol(ssh => CopySshOptions(LabSshSettings.For(current.Core), ssh));
+				.UseSshProtocol(ssh => CopySshOptions(LabSshSettings.For(current.Core), ssh))
+				.AddRouterOsAlgorithms(current.Core.DeviceType);
 			_ = services.AddOptions<NetTillerActivityOptions>(current.Key ?? Options.DefaultName).Configure(activity =>
 			{
 				activity.ActivityTimeout = ActivityTimeout;

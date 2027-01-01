@@ -23,7 +23,7 @@ public sealed class DeviceChannelProviderTests
 	[Fact]
 	public async Task Lease_OverSsh_OffersTheProvider_WithTheCapabilitiesOfTheConnection()
 	{
-		await using ScriptedDeviceHost host = ScriptedDeviceHost.Start(DEVICE_TYPE, configureSsh: static options => options.MaxConcurrentChannels = 3);
+		await using ScriptedDeviceHost host = await ScriptedDeviceHost.StartAsync(DEVICE_TYPE, configureSsh: static options => options.MaxConcurrentChannels = 3, cancellationToken: Ct);
 		await using DeviceSessionLease lease = await host.Devices.OpenAsync(host.Target, cancellationToken: Ct);
 
 		IDeviceChannelProvider? channels = await lease.GetCapabilityAsync<IDeviceChannelProvider>(Ct);
@@ -47,7 +47,7 @@ public sealed class DeviceChannelProviderTests
 	[Fact]
 	public async Task Command_IsAnExecRequest_WithItsOutputAndExitStatus()
 	{
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 		await using SshShellTransport transport = await SshHarness.ConnectAsync(server, Ct);
 		IDeviceChannelProvider channels = await ProvideAsync(transport);
 
@@ -70,7 +70,7 @@ public sealed class DeviceChannelProviderTests
 	public async Task Forward_IsADirectTcpChannelToTheHostAndPort()
 	{
 		using LoopbackTarget target = new(echo: true);
-		using CarrierServer server = new(new CarrierServerOptions { ForwardAllowed = (_, port) => port == target.Port });
+		await using CarrierServer server = await CarrierServer.StartAsync(new CarrierServerOptions { ForwardAllowed = (_, port) => port == target.Port }, cancellationToken: Ct);
 		await using SshShellTransport transport = await SshHarness.ConnectAsync(server, Ct);
 		IDeviceChannelProvider channels = await ProvideAsync(transport);
 
@@ -92,7 +92,7 @@ public sealed class DeviceChannelProviderTests
 	[Fact]
 	public async Task MaxBufferedBytes_OfTheRequest_LimitsTheChannel()
 	{
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 		await using SshShellTransport transport = await SshHarness.ConnectAsync(server, Ct);
 		IDeviceChannelProvider channels = await ProvideAsync(transport);
 
@@ -107,7 +107,7 @@ public sealed class DeviceChannelProviderTests
 	[Fact]
 	public async Task Service_IsRefused_WithoutNetworkAccess()
 	{
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 		await using SshShellTransport transport = await SshHarness.ConnectAsync(server, Ct);
 		IDeviceChannelProvider channels = await ProvideAsync(transport);
 		int requests = server.ChannelRequests;
@@ -124,7 +124,7 @@ public sealed class DeviceChannelProviderTests
 	[Fact]
 	public async Task Open_WithAnInvalidRequest_Throws_BeforeTheBudgetIsTouched()
 	{
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 		await using SshShellTransport transport = await SshHarness.ConnectAsync(server, Ct);
 		IDeviceChannelProvider channels = await ProvideAsync(transport);
 		int open = transport.Connection.OpenChannels;
@@ -144,7 +144,7 @@ public sealed class DeviceChannelProviderTests
 	[SuppressMessage("Performance", "CA1849:Call async methods when in an async method", Justification = "The synchronous forms are what the test is about.")]
 	public async Task Streams_WorkInEveryForm_AndCannotSeek()
 	{
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 		await using SshShellTransport transport = await SshHarness.ConnectAsync(server, Ct);
 		IDeviceChannelProvider channels = await ProvideAsync(transport);
 		await using IDeviceChannel channel = await channels.OpenAsync(DeviceChannelRequest.ForCommand("cat"), Ct);
@@ -179,7 +179,7 @@ public sealed class DeviceChannelProviderTests
 	[SuppressMessage("Reliability", "CA2022:Avoid inexact read", Justification = "The read is expected to fail.")]
 	public async Task Streams_AfterTheConnectionWasClosed_AreConnectionFailures()
 	{
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 		SshShellTransport transport = await SshHarness.ConnectAsync(server, Ct);
 		IDeviceChannelProvider channels = await ProvideAsync(transport);
 		await using IDeviceChannel channel = await channels.OpenAsync(DeviceChannelRequest.ForCommand("cat"), Ct);
@@ -222,7 +222,7 @@ public sealed class DeviceChannelProviderTests
 	[Fact]
 	public async Task Forward_ThatTheDeviceEnds_EndsTheStream()
 	{
-		using CarrierServer server = new(new CarrierServerOptions { ForwardAllowed = static (_, _) => false });
+		await using CarrierServer server = await CarrierServer.StartAsync(new CarrierServerOptions { ForwardAllowed = static (_, _) => false }, cancellationToken: Ct);
 		await using SshShellTransport transport = await SshHarness.ConnectAsync(server, Ct);
 		IDeviceChannelProvider channels = await ProvideAsync(transport);
 		await using IDeviceChannel forward = await channels.OpenAsync(DeviceChannelRequest.ForForward(CarrierServer.HOST, 9), Ct);
@@ -242,7 +242,7 @@ public sealed class DeviceChannelProviderTests
 	public async Task PendingRead_WhenTheServerDropsTheConnection_IsAConnectionFailure(DeviceChannelKind kind)
 	{
 		using LoopbackTarget target = new(echo: false);
-		using CarrierServer server = new(new CarrierServerOptions { ForwardAllowed = (_, port) => port == target.Port });
+		await using CarrierServer server = await CarrierServer.StartAsync(new CarrierServerOptions { ForwardAllowed = (_, port) => port == target.Port }, cancellationToken: Ct);
 		await using SshShellTransport transport = await SshHarness.ConnectAsync(server, Ct);
 		IDeviceChannelProvider channels = await ProvideAsync(transport);
 		DeviceChannelRequest request = kind == DeviceChannelKind.Command ? DeviceChannelRequest.ForCommand("cat") : DeviceChannelRequest.ForForward(CarrierServer.HOST, target.Port);
@@ -263,7 +263,7 @@ public sealed class DeviceChannelProviderTests
 	[SuppressMessage("Reliability", "CA2022:Avoid inexact read", Justification = "The end of the stream is what the test asks for.")]
 	public async Task Read_OfADisposedChannel_EndsWithoutAConnectionFailure(string command)
 	{
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 		await using SshShellTransport transport = await SshHarness.ConnectAsync(server, Ct);
 		IDeviceChannelProvider channels = await ProvideAsync(transport);
 		IDeviceChannel channel = await channels.OpenAsync(DeviceChannelRequest.ForCommand(command), Ct);
@@ -281,7 +281,7 @@ public sealed class DeviceChannelProviderTests
 	[Fact]
 	public async Task Open_AfterTheConnectionWasClosed_IsAConnectionFailure()
 	{
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 		SshShellTransport transport = await SshHarness.ConnectAsync(server, Ct);
 		IDeviceChannelProvider channels = await ProvideAsync(transport);
 		await transport.DisposeAsync();

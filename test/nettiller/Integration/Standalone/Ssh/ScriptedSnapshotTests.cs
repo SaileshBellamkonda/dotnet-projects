@@ -30,8 +30,8 @@ public sealed class ScriptedSnapshotTests
 	public async Task GetConfigAsync_ByDefault_ReturnsARedactedSnapshotWhoseHashCoversTheRawText(string deviceType)
 	{
 		// Arrange
-		using ScriptedRig redacting = ScriptedRig.Start(deviceType);
-		using ScriptedRig raw = ScriptedRig.Start(deviceType, configure: options => options.RedactConfigSecrets = false);
+		await using ScriptedRig redacting = await ScriptedRig.StartAsync(deviceType, cancellationToken: TestContext.Current.CancellationToken);
+		await using ScriptedRig raw = await ScriptedRig.StartAsync(deviceType, configure: options => options.RedactConfigSecrets = false, cancellationToken: TestContext.Current.CancellationToken);
 		RedactionCase redaction = redacting.Scenario.Redaction!;
 		ConfigRetrievalOptions? retrieval = redaction.ExplicitCommand ? new ConfigRetrievalOptions { Command = redaction.Command } : null;
 		using CancellationTokenSource limit = TestTime.Bound(TestContext.Current.CancellationToken);
@@ -62,7 +62,7 @@ public sealed class ScriptedSnapshotTests
 	public async Task GetConfigAsync_OnLinuxWithoutACommand_ThrowsDeviceUnsupportedException()
 	{
 		// Arrange
-		using ScriptedRig rig = ScriptedRig.Start("linux");
+		await using ScriptedRig rig = await ScriptedRig.StartAsync("linux", cancellationToken: TestContext.Current.CancellationToken);
 		using CancellationTokenSource limit = TestTime.Bound(TestContext.Current.CancellationToken);
 
 		// Act and Assert

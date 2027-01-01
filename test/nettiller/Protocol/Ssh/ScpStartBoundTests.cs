@@ -212,10 +212,11 @@ public sealed class ScpStartBoundTests
 
 		internal ScpFileTransferProvider Provider { get; }
 
+		[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The rig owns the server and disposes it; a failed connect disposes it here.")]
 		internal static async Task<Rig> StartAsync(ScpFault fault = ScpFault.None, bool refuseExec = false)
 		{
 			ScpScript script = new() { Fault = fault };
-			CarrierServer server = new(new CarrierServerOptions { ExecHandler = script.Handle, RefuseExecAndStaySilent = refuseExec });
+			CarrierServer server = await CarrierServer.StartAsync(new CarrierServerOptions { ExecHandler = script.Handle, RefuseExecAndStaySilent = refuseExec }, cancellationToken: Ct);
 			try
 			{
 				SshShellTransport transport = await SshHarness.ConnectAsync(server, Ct);
@@ -223,7 +224,7 @@ public sealed class ScpStartBoundTests
 			}
 			catch
 			{
-				server.Dispose();
+				await server.DisposeAsync();
 				throw;
 			}
 		}
@@ -259,7 +260,7 @@ public sealed class ScpStartBoundTests
 		public async ValueTask DisposeAsync()
 		{
 			await Transport.DisposeAsync();
-			_server.Dispose();
+			await _server.DisposeAsync();
 		}
 	}
 }

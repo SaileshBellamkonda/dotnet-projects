@@ -3,7 +3,7 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-using FxSsh.Services;
+using LibraryChannel = GoldBull.Ssh.Channels.ISshChannel;
 
 namespace GoldBull.NetTiller.Protocol.Ssh;
 
@@ -12,7 +12,7 @@ internal sealed class SinkDevice : IDisposable
 {
 	internal const string COMMAND = "sink";
 
-	private readonly ManualResetEventSlim _open = new(initialState: false);
+	private readonly TaskCompletionSource _open = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
 	private readonly TaskCompletionSource _endOfInput = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -36,35 +36,39 @@ internal sealed class SinkDevice : IDisposable
 	/// <param name="channel">The channel of the request.</param>
 	/// <param name="command">The command text.</param>
 	/// <param name="cancellationToken">A token that ends with the server.</param>
-	/// <returns><see langword="true"/> when the command is the sink.</returns>
-	internal bool Handle(SessionChannel channel, string command, CancellationToken cancellationToken)
-	{
-		if (!string.Equals(command, COMMAND, StringComparison.Ordinal))
-		{
-			return false;
-		}
-
-		channel.DataReceived += (_, data) =>
-		{
-			// Holding the handler stops the server from reading the channel, so the window of the client fills.
-			_open.Wait(cancellationToken);
-			_ = Interlocked.Add(ref _received, data.Length);
-		};
-		channel.EofReceived += (_, _) =>
-		{
-			_ = Interlocked.Exchange(ref _receivedBeforeEndOfInput, Interlocked.Read(ref _received));
-			_ = _endOfInput.TrySetResult();
-		};
-		return true;
-	}
+	/// <returns>The program of the channel when the command is the sink; otherwise <see langword="null"/>.</returns>
+	internal Task? Handle(LibraryChannel channel, string command, CancellationToken cancellationToken) =>
+		string.Equals(command, COMMAND, StringComparison.Ordinal)
+			? Task.Run(() => ConsumeAsync(channel, cancellationToken), CancellationToken.None)
+			: null;
 
 	/// <summary>Lets the device consume again.</summary>
-	internal void Open() => _open.Set();
+	internal void Open() => _ = _open.TrySetResult();
 
 	/// <inheritdoc/>
-	public void Dispose()
+	public void Dispose() => Open();
+
+	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "The end of the connection or of the server ends the program, however it shows.")]
+	private async Task ConsumeAsync(LibraryChannel channel, CancellationToken cancellationToken)
 	{
-		_open.Set();
-		_open.Dispose();
+		byte[] buffer = new byte[32 * 1024];
+		try
+		{
+			// While the device is shut nothing is read, so the window of the client fills.
+			await _open.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
+			int read;
+			while ((read = await channel.Stream.ReadAsync(buffer, cancellationToken).ConfigureAwait(false)) > 0)
+			{
+				_ = Interlocked.Add(ref _received, read);
+				await _open.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
+			}
+
+			_ = Interlocked.Exchange(ref _receivedBeforeEndOfInput, Interlocked.Read(ref _received));
+			_ = _endOfInput.TrySetResult();
+		}
+		catch (Exception ex) when (ex is not OutOfMemoryException)
+		{
+			_ = ex;
+		}
 	}
 }

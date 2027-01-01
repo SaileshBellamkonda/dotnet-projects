@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>SSH finite-field Diffie-Hellman, curve25519 and Ed25519 on the primitives of BouncyCastle.</Description>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="BouncyCastle.Cryptography" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\Protocol\Ssh.Protocol.csproj" />
+	</ItemGroup>
+</Project>

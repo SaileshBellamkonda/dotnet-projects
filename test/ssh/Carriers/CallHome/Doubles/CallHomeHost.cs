@@ -17,10 +17,11 @@ internal sealed class CallHomeHost : IAsyncDisposable
 {
 	private readonly ServiceProvider _provider;
 
-	public CallHomeHost(SshCallHomeListenerOptions options)
+	public CallHomeHost(SshCallHomeListenerOptions options, Action<ISshClientBuilder>? configure = null)
 	{
 		ServiceCollection services = new();
-		services.AddSshClient();
+		ISshClientBuilder builder = services.AddSshClient();
+		configure?.Invoke(builder);
 		_provider = services.BuildServiceProvider();
 		Listener = new SshCallHomeListener(options, _provider.GetRequiredService<ISshCarrierClient>(), Source);
 	}

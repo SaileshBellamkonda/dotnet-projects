@@ -7,8 +7,6 @@ using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Sockets;
 
-using Renci.SshNet;
-
 namespace GoldBull.Integration.NetTiller.Standalone;
 
 /// <summary>
@@ -29,45 +27,45 @@ public sealed class ScriptedSshServerDeliveryTests
 	private static readonly TimeSpan _deviceFailureErrorWait = TimeSpan.FromSeconds(30);
 
 	/// <summary>
-	/// Verifies that the end of the last line of a client that disconnects right after it is recorded for the golden trace and reaches the simulated device, although FxSsh's own
-	/// message loop is still busy with the previous message when the disconnect arrives (FxSsh drops the messages that are still queued when the session ends).
+	/// Verifies that the end of the last line of a client that disconnects right after it is recorded for the golden trace and reaches the simulated device, although the server
+	/// is still busy with the bytes before it when the disconnect arrives and the connection has ended before the server reads the rest.
 	/// </summary>
 	[Fact(Timeout = TIMEOUT_MILLISECONDS)]
 	public async Task Server_WhenTheClientDisconnectsRightAfterItsLastLine_RecordsTheLineAndPlaysItToTheDevice()
 	{
 		// Arrange
 		using CancellationTokenSource limit = TestTime.Bound(TestContext.Current.CancellationToken);
-		using ScriptedSshServer server = DeviceScenarios.For("linux").StartServer();
+		await using ScriptedSshServer server = await DeviceScenarios.For("linux").StartServerAsync(cancellationToken: TestContext.Current.CancellationToken);
 		ScriptedSshServer.ReceivedLog log = server.StartRecording();
-		using ManualResetEventSlim loopIsHeld = new(false);
+		using ManualResetEventSlim readerIsHeld = new(false);
 		using ManualResetEventSlim release = new(false);
 
-		// The handler runs on the message loop of FxSsh and holds it inside the first message, so that the second one is still queued when the client disconnects.
-		server.ShellOpened = (channel, _) => channel.DataReceived += (_, _) =>
+		// The subscriber runs on the reader of the shell and holds it inside the first bytes, so that the rest is still unread when the client disconnects.
+		server.ShellOpened = shellChannel => shellChannel.DataReceived += _ =>
 		{
-			loopIsHeld.Set();
-			Assert.True(release.Wait(TestTime.Soon), "The test did not release the message loop.");
+			readerIsHeld.Set();
+			Assert.True(release.Wait(TestTime.Soon), "The test did not release the reader of the shell.");
 		};
 
-		using SshClient client = await ConnectAsync(server, limit.Token);
-		using ShellStream shell = client.CreateShellStream("xterm", 80, 24, 0, 0, 1024);
-		Assert.NotNull(shell.Expect("$ ", TestTime.Soon));
-		shell.Write("ex");
-		await shell.FlushAsync(limit.Token);
-		Assert.True(loopIsHeld.Wait(TestTime.Soon, limit.Token), "The server did not deliver the first message to the message loop.");
+		await using RawSshClient client = await ConnectAsync(server, limit.Token);
+		RawSshShell shell = await client.OpenShellAsync(limit.Token);
+		Assert.NotNull(await shell.ExpectAsync("$ ", TestTime.Soon, limit.Token));
+		await shell.WriteAsync("ex", limit.Token);
+		Assert.True(readerIsHeld.Wait(TestTime.Soon, limit.Token), "The server did not deliver the first message.");
 
 		// Act
-		shell.Write("it\n");
-		await shell.FlushAsync(limit.Token);
-		client.Disconnect();
-		bool idle = await server.WaitUntilIdleAsync(TestTime.Soon, limit.Token);
+		await shell.WriteAsync("it\n", limit.Token);
+		await client.DisconnectAsync(limit.Token);
+		bool gone = await Eventually.TrueAsync(() => server.ActiveSessions == 0, TestTime.Soon, limit.Token);
 
-		// FxSsh raises Disconnected and then, on the same thread, cancels its message loop and drops what is queued; the delay lets that happen before the loop is released.
+		// The delay lets the end of the connection settle before the reader is released.
 		await Task.Delay(TimeSpan.FromMilliseconds(250), limit.Token);
 		release.Set();
+		bool idle = await server.WaitUntilIdleAsync(TestTime.Soon, limit.Token);
 
 		// Assert
-		Assert.True(idle, "The server did not notice the disconnect.");
+		Assert.True(gone, "The server did not notice the disconnect.");
+		Assert.True(idle, "The server did not read the rest of the line.");
 		ScriptedSshServer.ReceivedChannel channel = Assert.Single(log.Snapshot().Channels);
 		Assert.Equal("exit\n", Encoding.UTF8.GetString(channel.Data.Span));
 		ScriptedDevice device = Assert.Single(server.Devices);
@@ -101,16 +99,15 @@ public sealed class ScriptedSshServerDeliveryTests
 				return true;
 			},
 		};
-		ScriptedSshServer server = DeviceScenarios.For("linux").StartServer(options);
+		ScriptedSshServer server = await DeviceScenarios.For("linux").StartServerAsync(options, cancellationToken: TestContext.Current.CancellationToken);
 		try
 		{
-			using SshClient client = await ConnectAsync(server, limit.Token);
-			using ShellStream shell = client.CreateShellStream("xterm", 80, 24, 0, 0, 1024);
-			Assert.NotNull(shell.Expect("$ ", TestTime.Soon));
-			shell.Write("exit\n");
-			await shell.FlushAsync(limit.Token);
+			await using RawSshClient client = await ConnectAsync(server, limit.Token);
+			RawSshShell shell = await client.OpenShellAsync(limit.Token);
+			Assert.NotNull(await shell.ExpectAsync("$ ", TestTime.Soon, limit.Token));
+			await shell.WriteAsync("exit\n", limit.Token);
 			Assert.True(lineIsStalled.Wait(TestTime.Soon, limit.Token), "The pump did not receive the line.");
-			client.Disconnect();
+			await client.DisconnectAsync(limit.Token);
 			Assert.True(await server.WaitUntilIdleAsync(TestTime.Soon, limit.Token), "The server did not notice the disconnect.");
 
 			// Act
@@ -119,7 +116,7 @@ public sealed class ScriptedSshServerDeliveryTests
 		finally
 		{
 			// Disposing the server waits for the pump, so the errors are final afterwards.
-			server.Dispose();
+			await server.DisposeAsync();
 		}
 
 		// Assert
@@ -128,70 +125,67 @@ public sealed class ScriptedSshServerDeliveryTests
 	}
 
 	/// <summary>
-	/// Verifies that disposing the server does not cut a connection whose client has already left but whose last bytes the session thread of the server has not read yet: the dispose
-	/// waits for the session, so the last line is recorded.
+	/// Verifies that disposing the server does not cut a connection whose client has already left but whose last bytes the server has not read yet: the dispose
+	/// waits for the reader, so the last line is recorded.
 	/// </summary>
 	[Fact(Timeout = TIMEOUT_MILLISECONDS)]
-	public async Task Dispose_WhenTheSessionThreadHasNotReadTheLastLine_WaitsForItBeforeItStopsTheServer()
+	public async Task Dispose_WhenTheServerHasNotReadTheLastLine_WaitsForItBeforeItStopsTheServer()
 	{
 		// Arrange
 		using CancellationTokenSource limit = TestTime.Bound(TestContext.Current.CancellationToken);
-		using ManualResetEventSlim sessionThreadIsHeld = new(false);
+		using ManualResetEventSlim readerIsHeld = new(false);
 		using ManualResetEventSlim release = new(false);
-		ScriptedSshServer server = DeviceScenarios.For("linux").StartServer();
+		ScriptedSshServer server = await DeviceScenarios.For("linux").StartServerAsync(cancellationToken: TestContext.Current.CancellationToken);
 		try
 		{
 			ScriptedSshServer.ReceivedLog log = server.StartRecording();
 
-			// The subscriber runs on the session thread, after the recorder, and holds it inside the first message: the rest of the line and the disconnect stay unread in the socket.
-			server.ShellOpened = (channel, tap) => tap.Subscribe(channel.ServerChannelId, _ =>
+			// The subscriber runs on the reader of the shell, after the recorder, and holds it inside the first bytes: the rest of the line stays unread.
+			server.ShellOpened = shellChannel => shellChannel.DataReceived += _ =>
 			{
-				sessionThreadIsHeld.Set();
-				Assert.True(release.Wait(TestTime.Soon), "The test did not release the session thread.");
-			});
+				readerIsHeld.Set();
+				Assert.True(release.Wait(TestTime.Soon), "The test did not release the reader of the shell.");
+			};
 
-			using SshClient client = await ConnectAsync(server, limit.Token);
-			using ShellStream shell = client.CreateShellStream("xterm", 80, 24, 0, 0, 1024);
-			Assert.NotNull(shell.Expect("$ ", TestTime.Soon));
-			shell.Write("ex");
-			await shell.FlushAsync(limit.Token);
-			Assert.True(sessionThreadIsHeld.Wait(TestTime.Soon, limit.Token), "The server did not deliver the first message.");
-			shell.Write("it\n");
-			await shell.FlushAsync(limit.Token);
-			client.Disconnect();
+			await using RawSshClient client = await ConnectAsync(server, limit.Token);
+			RawSshShell shell = await client.OpenShellAsync(limit.Token);
+			Assert.NotNull(await shell.ExpectAsync("$ ", TestTime.Soon, limit.Token));
+			await shell.WriteAsync("ex", limit.Token);
+			Assert.True(readerIsHeld.Wait(TestTime.Soon, limit.Token), "The server did not deliver the first message.");
+			await shell.WriteAsync("it\n", limit.Token);
+			await client.DisconnectAsync(limit.Token);
 
 			// Act
-			Task dispose = Task.Run(server.Dispose, limit.Token);
+			Task dispose = Task.Run(async () => await server.DisposeAsync(), limit.Token);
 			Task first = await Task.WhenAny(dispose, Task.Delay(TimeSpan.FromMilliseconds(300), limit.Token));
 			bool waited = !ReferenceEquals(first, dispose);
 			release.Set();
 			await dispose.WaitAsync(TestTime.Soon, limit.Token);
 
 			// Assert
-			Assert.True(waited, "Dispose did not wait for the session thread to read the rest of the line.");
+			Assert.True(waited, "Dispose did not wait for the reader of the shell to read the rest of the line.");
 			ScriptedSshServer.ReceivedChannel channel = Assert.Single(log.Snapshot().Channels);
 			Assert.Equal("exit\n", Encoding.UTF8.GetString(channel.Data.Span));
 		}
 		finally
 		{
-			server.Dispose();
+			await server.DisposeAsync();
 		}
 	}
 
 	/// <summary>
-	/// Verifies that a client that closes its TCP stream under FxSsh, without the SSH disconnect, is not an error of the server: FxSsh reports it as a lost connection, which the server counts and does not record in its errors. This is the client
-	/// that leaves inside the window in which the message loop of FxSsh has not read the SSH disconnect (or never gets one).
+	/// Verifies that a client that closes its TCP stream under the SSH session, without the SSH disconnect, is not an error of the server: the connection ends as lost, which the server counts and does not record in its errors.
 	/// </summary>
 	[Fact(Timeout = TIMEOUT_MILLISECONDS)]
 	public async Task Server_WhenTheClientEndsItsTcpStreamWithoutAnSshDisconnect_CountsALostConnectionAndRecordsNoError()
 	{
 		// Arrange
 		using CancellationTokenSource limit = TestTime.Bound(TestContext.Current.CancellationToken);
-		using ScriptedSshServer server = DeviceScenarios.For("linux").StartServer();
+		await using ScriptedSshServer server = await DeviceScenarios.For("linux").StartServerAsync(cancellationToken: TestContext.Current.CancellationToken);
 		using Relay relay = new(server.Port);
-		using SshClient client = await ConnectAsync(server, limit.Token, relay.Port);
-		using ShellStream shell = client.CreateShellStream("xterm", 80, 24, 0, 0, 1024);
-		Assert.NotNull(shell.Expect("$ ", TestTime.Soon));
+		await using RawSshClient client = await ConnectAsync(server, limit.Token, relay.Port);
+		RawSshShell shell = await client.OpenShellAsync(limit.Token);
+		Assert.NotNull(await shell.ExpectAsync("$ ", TestTime.Soon, limit.Token));
 
 		// Act: the stream of the client ends at the TCP level while the SSH session is open.
 		await relay.EndStreamToTheServerAsync(limit.Token);
@@ -200,9 +194,9 @@ public sealed class ScriptedSshServerDeliveryTests
 
 		// Assert
 		Assert.True(idle, "The server did not notice that the client was gone.");
-		Assert.True(reported, "FxSsh reported neither a lost connection nor an error for a client whose stream ended.");
+		Assert.True(reported, "The server reported neither a lost connection nor an error for a client whose stream ended.");
 		Assert.Empty(server.Errors);
-		Assert.True(server.LostConnections >= 1, "The server did not count the lost connection (FxSsh may raise it more than once).");
+		Assert.True(server.LostConnections >= 1, "The server did not count the lost connection.");
 	}
 
 	/// <summary>
@@ -215,18 +209,17 @@ public sealed class ScriptedSshServerDeliveryTests
 		// Arrange
 		using CancellationTokenSource limit = TestTime.Bound(TestContext.Current.CancellationToken, _deviceFailureLimit);
 		ScriptedServerOptions options = new() { Stall = static _ => throw new InvalidOperationException("The lab failed on a command.") };
-		using ScriptedSshServer server = DeviceScenarios.For("linux").StartServer(options);
+		await using ScriptedSshServer server = await DeviceScenarios.For("linux").StartServerAsync(options, cancellationToken: TestContext.Current.CancellationToken);
 
 		// Each step is timed and written to the test output, so a run that fails or passes slowly under load says which wait was slow.
 		StepTimings timings = new();
-		using SshClient client = await timings.RunAsync("connect", () => ConnectAsync(server, limit.Token));
-		using ShellStream shell = client.CreateShellStream("xterm", 80, 24, 0, 0, 1024);
-		string? prompt = timings.Run("prompt", () => shell.Expect("$ ", TestTime.Soon));
+		await using RawSshClient client = await timings.RunAsync("connect", () => ConnectAsync(server, limit.Token));
+		RawSshShell shell = await client.OpenShellAsync(limit.Token);
+		string? prompt = await timings.RunAsync("prompt", () => shell.ExpectAsync("$ ", TestTime.Soon, limit.Token));
 		Assert.True(prompt is not null, $"The shell showed no prompt within {TestTime.Soon.TotalSeconds:F0} s. Steps: {timings.Summary}.");
 
 		// Act
-		shell.Write("hostname\n");
-		await timings.RunAsync("flush", () => shell.FlushAsync(limit.Token));
+		await timings.RunAsync("write", () => shell.WriteAsync("hostname\n", limit.Token));
 		bool recorded = await timings.RunAsync("error wait", () => Eventually.TrueAsync(() => server.Errors.Count > 0, _deviceFailureErrorWait, limit.Token));
 
 		// Assert
@@ -236,16 +229,19 @@ public sealed class ScriptedSshServerDeliveryTests
 	}
 
 	/// <summary>
-	/// Verifies which exceptions of FxSsh are a client that left: only the loss of the connection (the reason <c>ConnectionLost</c>), whatever the text, and no other reason and no other kind of exception.
+	/// Verifies which exceptions of the SSH library are a client that left: only the loss of the connection (the reason <c>ConnectionLost</c>), whatever the text, and no other reason and no other kind of exception.
 	/// </summary>
 	[Fact]
 	public void IsClientLeaving_ForEachKindOfException_IsTrueOnlyForTheLossOfTheConnection()
 	{
 		// Arrange
-		FxSsh.SshConnectionException lost = new("Connection lost", FxSsh.DisconnectReason.ConnectionLost);
-		FxSsh.SshConnectionException lostWithOtherText = new("The peer is gone.", FxSsh.DisconnectReason.ConnectionLost);
-		FxSsh.SshConnectionException byApplication = new("Connection lost", FxSsh.DisconnectReason.ByApplication);
-		FxSsh.SshConnectionException withoutReason = new("Connection lost");
+		static SshDisconnectedException Ended(string message, SshDisconnectReason reason) =>
+			new(message) { Disconnect = new SshDisconnect { Reason = reason, SentByPeer = false } };
+
+		SshDisconnectedException lost = Ended("Connection lost", SshDisconnectReason.ConnectionLost);
+		SshDisconnectedException lostWithOtherText = Ended("The peer is gone.", SshDisconnectReason.ConnectionLost);
+		SshDisconnectedException byApplication = Ended("Connection lost", SshDisconnectReason.ByApplication);
+		SshDisconnectedException withoutReason = new("Connection lost");
 		IOException io = new("Connection lost");
 		Exception[] exceptions = [lost, lostWithOtherText, byApplication, withoutReason, io];
 
@@ -256,13 +252,8 @@ public sealed class ScriptedSshServerDeliveryTests
 		Assert.Equal([true, true, false, false, false], verdicts);
 	}
 
-	private static async Task<SshClient> ConnectAsync(ScriptedSshServer server, CancellationToken cancellationToken, int? port = null)
-	{
-		SshClient client = new(new ConnectionInfo(ScriptedSshServer.Host, port ?? server.Port, ScriptedCredentials.USER, new PasswordAuthenticationMethod(ScriptedCredentials.USER, ScriptedCredentials.PASSWORD)));
-		client.HostKeyReceived += (_, e) => e.CanTrust = true;
-		await client.ConnectAsync(cancellationToken);
-		return client;
-	}
+	private static Task<RawSshClient> ConnectAsync(ScriptedSshServer server, CancellationToken cancellationToken, int? port = null) =>
+		RawSshClient.ConnectAsync(ScriptedSshServer.Host, port ?? server.Port, ScriptedCredentials.USER, ScriptedCredentials.PASSWORD, cancellationToken);
 
 	/// <summary>Times the steps of a test with a <see cref="Stopwatch"/>, writes one line per step to the test output (also for a step that throws) and sums them up for an assertion message.</summary>
 	private sealed class StepTimings

@@ -5,13 +5,13 @@
 
 using System.Threading.Channels;
 
-using FxSsh.Services;
+using LibraryChannel = GoldBull.Ssh.Channels.ISshChannel;
 
 namespace GoldBull.NetTiller.Protocol.Ssh;
 
 internal sealed partial class ScpScript
 {
-	private sealed class Peer(ScpScript script, SessionChannel channel, string path, CancellationToken shutdown)
+	private sealed class Peer(ScpScript script, LibraryChannel channel, string path, CancellationToken shutdown)
 	{
 		private readonly Queue<byte> _buffer = new();
 
@@ -19,6 +19,7 @@ internal sealed partial class ScpScript
 
 		internal async Task RunAsync(bool sink)
 		{
+			Task input = Task.Run(() => ReceiveAsync(shutdown), CancellationToken.None);
 			try
 			{
 				await (sink ? SinkAsync() : SourceAsync());
@@ -27,6 +28,32 @@ internal sealed partial class ScpScript
 			{
 				// The server stops, or the client sent something this script does not play: the channel stays as it is, and the test sees what the client made of it.
 				_ = ex;
+			}
+
+			// Returning closes the channel, so the input is consumed to its end first.
+			await input;
+		}
+
+		// Takes what the client sends as it arrives, whether or not the script reads it: a device that stops answering still consumes.
+		[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "The end of the channel, of the connection or of the server ends the input, however it shows.")]
+		private async Task ReceiveAsync(CancellationToken cancellationToken = default)
+		{
+			byte[] buffer = new byte[MAX_PACKET_BYTES];
+			try
+			{
+				int read;
+				while ((read = await channel.Stream.ReadAsync(buffer, cancellationToken)) > 0)
+				{
+					_ = Incoming.Writer.TryWrite(buffer.AsSpan(0, read).ToArray());
+				}
+			}
+			catch (Exception ex) when (ex is not OutOfMemoryException)
+			{
+				_ = ex;
+			}
+			finally
+			{
+				_ = Incoming.Writer.TryComplete();
 			}
 		}
 
@@ -37,7 +64,7 @@ internal sealed partial class ScpScript
 				return;
 			}
 
-			Ack();
+			await AckAsync();
 			_ = Interlocked.Increment(ref script._ready);
 			int first = await ReadByteAsync();
 			if (first != 'C')
@@ -50,12 +77,12 @@ internal sealed partial class ScpScript
 			long size = long.Parse(parts[1], CultureInfo.InvariantCulture);
 			if (script.Fault == ScpFault.RefuseAfterHeader)
 			{
-				SendText("\u0001" + MARKER + "\n");
-				Close(1);
+				await SendTextAsync("\u0001" + MARKER + "\n");
+				await CloseAsync(1);
 				return;
 			}
 
-			Ack();
+			await AckAsync();
 			byte[] data = new byte[size];
 			for (long received = 0; received < size;)
 			{
@@ -80,14 +107,14 @@ internal sealed partial class ScpScript
 
 			if (script.Fault == ScpFault.RefuseAtEnd)
 			{
-				SendText("\u0002" + MARKER + "\n");
-				Close(1);
+				await SendTextAsync("\u0002" + MARKER + "\n");
+				await CloseAsync(1);
 				return;
 			}
 
 			script.Files[path] = data;
 			script.Uploads.Enqueue(new ReceivedFile(path, header, data, (byte)trailer));
-			Ack();
+			await AckAsync();
 
 			if (script.Fault == ScpFault.NeverClose)
 			{
@@ -99,7 +126,7 @@ internal sealed partial class ScpScript
 			{
 			}
 
-			Close(0);
+			await CloseAsync(0);
 		}
 
 		private async Task SourceAsync()
@@ -117,35 +144,35 @@ internal sealed partial class ScpScript
 
 			if (!script.Files.TryGetValue(path, out byte[]? data))
 			{
-				SendText("\u0001scp: " + MARKER + ": No such file or directory\n");
-				Close(1);
+				await SendTextAsync("\u0001scp: " + MARKER + ": No such file or directory\n");
+				await CloseAsync(1);
 				return;
 			}
 
 			switch (script.Fault)
 			{
 				case ScpFault.BadTimeLine:
-					SendText("T" + MARKER + "\n");
+					await SendTextAsync("T" + MARKER + "\n");
 					await Task.Delay(Timeout.Infinite, shutdown);
 					return;
 				case ScpFault.CutHeader:
-					SendText("C0644 12");
-					Close(1);
+					await SendTextAsync("C0644 12");
+					await CloseAsync(1);
 					return;
 				case ScpFault.DirectoryHeader:
-					SendText("D0755 0 " + MARKER + "\n");
+					await SendTextAsync("D0755 0 " + MARKER + "\n");
 					await Task.Delay(Timeout.Infinite, shutdown);
 					return;
 				case ScpFault.BadHeader:
-					SendText("C0644 " + MARKER + " name\n");
+					await SendTextAsync("C0644 " + MARKER + " name\n");
 					await Task.Delay(Timeout.Infinite, shutdown);
 					return;
 				case ScpFault.LongLine:
-					SendText("C" + new string('0', 5000));
+					await SendTextAsync("C" + new string('0', 5000));
 					await Task.Delay(Timeout.Infinite, shutdown);
 					return;
 				case ScpFault.TimeLineFirst:
-					SendText("T1700000000 0 1700000000 0\n");
+					await SendTextAsync("T1700000000 0 1700000000 0\n");
 					if (await ReadByteAsync() != 0)
 					{
 						return;
@@ -160,7 +187,7 @@ internal sealed partial class ScpScript
 					break;
 			}
 
-			SendText(string.Create(CultureInfo.InvariantCulture, $"C0644 {data.Length} {Name(path)}\n"));
+			await SendTextAsync(string.Create(CultureInfo.InvariantCulture, $"C0644 {data.Length} {Name(path)}\n"));
 			if (await ReadByteAsync() != 0)
 			{
 				return;
@@ -174,12 +201,12 @@ internal sealed partial class ScpScript
 			};
 			for (int offset = 0; offset < limit; offset += MAX_PACKET_BYTES)
 			{
-				Send(data.AsMemory(offset, Math.Min(MAX_PACKET_BYTES, limit - offset)));
+				await SendAsync(data.AsMemory(offset, Math.Min(MAX_PACKET_BYTES, limit - offset)));
 			}
 
 			if (script.Fault == ScpFault.ShortData)
 			{
-				Close(1);
+				await CloseAsync(1);
 				return;
 			}
 
@@ -191,12 +218,12 @@ internal sealed partial class ScpScript
 
 			if (script.Fault == ScpFault.RefuseAtEnd)
 			{
-				SendText("\u0002" + MARKER + "\n");
-				Close(1);
+				await SendTextAsync("\u0002" + MARKER + "\n");
+				await CloseAsync(1);
 				return;
 			}
 
-			Ack();
+			await AckAsync();
 			if (await ReadByteAsync() != 0)
 			{
 				return;
@@ -204,12 +231,12 @@ internal sealed partial class ScpScript
 
 			if (script.Fault == ScpFault.TwoFiles)
 			{
-				SendText("C0644 3 other\n");
+				await SendTextAsync("C0644 3 other\n");
 				await Task.Delay(Timeout.Infinite, shutdown);
 				return;
 			}
 
-			Close(0);
+			await CloseAsync(0);
 		}
 
 		// Plays the faults that happen before the protocol starts; true when the channel was handled.
@@ -218,15 +245,15 @@ internal sealed partial class ScpScript
 			switch (script.Fault)
 			{
 				case ScpFault.RefuseAtStart:
-					SendText("\u0002" + MARKER + "\n");
-					Close(1);
+					await SendTextAsync("\u0002" + MARKER + "\n");
+					await CloseAsync(1);
 					return true;
 				case ScpFault.GarbageAtStart:
-					SendText("Welcome to " + MARKER + "\n");
+					await SendTextAsync("Welcome to " + MARKER + "\n");
 					await Task.Delay(Timeout.Infinite, shutdown);
 					return true;
 				case ScpFault.CloseAtStart:
-					Close(script.ExitStatus);
+					await CloseAsync(script.ExitStatus);
 					return true;
 				case ScpFault.Hold:
 					await Task.Delay(Timeout.Infinite, shutdown);
@@ -298,34 +325,12 @@ internal sealed partial class ScpScript
 			return taken;
 		}
 
-		private void Ack() => Send((byte[])[0]);
+		private Task<bool> AckAsync() => SendAsync((byte[])[0]);
 
-		private void SendText(string text) => Send(Encoding.UTF8.GetBytes(text));
+		private Task<bool> SendTextAsync(string text) => SendAsync(Encoding.UTF8.GetBytes(text));
 
-		private void Send(ReadOnlyMemory<byte> data)
-		{
-			try
-			{
-				channel.SendData(data.ToArray());
-			}
-			catch (Exception ex) when (ex is ObjectDisposedException or IOException or InvalidOperationException or System.Net.Sockets.SocketException or FxSsh.SshConnectionException)
-			{
-				// The client is gone: nothing to tell it.
-				_ = ex;
-			}
-		}
+		private Task<bool> SendAsync(ReadOnlyMemory<byte> data) => ServerChannel.TryWriteAsync(channel, data, shutdown);
 
-		internal void Close(uint status)
-		{
-			try
-			{
-				channel.SendEof();
-				channel.SendClose(status);
-			}
-			catch (Exception ex) when (ex is ObjectDisposedException or IOException or InvalidOperationException or System.Net.Sockets.SocketException or FxSsh.SshConnectionException)
-			{
-				_ = ex;
-			}
-		}
+		private Task CloseAsync(uint status) => ServerChannel.TryCloseAsync(channel, status);
 	}
 }

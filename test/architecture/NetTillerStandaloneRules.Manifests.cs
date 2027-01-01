@@ -143,28 +143,55 @@ internal static partial class NetTillerStandaloneRules
 	}
 
 	/// <summary>
-	/// Compares the <c>ProjectReference</c>s a project declares with the exact set it may declare.
+	/// Compares the <c>ProjectReference</c>s a project declares with the exact set it may declare. A project under
+	/// <c>test/nettiller/</c> may also reference any project of <c>src/ssh/</c>.
 	/// </summary>
 	/// <param name="project">The project.</param>
-	/// <param name="allowed">The names of the only projects it may reference, all of which it must reference.</param>
-	/// <returns>One message for every reference outside <paramref name="allowed"/> and for every allowed project it does not reference.</returns>
+	/// <param name="allowed">The names of the projects it may reference, all of which it must reference.</param>
+	/// <returns>One message for every reference that is not allowed and for every allowed project it does not reference.</returns>
 	public static List<string> FindUnexpectedReferences(ProjectNode project, IEnumerable<string> allowed)
 	{
 		ArgumentNullException.ThrowIfNull(project);
 		ArgumentNullException.ThrowIfNull(allowed);
 
 		HashSet<string> allowedNames = new(allowed, StringComparer.Ordinal);
+		bool mayTakeSsh = project.RelativePath.StartsWith("test/nettiller/", StringComparison.Ordinal);
 
 		return
 		[
-			.. project.DependencyNames
-				.Where(name => !allowedNames.Contains(name))
-				.Select(name => $"{project.Name} references {name}"),
+			.. project.References
+				.Where(edge => !edge.AnalyzerOnly && !allowedNames.Contains(edge.Name))
+				.Where(edge => !(mayTakeSsh && edge.FullPath.Replace('\\', '/').Contains("/src/ssh/", StringComparison.Ordinal)))
+				.Select(edge => $"{project.Name} references {edge.Name}"),
 			.. allowedNames
 				.Order(StringComparer.Ordinal)
 				.Where(name => !project.DependencyNames.Contains(name, StringComparer.Ordinal))
 				.Select(name => $"{project.Name} does not reference {name}"),
 		];
+	}
+
+	/// <summary>
+	/// Compares the <c>ProjectReference</c>s of a protocol package with the exact set it may declare, leaving out the
+	/// references that <see cref="SshProductRules.MayReference"/> grants it into the <c>ssh</c> product.
+	/// </summary>
+	/// <param name="graph">The project graph, which says to which product a referenced project belongs.</param>
+	/// <param name="project">The protocol package.</param>
+	/// <param name="allowed">The names of the projects it must reference and, besides the granted ones, may reference.</param>
+	/// <returns>The messages of <see cref="FindUnexpectedReferences"/> for the other references.</returns>
+	public static List<string> FindUnexpectedProtocolReferences(ProjectReferenceGraph graph, ProjectNode project, IEnumerable<string> allowed)
+	{
+		ArgumentNullException.ThrowIfNull(graph);
+		ArgumentNullException.ThrowIfNull(project);
+
+		ProjectNode judged = project with
+		{
+			References =
+			[
+				.. project.References.Where(edge => !(graph.Find(edge.Name) is { Product: "ssh" } && SshProductRules.MayReference(project, edge.Name))),
+			],
+		};
+
+		return FindUnexpectedReferences(judged, allowed);
 	}
 
 	/// <summary>

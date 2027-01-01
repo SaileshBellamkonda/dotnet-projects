@@ -61,7 +61,7 @@ public sealed class RecordedFixtureSshReplayTests
 		SessionRecording recording = await RecordedFixtures.ReadSessionAsync(platform, ct);
 		string[] live = await File.ReadAllLinesAsync(RecordedFixtures.ResultsPath(platform), ct);
 		using CancellationTokenSource limit = TestTime.Bound(ct);
-		using ReplaySshServer replay = new(recording, ReplayMode.Tolerant, platform.Secrets);
+		await using ReplaySshServer replay = await ReplaySshServer.StartAsync(recording, ReplayMode.Tolerant, platform.Secrets, cancellationToken: ct);
 		bool wideWindow = string.Equals(platform.Name, RecordedPlatforms.Linux.Name, StringComparison.Ordinal);
 		ConcurrentQueue<WideWindowDriver> built = new();
 		ServiceCollection services = new();
@@ -98,7 +98,7 @@ public sealed class RecordedFixtureSshReplayTests
 					.ExecuteAsync(target, (session, token) => RecordedScenario.RunAsync(session, platform, token), limit.Token));
 		}
 
-		replay.Dispose();
+		await replay.DisposeAsync();
 
 		// Assert: the window comes first, because a row that fell back to the default window fails for a reason (a pause of the process) that does not say so.
 		if (wideWindow)

@@ -25,7 +25,7 @@ internal sealed class RelayedConnection : IAsyncDisposable
 
 	internal static async Task<RelayedConnection> OpenAsync(CarrierServerOptions options, CancellationToken cancellationToken, TimeProvider? time = null)
 	{
-		CarrierServer server = new(options);
+		CarrierServer server = await CarrierServer.StartAsync(options, cancellationToken: cancellationToken);
 		CountingRelay relay = new(server.Port);
 		IDeviceTransport transport = await SshHarness.Factory(SshHarness.Pinned(CarrierServer.HOST, relay.Port, server.FingerprintSha256))
 			.CreateAsync(SshHarness.Request(CarrierServer.HOST, relay.Port, closeTimeout: TimeSpan.FromSeconds(2), time: time), cancellationToken);
@@ -47,6 +47,6 @@ internal sealed class RelayedConnection : IAsyncDisposable
 		Relay.Resume();
 		await Transport.DisposeAsync();
 		Relay.Dispose();
-		Server.Dispose();
+		await Server.DisposeAsync();
 	}
 }

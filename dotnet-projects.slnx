@@ -355,6 +355,7 @@
     <Project Path="src/ssh/Signers/Pkcs11/Ssh.Signers.Pkcs11.csproj" />
   </Folder>
   <Folder Name="/src/ssh/Algorithms/">
+    <Project Path="src/ssh/Algorithms/BouncyCastle/Ssh.Algorithms.BouncyCastle.csproj" />
     <Project Path="src/ssh/Algorithms/Legacy/Ssh.Algorithms.Legacy.csproj" />
     <Project Path="src/ssh/Algorithms/Experimental/Ssh.Algorithms.Experimental.csproj" />
   </Folder>
@@ -380,19 +381,31 @@
   </Folder>
   <Folder Name="/samples/" />
   <Folder Name="/samples/NetTiller/">
-    <Project Path="samples/NetTiller.Sample/NetTiller.Sample.csproj" />
+    <Project Path="samples/NetTiller/ArchiveAndCompliance/NetTiller.ArchiveAndCompliance.csproj" />
+    <Project Path="samples/NetTiller/FileTransfer/NetTiller.FileTransfer.csproj" />
+    <Project Path="samples/NetTiller/FleetAndInventory/NetTiller.FleetAndInventory.csproj" />
+    <Project Path="samples/NetTiller/GovernedChanges/NetTiller.GovernedChanges.csproj" />
+    <Project Path="samples/NetTiller/NetConfAndRestConf/NetTiller.NetConfAndRestConf.csproj" />
+    <Project Path="samples/NetTiller/QuickStart/NetTiller.QuickStart.csproj" />
+    <Project Path="samples/NetTiller/ThirdPartyExtension/NetTiller.Sample.csproj" />
   </Folder>
   <Folder Name="/samples/NetTiller/DTFx/">
-    <Project Path="samples/NetTiller.Sample.DTFx/Abstractions/NetTiller.Sample.DTFx.Abstractions.csproj" />
-    <Project Path="samples/NetTiller.Sample.DTFx/Activities/NetTiller.Sample.DTFx.Activities.csproj" />
+    <Project Path="samples/NetTiller/DTFx/ThirdPartyExtension/Abstractions/NetTiller.Sample.DTFx.Abstractions.csproj" />
+    <Project Path="samples/NetTiller/DTFx/ThirdPartyExtension/Activities/NetTiller.Sample.DTFx.Activities.csproj" />
   </Folder>
   <Folder Name="/samples/NetTiller/Workflow/">
-    <Project Path="samples/NetTiller.Sample.Workflow/Abstractions/NetTiller.Sample.Workflow.Abstractions.csproj" />
-    <Project Path="samples/NetTiller.Sample.Workflow/Steps/NetTiller.Sample.Workflow.Steps.csproj" />
+    <Project Path="samples/NetTiller/Workflow/ThirdPartyExtension/Abstractions/NetTiller.Sample.Workflow.Abstractions.csproj" />
+    <Project Path="samples/NetTiller/Workflow/ThirdPartyExtension/Steps/NetTiller.Sample.Workflow.Steps.csproj" />
   </Folder>
   <Folder Name="/samples/Ssh/">
+    <Project Path="samples/Ssh/AuditAndRecording/Ssh.AuditAndRecording.csproj" />
     <Project Path="samples/Ssh/BouncyCastleAlgorithms/Ssh.BouncyCastleAlgorithms.csproj" />
+    <Project Path="samples/Ssh/CertificatesAndSigners/Ssh.CertificatesAndSigners.csproj" />
+    <Project Path="samples/Ssh/Middleware/Ssh.Middleware.csproj" />
+    <Project Path="samples/Ssh/QuickStart/Ssh.QuickStart.csproj" />
+    <Project Path="samples/Ssh/Sftp/Ssh.Sftp.csproj" />
     <Project Path="samples/Ssh/ThirdPartyExtension/Ssh.ThirdPartyExtension.csproj" />
+    <Project Path="samples/Ssh/Tunnels/Ssh.Tunnels.csproj" />
   </Folder>
   <Folder Name="/samples/Ui/">
     <Project Path="samples/Ui/CustomHost/Ui.CustomHost.csproj" />
@@ -734,6 +747,7 @@
     <Project Path="test/ssh/Signers/Pkcs11/Ssh.Signers.Pkcs11.Tests.csproj" />
   </Folder>
   <Folder Name="/test/ssh/Algorithms/">
+    <Project Path="test/ssh/Algorithms/BouncyCastle/Ssh.Algorithms.BouncyCastle.Tests.csproj" />
     <Project Path="test/ssh/Algorithms/Legacy/Ssh.Algorithms.Legacy.Tests.csproj" />
     <Project Path="test/ssh/Algorithms/Experimental/Ssh.Algorithms.Experimental.Tests.csproj" />
   </Folder>

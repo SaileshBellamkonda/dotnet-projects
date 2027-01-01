@@ -47,6 +47,13 @@ internal static class SeparationHostMirror
 				case "global":
 					builder.ConfigureChannels(channels => channels.AddGlobalRequestHandler(OWNER, new Granted("", name)));
 					break;
+				case "middleware":
+					// A network process runs no middleware and so never makes one: making this one fails the request.
+					builder.AddMiddleware(OWNER, name, static _ => throw new InvalidOperationException("A network process made a middleware."));
+					break;
+				case "session-channel":
+					builder.ConfigureChannels(channels => channels.AddChannelHandler(OWNER, new ClosedSession(name)));
+					break;
 				case "channel" when name == SshResumeNames.EXTENSION:
 					// The codec and what it announces; the monitor keeps the sessions.
 					_ = builder.AddSessionResumeServer(OWNER);
@@ -124,6 +131,17 @@ internal static class SeparationHostMirror
 
 		public ValueTask<SshRequestReply> HandleAsync(ISshConnection connection, SshRequest request, CancellationToken cancellationToken = default) =>
 			ValueTask.FromResult(new SshRequestReply(Succeeded: true, Data: default));
+	}
+
+	private sealed class ClosedSession(string type) : ISshServerSessionChannelHandler
+	{
+		public string ChannelType => type;
+
+		public async ValueTask HandleAsync(ISshChannelOpenRequest request, CancellationToken cancellationToken = default)
+		{
+			ISshChannel channel = await request.AcceptAsync(options: null, cancellationToken).ConfigureAwait(false);
+			await channel.DisposeAsync().ConfigureAwait(false);
+		}
 	}
 
 	private sealed class Closed(string type) : ISshChannelHandler

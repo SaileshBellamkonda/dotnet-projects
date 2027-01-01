@@ -3,7 +3,7 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-using FxSsh.Services;
+using LibraryChannel = GoldBull.Ssh.Channels.ISshChannel;
 
 namespace GoldBull.NetTiller.Protocol.Ssh;
 
@@ -43,8 +43,8 @@ internal sealed class CarrierServerOptions
 	internal string ShellBanner { get; init; } = string.Empty;
 
 	/// <summary>Gets a handler that is offered every exec request before the built-in commands.</summary>
-	/// <value><see langword="null"/> (the built-in commands only) by default. The handler returns <see langword="true"/> when it took the channel; it is called with the channel, the command text and a token that ends with the server.</value>
-	internal Func<SessionChannel, string, CancellationToken, bool>? ExecHandler { get; init; }
+	/// <value><see langword="null"/> (the built-in commands only) by default. The handler returns the task that serves the channel when it takes it and <see langword="null"/> when it does not; it is called with the channel, the command text and a token that ends with the server.</value>
+	internal Func<LibraryChannel, string, CancellationToken, Task?>? ExecHandler { get; init; }
 
 	/// <summary>Gets how many channels one connection may carry at once, the shell included.</summary>
 	/// <value><see langword="null"/> (no limit) by default. A device of the Cisco IOS family accepts one: the request of a further channel on a connection that carries a shell is refused and the channel is ended.</value>

@@ -3,11 +3,18 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
 using System.Net;
 using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Text;
+
+using GoldBull.Ssh.Protocol.Middleware;
+using GoldBull.Ssh.Sftp.Client.Middleware;
+using GoldBull.Ssh.Sftp.Server.Middleware;
+
+using Microsoft.Extensions.DependencyInjection;
 
 namespace GoldBull.Ssh.AotSmoke;
 
@@ -253,5 +260,226 @@ internal static class AlgorithmSteps
 		};
 
 		return used == name && await SmokeClient.EchoesAsync(connection, 40_000, cancellationToken);
+	}
+}
+
+/// <summary>What the middleware of the smoke server ran, in order.</summary>
+internal sealed class MiddlewareTrace
+{
+	/// <summary>Gets what the middleware over every server context and over a context of the program's own ran.</summary>
+	public ConcurrentQueue<string> Ran { get; } = new();
+
+	/// <summary>Gets the events of sessions and files the server's middleware saw, in order.</summary>
+	public ConcurrentQueue<string> Server { get; } = new();
+
+	/// <summary>Gets the events the clients' middleware saw, in order.</summary>
+	public ConcurrentQueue<string> Client { get; } = new();
+}
+
+/// <summary>Middleware over the SFTP context of the server, which the SFTP assembly declares.</summary>
+internal sealed class SmokeSftpMiddleware(MiddlewareTrace trace) : ISshServerMiddleware<SshSftpMiddlewareContext>
+{
+	public ValueTask InvokeAsync(SshSftpMiddlewareContext context, SshMiddlewareNext<SshSftpMiddlewareContext> next, CancellationToken cancellationToken = default)
+	{
+		trace.Server.Enqueue("sftp " + context.Operation);
+
+		return next(context, cancellationToken);
+	}
+}
+
+/// <summary>Middleware over the SFTP context of the client.</summary>
+internal sealed class SmokeSftpClientMiddleware(MiddlewareTrace trace) : ISshClientMiddleware<SshSftpClientMiddlewareContext>
+{
+	public ValueTask InvokeAsync(SshSftpClientMiddlewareContext context, SshMiddlewareNext<SshSftpClientMiddlewareContext> next, CancellationToken cancellationToken = default)
+	{
+		trace.Client.Enqueue("sftp " + context.Operation);
+
+		return next(context, cancellationToken);
+	}
+}
+
+/// <summary>A context that no library declares, derived from a stable one.</summary>
+internal sealed class SmokeContext : SshRequestMiddlewareContext;
+
+/// <summary>Middleware over the base server context, placed by its class.</summary>
+[SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "The container makes it.")]
+internal sealed class SmokeAnyMiddleware(MiddlewareTrace trace) : ISshServerMiddleware<SshServerContext>
+{
+	public ValueTask InvokeAsync(SshServerContext context, SshMiddlewareNext<SshServerContext> next, CancellationToken cancellationToken = default)
+	{
+		trace.Ran.Enqueue("any");
+
+		return next(context, cancellationToken);
+	}
+}
+
+/// <summary>Middleware over the derived context, placed by its class.</summary>
+[SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "The container makes it.")]
+internal sealed class SmokeDerivedMiddleware(MiddlewareTrace trace) : ISshServerMiddleware<SmokeContext>
+{
+	public ValueTask InvokeAsync(SmokeContext context, SshMiddlewareNext<SmokeContext> next, CancellationToken cancellationToken = default)
+	{
+		trace.Ran.Enqueue("derived");
+
+		return next(context, cancellationToken);
+	}
+}
+
+/// <summary>Middleware over a base of the derived context, which no block places.</summary>
+internal sealed class SmokeRequestMiddleware(MiddlewareTrace trace) : ISshServerMiddleware<SshRequestMiddlewareContext>
+{
+	public ValueTask InvokeAsync(SshRequestMiddlewareContext context, SshMiddlewareNext<SshRequestMiddlewareContext> next, CancellationToken cancellationToken = default)
+	{
+		trace.Ran.Enqueue("request");
+
+		return next(context, cancellationToken);
+	}
+}
+
+/// <summary>Middleware over the stages of a session on the server, which no block places.</summary>
+internal sealed class SmokeSessionMiddleware(MiddlewareTrace trace) :
+	ISshServerMiddleware<SshConnectionMiddlewareContext>,
+	ISshServerMiddleware<SshLoginMiddlewareContext>,
+	ISshServerMiddleware<SshCommandMiddlewareContext>,
+	ISshServerMiddleware<SshSubsystemMiddlewareContext>
+{
+	public ValueTask InvokeAsync(SshConnectionMiddlewareContext context, SshMiddlewareNext<SshConnectionMiddlewareContext> next, CancellationToken cancellationToken = default)
+	{
+		trace.Server.Enqueue("connection");
+
+		return next(context, cancellationToken);
+	}
+
+	public ValueTask InvokeAsync(SshLoginMiddlewareContext context, SshMiddlewareNext<SshLoginMiddlewareContext> next, CancellationToken cancellationToken = default)
+	{
+		trace.Server.Enqueue("login");
+
+		return next(context, cancellationToken);
+	}
+
+	public ValueTask InvokeAsync(SshCommandMiddlewareContext context, SshMiddlewareNext<SshCommandMiddlewareContext> next, CancellationToken cancellationToken = default)
+	{
+		trace.Server.Enqueue("command " + context.Command);
+
+		return next(context, cancellationToken);
+	}
+
+	public ValueTask InvokeAsync(SshSubsystemMiddlewareContext context, SshMiddlewareNext<SshSubsystemMiddlewareContext> next, CancellationToken cancellationToken = default)
+	{
+		trace.Server.Enqueue("subsystem " + context.SubsystemName);
+
+		return next(context, cancellationToken);
+	}
+}
+
+/// <summary>Middleware over the connect of a client, placed by its class.</summary>
+[SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "The container makes it.")]
+internal sealed class SmokeConnectMiddleware(MiddlewareTrace trace) : ISshClientMiddleware<SshConnectMiddlewareContext>
+{
+	public ValueTask InvokeAsync(SshConnectMiddlewareContext context, SshMiddlewareNext<SshConnectMiddlewareContext> next, CancellationToken cancellationToken = default)
+	{
+		trace.Client.Enqueue("connect");
+
+		return next(context, cancellationToken);
+	}
+}
+
+/// <summary>Middleware over the operations of a client, placed by its class.</summary>
+[SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "The container makes it.")]
+internal sealed class SmokeOperationMiddleware(MiddlewareTrace trace) : ISshClientMiddleware<SshOperationMiddlewareContext>
+{
+	public ValueTask InvokeAsync(SshOperationMiddlewareContext context, SshMiddlewareNext<SshOperationMiddlewareContext> next, CancellationToken cancellationToken = default)
+	{
+		trace.Client.Enqueue(context.Kind.ToString());
+
+		return next(context, cancellationToken);
+	}
+}
+
+/// <summary>Middleware of both sides on a session with a command and SFTP, and a pipeline of a context of the program's own.</summary>
+internal static class MiddlewareSteps
+{
+	public static void Register(ISshServerBuilder builder)
+	{
+		builder.AddMiddleware(
+			SmokeServer.OWNER,
+			"request",
+			static provider => new SmokeRequestMiddleware(provider.GetRequiredService<MiddlewareTrace>()));
+		builder.AddMiddleware(
+			SmokeServer.OWNER,
+			"session",
+			static provider => new SmokeSessionMiddleware(provider.GetRequiredService<MiddlewareTrace>()));
+		builder.AddMiddleware(
+			SmokeServer.OWNER,
+			"sftp",
+			static provider => new SmokeSftpMiddleware(provider.GetRequiredService<MiddlewareTrace>()));
+		builder.UseMiddleware(static pipeline => pipeline
+			.ForAll(static all => all.Use<SmokeAnyMiddleware>())
+			.For<SmokeContext>(static own => own.Use<SmokeDerivedMiddleware>()));
+	}
+
+	public static void Register(ISshClientBuilder builder, MiddlewareTrace trace)
+	{
+		builder.Services.AddSingleton(trace);
+		builder.AddMiddleware(SmokeServer.OWNER, "sftp", new SmokeSftpClientMiddleware(trace));
+		builder.UseMiddleware(static pipeline => pipeline
+			.For<SshConnectMiddlewareContext>(static connects => connects.Use<SmokeConnectMiddleware>())
+			.For<SshOperationMiddlewareContext>(static operations => operations.Use<SmokeOperationMiddleware>()));
+	}
+
+	public static async Task RunAsync(SmokeServer server, CancellationToken cancellationToken = default)
+	{
+		SmokeOutput.Section("middleware");
+		await SessionAsync(server, cancellationToken);
+
+		server.Trace.Ran.Clear();
+		SmokeContext context = new()
+		{
+			ServerName = null,
+			Items = new SshMiddlewareItems(),
+			Kind = SshAuthorizationKind.GlobalRequest,
+			User = new SshAuthenticatedUser { UserName = SmokeServer.USER },
+		};
+		SshMiddlewareResult result = await server.Middleware.For<SmokeContext>().RunAsync(
+			context,
+			(_, _) =>
+			{
+				server.Trace.Ran.Enqueue("end");
+
+				return ValueTask.CompletedTask;
+			},
+			cancellationToken: cancellationToken);
+
+		SmokeOutput.Check("a derived context is allowed", result.Outcome == SshMiddlewareOutcome.Allowed);
+		SmokeOutput.Check(
+			"base, derived and unplaced middleware run in order",
+			server.Trace.Ran.SequenceEqual(["any", "derived", "request", "end"]));
+	}
+
+	// One connection that runs a command and makes and removes a folder. The lines name what ran, so the comparison of the output sees a change.
+	private static async Task SessionAsync(SmokeServer server, CancellationToken cancellationToken = default)
+	{
+		await using SmokeClient client = new(server);
+
+		// The sessions of the earlier steps passed the same middleware.
+		server.Trace.Server.Clear();
+		server.Trace.Client.Clear();
+
+		await using (ISshConnection connection = await client.ConnectAsync(cancellationToken))
+		{
+			SmokeOutput.Check("a command runs through the middleware", await SmokeClient.EchoesAsync(connection, 1024, cancellationToken));
+			await using ISshSftpClient sftp = await client.Sftp.OpenAsync(connection, cancellationToken);
+			await sftp.CreateDirectoryAsync("/middleware", new SshSftpAttributes(), cancellationToken);
+			await sftp.RemoveDirectoryAsync("/middleware", cancellationToken);
+		}
+
+		Report("server", server.Trace.Server, ["connection", "login", "command copy", "subsystem sftp", "sftp Create", "sftp Delete"]);
+		Report("client", server.Trace.Client, ["connect", "ChannelOpen", "Command", "ChannelOpen", "Subsystem", "sftp CreateDirectory", "sftp RemoveDirectory"]);
+	}
+
+	private static void Report(string side, ConcurrentQueue<string> ran, string[] expected)
+	{
+		string[] names = [.. ran];
+		SmokeOutput.Check($"the {side} middleware ran: {string.Join(", ", names)}", names.SequenceEqual(expected));
 	}
 }

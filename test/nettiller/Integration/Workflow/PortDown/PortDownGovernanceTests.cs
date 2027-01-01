@@ -31,7 +31,7 @@ public sealed class PortDownGovernanceTests(DenyingKernelPortDownFixture denying
 		KernelLab nodes = await lab.RequireAsync();
 		PortPlatformCase platform = PortPlatformCase.For("linux");
 		await KernelPortScenarios.RestoredAsync(control.Host, nodes, platform, testToken);
-		using KernelPortRig rig = await KernelPortRig.CreateAsync(nodes, platform, cancellationToken: testToken);
+		await using KernelPortRig rig = await KernelPortRig.CreateAsync(nodes, platform, cancellationToken: testToken);
 
 		// Act
 		WorkflowRun<PortDownResultV2> run = await denying.Host.RunPortDownAsync(rig.Input(), testToken);

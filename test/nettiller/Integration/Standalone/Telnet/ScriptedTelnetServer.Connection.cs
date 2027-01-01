@@ -275,7 +275,7 @@ internal sealed partial class ScriptedTelnetServer
 			foreach (string line in text[..last].Split('\n'))
 			{
 				// A line arriving before login completes can be the password: it is never traced verbatim, unlike ScriptedSshServer (which never even
-				// sees the password, since FxSsh authenticates the transport itself, outside the shell it pumps).
+				// sees the password, since the SSH server authenticates the client itself, outside the shell it pumps).
 				Trace("<< " + (_loginComplete ? line : "********"));
 				_ = _inbox.Writer.TryWrite(line + "\n");
 			}

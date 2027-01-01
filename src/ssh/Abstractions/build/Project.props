@@ -15,6 +15,7 @@
 		<Using Include="GoldBull.Ssh.Features" />
 		<Using Include="GoldBull.Ssh.Forwarding" />
 		<Using Include="GoldBull.Ssh.Keys" />
+		<Using Include="GoldBull.Ssh.Middleware" />
 		<Using Include="GoldBull.Ssh.Models" />
 		<Using Include="GoldBull.Ssh.Registry" />
 	</ItemGroup>

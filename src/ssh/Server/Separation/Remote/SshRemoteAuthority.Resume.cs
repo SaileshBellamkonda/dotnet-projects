@@ -18,7 +18,7 @@ namespace GoldBull.Ssh.Server.Separation.Remote;
 internal sealed partial class SshRemoteAuthority
 {
 	public ValueTask<SshMonitorMessage> AskOfResumeAsync(SshMonitorMessage request, CancellationToken cancellationToken) =>
-		AskAsync(request, cancellationToken);
+		AskDecisionAsync(request, cancellationToken);
 
 	/// <summary>Has the monitor hold the sessions of this connection, whose transport is lost.</summary>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
@@ -243,7 +243,7 @@ internal sealed partial class SshRemoteAuthority
 					Data = request.Data.ToArray(),
 				};
 
-				return await owner.AskAsync(asked, cancellationToken).ConfigureAwait(false) is SshMonitorDone;
+				return await owner.AskDecisionAsync(asked, cancellationToken).ConfigureAwait(false) is SshMonitorDone;
 			}
 			finally
 			{

@@ -206,7 +206,10 @@ internal sealed partial class SshInProcessAuthority : ISshServerAuthority, ISshA
 			() => _exchange.Protection,
 			_exchange.SessionId,
 			_keyExchangeState,
-			login);
+			login)
+		{
+			PassLogin = _host is { } host ? (user, token) => SshServerRequestPipeline.PassLoginAsync(host, user, token) : null,
+		};
 
 		return _authentication.RunAsync(
 			conversation,

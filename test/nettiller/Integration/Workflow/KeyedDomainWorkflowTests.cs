@@ -42,7 +42,7 @@ public sealed class KeyedDomainWorkflowTests(NetTillerPostgreSqlFixture postgres
 	public async Task RunCommands_ForATargetInTheLabDomain_UsesTheLabStepsAndTheLabAccount()
 	{
 		// Arrange
-		using ScriptedSshServer device = DeviceScenarios.For("cisco_ios").StartServer(OnlyAccount(ScriptedCredentials.LAB_USER, ScriptedCredentials.LAB_PASSWORD));
+		await using ScriptedSshServer device = await DeviceScenarios.For("cisco_ios").StartServerAsync(OnlyAccount(ScriptedCredentials.LAB_USER, ScriptedCredentials.LAB_PASSWORD), cancellationToken: TestContext.Current.CancellationToken);
 
 		// Act
 		WorkflowRun<DeviceRunResultV2> run = await RunAsync(WorkflowOperations.Target(device, "cisco_ios", serviceKey: WorkflowDomain.LAB), TestContext.Current.CancellationToken);
@@ -61,8 +61,8 @@ public sealed class KeyedDomainWorkflowTests(NetTillerPostgreSqlFixture postgres
 	public async Task RunCommands_WithTheOtherDomainsAccount_FailsAuthFailed()
 	{
 		// Arrange
-		using ScriptedSshServer labOnly = DeviceScenarios.For("cisco_ios").StartServer(OnlyAccount(ScriptedCredentials.LAB_USER, ScriptedCredentials.LAB_PASSWORD));
-		using ScriptedSshServer defaultOnly = DeviceScenarios.For("cisco_ios").StartServer(OnlyAccount(ScriptedCredentials.USER, ScriptedCredentials.PASSWORD));
+		await using ScriptedSshServer labOnly = await DeviceScenarios.For("cisco_ios").StartServerAsync(OnlyAccount(ScriptedCredentials.LAB_USER, ScriptedCredentials.LAB_PASSWORD), cancellationToken: TestContext.Current.CancellationToken);
+		await using ScriptedSshServer defaultOnly = await DeviceScenarios.For("cisco_ios").StartServerAsync(OnlyAccount(ScriptedCredentials.USER, ScriptedCredentials.PASSWORD), cancellationToken: TestContext.Current.CancellationToken);
 
 		// Act
 		CancellationToken testToken = TestContext.Current.CancellationToken;
@@ -86,8 +86,8 @@ public sealed class KeyedDomainWorkflowTests(NetTillerPostgreSqlFixture postgres
 	public async Task RunCommands_OnAFleetOfBothDomains_RoutesEachDeviceToItsOwnCredentials()
 	{
 		// Arrange
-		using ScriptedSshServer defaultDevice = DeviceScenarios.For("cisco_ios").StartServer(OnlyAccount(ScriptedCredentials.USER, ScriptedCredentials.PASSWORD));
-		using ScriptedSshServer labDevice = DeviceScenarios.For("cisco_ios").StartServer(OnlyAccount(ScriptedCredentials.LAB_USER, ScriptedCredentials.LAB_PASSWORD));
+		await using ScriptedSshServer defaultDevice = await DeviceScenarios.For("cisco_ios").StartServerAsync(OnlyAccount(ScriptedCredentials.USER, ScriptedCredentials.PASSWORD), cancellationToken: TestContext.Current.CancellationToken);
+		await using ScriptedSshServer labDevice = await DeviceScenarios.For("cisco_ios").StartServerAsync(OnlyAccount(ScriptedCredentials.LAB_USER, ScriptedCredentials.LAB_PASSWORD), cancellationToken: TestContext.Current.CancellationToken);
 		CancellationToken testToken = TestContext.Current.CancellationToken;
 		FleetRunInputV2 input = new(
 			[WorkflowOperations.Target(defaultDevice, "cisco_ios", "default-device"), WorkflowOperations.Target(labDevice, "cisco_ios", "lab-device", WorkflowDomain.LAB)],

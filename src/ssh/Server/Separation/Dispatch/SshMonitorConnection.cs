@@ -4,6 +4,10 @@
 // ----------------------------------------------------------------------------------
 
 using System.Collections.Frozen;
+using System.Net;
+
+using GoldBull.Ssh.Middleware;
+using GoldBull.Ssh.Server.Middleware;
 
 namespace GoldBull.Ssh.Server.Separation.Dispatch;
 
@@ -27,6 +31,7 @@ namespace GoldBull.Ssh.Server.Separation.Dispatch;
 /// <param name="closed">Completes when the connection has ended.</param>
 /// <param name="gone">Tells whether the network process serves the connection no longer.</param>
 /// <param name="drop">Gives the connection up without a word to the client.</param>
+/// <param name="host">What the server runs with; <see langword="null"/> asks no middleware.</param>
 internal sealed class SshMonitorConnection(
 	Func<string?> userName,
 	Func<ReadOnlyMemory<byte>> sessionId,
@@ -35,8 +40,25 @@ internal sealed class SshMonitorConnection(
 	Func<SshRequest, CancellationToken, ValueTask<SshRequestReply>> send,
 	Task closed,
 	Func<bool> gone,
-	Func<ValueTask> drop) : ISshDroppableConnection
+	Func<ValueTask> drop,
+	SshServerConnection? host) : ISshDroppableConnection, ISshServerMiddlewareSlot
 {
+	public string? ServerName => host?.Settings.ServerName;
+
+	public EndPoint? RemoteEndPoint => host?.RemoteEndPoint;
+
+	public EndPoint? LocalEndPoint => host?.LocalEndPoint;
+
+	public SshMiddlewareItems Items => host?.Items ?? throw new InvalidOperationException("The monitor runs with no server.");
+
+	public ValueTask<bool> PassAsync<TContext>(
+		Func<TContext> context,
+		Func<CancellationToken, ValueTask<bool>> next,
+		Func<string?, CancellationToken, ValueTask> refused,
+		CancellationToken cancellationToken = default)
+		where TContext : SshServerContext =>
+		host is null ? next(cancellationToken) : SshServerRequestPipeline.PassAsync(host, context, next, refused, cancellationToken);
+
 	/// <inheritdoc/>
 	public bool IsEnded => gone();
 

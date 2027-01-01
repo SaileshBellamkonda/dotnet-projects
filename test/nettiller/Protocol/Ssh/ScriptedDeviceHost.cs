@@ -68,12 +68,13 @@ internal sealed class ScriptedDeviceHost : IAsyncDisposable
 	/// <param name="serverOptions">The behaviour switches of the server; <see langword="null"/> for the defaults.</param>
 	/// <param name="configure">Further changes to the options of the client.</param>
 	/// <param name="configureSsh">Further changes to the options of the SSH transport, applied after the pin of the server.</param>
-	/// <returns>The host; dispose it when the test ends.</returns>
-	internal static ScriptedDeviceHost Start(string deviceType, ScriptedServerOptions? serverOptions = null, Action<NetTillerOptions>? configure = null, Action<SshOptions>? configureSsh = null)
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+	/// <returns>A <see cref="Task{TResult}"/> that returns the host; dispose it when the test ends.</returns>
+	internal static async Task<ScriptedDeviceHost> StartAsync(string deviceType, ScriptedServerOptions? serverOptions = null, Action<NetTillerOptions>? configure = null, Action<SshOptions>? configureSsh = null, CancellationToken cancellationToken = default)
 	{
 		ArgumentException.ThrowIfNullOrWhiteSpace(deviceType);
 
-		ScriptedSshServer server = DeviceScenarios.For(deviceType).StartServer(serverOptions);
+		ScriptedSshServer server = await DeviceScenarios.For(deviceType).StartServerAsync(serverOptions, cancellationToken: cancellationToken);
 		try
 		{
 			CapturedLogs logs = new();
@@ -102,7 +103,7 @@ internal sealed class ScriptedDeviceHost : IAsyncDisposable
 		}
 		catch
 		{
-			server.Dispose();
+			await server.DisposeAsync();
 			throw;
 		}
 	}
@@ -144,7 +145,7 @@ internal sealed class ScriptedDeviceHost : IAsyncDisposable
 		}
 		finally
 		{
-			Server.Dispose();
+			await Server.DisposeAsync();
 		}
 	}
 

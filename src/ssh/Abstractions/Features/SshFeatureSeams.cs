@@ -73,6 +73,9 @@ public static class SshFeatureSeams
 	/// <summary>The audit trail between the libraries and the sinks.</summary>
 	public const string AUDIT_TRAIL = "audit-trail";
 
+	/// <summary>Filters of the text of a peer that is logged, keyed. Several all apply, in order.</summary>
+	public const string PEER_TEXT_FILTER = "peer-text-filter";
+
 	/// <summary>The session recorder, exclusive.</summary>
 	public const string SESSION_RECORDER = "session-recorder";
 
@@ -108,4 +111,10 @@ public static class SshFeatureSeams
 
 	/// <summary>Hooks that take part in the connections of a client or a server, keyed by feature. Several all apply.</summary>
 	public const string CONNECTION_HOOK = "connection-hook";
+
+	/// <summary>Middleware of a server, ordered.</summary>
+	public const string SERVER_MIDDLEWARE = "server-middleware";
+
+	/// <summary>Middleware of a client, ordered.</summary>
+	public const string CLIENT_MIDDLEWARE = "client-middleware";
 }

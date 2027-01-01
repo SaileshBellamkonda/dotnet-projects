@@ -66,7 +66,8 @@ internal sealed class MikroTikNode : IDisposable
 		NetTillerOptions options = LabOptions(lab, password);
 		RefusedLoginCounter logins = new();
 		ServiceCollection services = new();
-		_ = services.AddNetTillerWithDefaultDrivers(copy => NetTillerWorkerHost.CopyOptions(options, copy)).UseSshProtocol(ssh => NetTillerWorkerHost.CopySshOptions(LabSshSettings.For(options), ssh));
+		_ = services.AddNetTillerWithDefaultDrivers(copy => NetTillerWorkerHost.CopyOptions(options, copy)).UseSshProtocol(ssh => NetTillerWorkerHost.CopySshOptions(LabSshSettings.For(options), ssh))
+			.AddRouterOsAlgorithms(options.DeviceType);
 		_ = services.AddRefusedLoginRetry(logins);
 		return new MikroTikNode(lab, options, services.BuildServiceProvider(), logins);
 	}

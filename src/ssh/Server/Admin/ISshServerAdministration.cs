@@ -84,8 +84,9 @@ public interface ISshServerAdministration
 	/// </param>
 	/// <returns>A <see cref="ValueTask"/> that completes when no connection is left.</returns>
 	/// <remarks>
-	/// Connections that have not authenticated are disconnected at once and new session channels are refused. The others
-	/// may end by themselves until <see cref="SshServerAdministrationOptions.DrainTimeout"/> has passed, then they are
+	/// Connections that have not authenticated are disconnected at once, and new session channels and new requests to
+	/// listen for TCP or Unix socket forwarding are refused; what is forwarded already, a cancel and new forwarding connects are as before.
+	/// The others may end by themselves until <see cref="SshServerAdministrationOptions.DrainTimeout"/> has passed, then they are
 	/// disconnected. Cancelling ends the wait of the caller, not the drain. A drained server accepts nothing until the
 	/// host starts it again.
 	/// </remarks>

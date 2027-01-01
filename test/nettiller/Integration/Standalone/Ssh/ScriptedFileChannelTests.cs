@@ -29,14 +29,14 @@ public sealed class ScriptedFileChannelTests
 			MaxChannelsPerConnection = 1,
 			Fault = new ScriptedFault { Text = "device-text-marker", Stage = ScriptedFaultStage.ScpErrorLine },
 		};
-		using ScriptedSshServer server = ios.StartServer(serverOptions, static device => device.Outputs["dir flash:/image.bin"] =
+		await using ScriptedSshServer server = await ios.StartServerAsync(serverOptions, static device => device.Outputs["dir flash:/image.bin"] =
 		[
 			"Directory of flash:/image.bin",
 			string.Empty,
 			"   14  -rw-        1024  Jan  1 2024 00:00:00 +00:00  image.bin",
 			string.Empty,
 			"1651507200 bytes total (1200000000 bytes free)",
-		]);
+		], cancellationToken: TestContext.Current.CancellationToken);
 		DirectoryInfo root = Directory.CreateTempSubdirectory("nettiller-channels-");
 		try
 		{

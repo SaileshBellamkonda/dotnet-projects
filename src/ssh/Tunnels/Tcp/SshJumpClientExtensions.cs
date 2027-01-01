@@ -99,7 +99,7 @@ public static class SshJumpClientExtensions
 			SshConnectionIdentity server = route[hop - 1];
 			SshConnectionIdentity reached = previous is null
 				? server
-				: server with { CarrierConnector = new SshJumpCarrierConnector(previous) };
+				: server with { CarrierConnector = new SshJumpCarrierConnector(previous, hop - 1) };
 			ISshConnection connection;
 
 			try

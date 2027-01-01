@@ -21,6 +21,21 @@ written from published specifications. The targets are linux-x64 and win-x64, wi
 | Draft features and their diagnostic ids | [Experimental SSH features](experimental.md) |
 | Generate keys, transfer files and serve from a shell | [SSH command-line tool](cli.md) |
 
+## Samples
+
+Console programs that run a server and a client on the loopback address, and two extension libraries.
+
+| Sample | Shows |
+|---|---|
+| `samples/Ssh/QuickStart` | A server with public key login and a client that runs a command |
+| `samples/Ssh/Middleware` | Middleware on both sides: logging, a limit, refused commands and their audit |
+| `samples/Ssh/Sftp` | Upload, listing and download under path rules |
+| `samples/Ssh/Tunnels` | Local, remote, SOCKS5 and jump host forwarding |
+| `samples/Ssh/CertificatesAndSigners` | User and host certificates and a signer of your own |
+| `samples/Ssh/AuditAndRecording` | A chained audit trail, its verification and session recording |
+| `samples/Ssh/ThirdPartyExtension` | A library that adds a cipher, a subsystem, forwarding, an audit sink and middleware |
+| `samples/Ssh/BouncyCastleAlgorithms` | A library that adds a cipher on the primitives of another package |
+
 ## Algorithms
 
 The libraries use only what the .NET class library provides:
@@ -30,7 +45,7 @@ The libraries use only what the .NET class library provides:
 - Ciphers: AES-GCM where the platform has it, and AES-CTR with `hmac-sha2-256` or `hmac-sha2-512`.
 - Compression: none by default; [delayed compression](delayed-compression.md) is opt-in.
 
-Some common algorithms are not offered, because .NET has no primitive for them and the libraries write none of their
+Some common algorithms are not built in, because .NET has no primitive for them and the libraries write none of their
 own:
 
 - `curve25519-sha256` and curve448 key exchange.
@@ -39,7 +54,9 @@ own:
   RFC 9142 makes mandatory, so a peer that offers only finite-field methods cannot connect.
 - sntrup761, ChaCha20-Poly1305 and Scloud+.
 
-A peer that offers only these needs a plug-in: see [Extending SSH](extensibility.md#algorithms-from-another-library).
+The package `GoldBull.Ssh.Algorithms.BouncyCastle` adds curve25519, finite-field Diffie-Hellman and Ed25519 on the
+primitives of BouncyCastle. A peer that offers only the other algorithms of this list needs a plug-in of your own. See
+[Extending SSH](extensibility.md#algorithms-from-another-library).
 
 ## Limits
 

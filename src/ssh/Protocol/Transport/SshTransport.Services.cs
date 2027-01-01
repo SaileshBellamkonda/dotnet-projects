@@ -77,7 +77,7 @@ public sealed partial class SshTransport
 		// Gap TRN-G18.
 		if (!IsPermitted(server, serviceName))
 		{
-			SshTransportLog.ServiceRefused(_options.Logger, ForLog(serviceName));
+			SshTransportLog.ServiceRefused(_options.Logger, ForLog(SshPeerTextKind.ServiceName, serviceName));
 			await EndAsync(new SshException("The service is not available.") { DisconnectReason = SshDisconnectReason.ServiceNotAvailable })
 				.ConfigureAwait(false);
 
@@ -86,7 +86,7 @@ public sealed partial class SshTransport
 
 		byte[] accept = SshTransportMessages.ServiceAccept(serviceName);
 		await SendAsync(new SshMessage(accept[0], accept.AsMemory(1)), cancellationToken).ConfigureAwait(false);
-		SshTransportLog.ServiceAccepted(_options.Logger, ForLog(serviceName));
+		SshTransportLog.ServiceAccepted(_options.Logger, ForLog(SshPeerTextKind.ServiceName, serviceName));
 
 		return serviceName;
 	}

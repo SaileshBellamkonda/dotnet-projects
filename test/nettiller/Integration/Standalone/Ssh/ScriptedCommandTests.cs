@@ -32,7 +32,7 @@ public sealed class ScriptedCommandTests
 	public async Task SendCommandAsync_OverRealSsh_ReturnsTheShowOutput(string deviceType)
 	{
 		// Arrange
-		using ScriptedRig rig = ScriptedRig.Start(deviceType);
+		await using ScriptedRig rig = await ScriptedRig.StartAsync(deviceType, cancellationToken: TestContext.Current.CancellationToken);
 		using CancellationTokenSource limit = TestTime.Bound(TestContext.Current.CancellationToken);
 
 		// Act
@@ -59,8 +59,8 @@ public sealed class ScriptedCommandTests
 	public async Task SendCommandAsync_WithASecret_ElevatesTheSession(string deviceType)
 	{
 		// Arrange
-		using ScriptedRig elevated = ScriptedRig.Start(deviceType, withSecret: true);
-		using ScriptedRig plain = ScriptedRig.Start(deviceType, withSecret: false);
+		await using ScriptedRig elevated = await ScriptedRig.StartAsync(deviceType, withSecret: true, cancellationToken: TestContext.Current.CancellationToken);
+		await using ScriptedRig plain = await ScriptedRig.StartAsync(deviceType, withSecret: false, cancellationToken: TestContext.Current.CancellationToken);
 		using CancellationTokenSource limit = TestTime.Bound(TestContext.Current.CancellationToken);
 
 		// Act

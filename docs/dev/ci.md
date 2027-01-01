@@ -502,6 +502,7 @@ These are not gated:
 | `Apps.OpsRotaPlus.Server`, `Apps.Workflow.Server`, `Apps.Workflow.Wasm`, the samples | apps and demos, not libraries |
 | the test libraries and `Workflow.Store.ConformanceKit` | they serve tests |
 | `Apps.Cli.MemoryCleaner` | no leg collects its coverage |
+| the `Ssh.*` libraries | no leg collects the coverage of their tests; they reach a report only as references of NetTiller tests |
 | `Cli`, `ContainerLab`, `Utils`, `WinNative` (foundation), `Sap.*` | no leg collects their coverage |
 
 The assemblies of this table that appear in a report are named under `ignoredPackages`. The run fails when a minimum is

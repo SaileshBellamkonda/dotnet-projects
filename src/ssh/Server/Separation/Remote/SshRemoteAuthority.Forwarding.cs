@@ -38,7 +38,7 @@ internal sealed partial class SshRemoteAuthority : IAsyncDisposable
 			OriginatorPort = (ushort)open.Originator.Port,
 		};
 
-		SshMonitorMessage reply = await AskAsync(asked, cancellationToken).ConfigureAwait(false);
+		SshMonitorMessage reply = await AskDecisionAsync(asked, cancellationToken).ConfigureAwait(false);
 
 		return reply is SshMonitorOpened opened
 			? new SshAuthorityStreamId(opened.Id)
@@ -64,7 +64,7 @@ internal sealed partial class SshRemoteAuthority : IAsyncDisposable
 	{
 		SshMonitorListen asked = new() { ProtocolName = protocolName, Address = requested.Address, Port = (ushort)requested.Port };
 
-		if (await AskAsync(asked, cancellationToken).ConfigureAwait(false) is not SshMonitorListening listening)
+		if (await AskDecisionAsync(asked, cancellationToken).ConfigureAwait(false) is not SshMonitorListening listening)
 		{
 			return null;
 		}

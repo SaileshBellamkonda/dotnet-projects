@@ -169,7 +169,9 @@ public sealed class SshLimits
 	/// <value>
 	/// <see langword="null"/>, the default, for no limit. Activity is the opening of a channel, data either way and a
 	/// channel request that is sent or has a handler. Global requests and requests nobody handles are not, so keepalives
-	/// hold nothing open.
+	/// hold nothing open. A connection does not end as idle while a server asks its approver about something of it, and an
+	/// approval starts the limit again; neither keeps a connection without activity beyond this time plus one approval
+	/// timeout.
 	/// </value>
 	public TimeSpan? ConnectionIdleTimeout { get; set; }
 

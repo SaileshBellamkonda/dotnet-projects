@@ -6,16 +6,16 @@
 using System.Net.Sockets;
 using System.Security.Cryptography;
 
-using Renci.SshNet;
-
 namespace GoldBull.NetTiller.Integration.AotSmoke.Steps;
 
 /// <summary>
-/// The SSH package without a real SSH server: the options configured in code, the private keys of three types (RSA, ECDSA, Ed25519) parsed from text (before any connection is made), the algorithm tables of
-/// the library, and the start of the handshake against a listener that only prints a banner and closes. The carrier against a real sshd is not part of this host.
+/// The SSH package without a real SSH server: the options configured in code, private keys (RSA, ECDSA and an encrypted PKCS#8 one) parsed from text and a key in the OpenSSH format refused (both before
+/// any connection is made), and the start of the handshake against a listener that only prints a banner and closes. The carrier against a real sshd is not part of this host.
 /// </summary>
 internal static class SshStep
 {
+	private const string PASSPHRASE = "Sm0ke-Passphrase";
+
 	/// <summary>Runs the step.</summary>
 	/// <param name="host">The application.</param>
 	/// <param name="cancellationToken">The token that ends the run.</param>
@@ -26,10 +26,6 @@ internal static class SshStep
 
 		SmokeOutput.Section("ssh");
 
-		int kex = 0;
-		int encryptions = 0;
-		int macs = 0;
-		int hostKeys = 0;
 		int methods = 0;
 		ServiceCollection services = new();
 		_ = services
@@ -44,13 +40,10 @@ internal static class SshStep
 			{
 				ssh.AllowKeyboardInteractive = false;
 				ssh.HostKeyFingerprints[ScriptedTelnetDevice.Host] = PinnedFingerprint();
-				ssh.ConfigureConnectionInfo = info =>
+				ssh.ConfigureConnectionIdentity = identity =>
 				{
-					kex = info.KeyExchangeAlgorithms.Count;
-					encryptions = info.Encryptions.Count;
-					macs = info.HmacAlgorithms.Count;
-					hostKeys = info.HostKeyAlgorithms.Count;
-					methods = info.AuthenticationMethods.Count;
+					methods = identity.Credentials?.Methods.Count ?? 0;
+					return identity;
 				};
 			});
 		await using ServiceProvider provider = services.BuildServiceProvider();
@@ -58,20 +51,32 @@ internal static class SshStep
 
 		using RSA rsa = RSA.Create(2048);
 		using ECDsa ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
-		(string Name, string Pem)[] keys = [("rsa", rsa.ExportRSAPrivateKeyPem()), ("ecdsa", ecdsa.ExportECPrivateKeyPem()), ("ed25519", Ed25519Key.CreatePrivateKeyText())];
+		PbeParameters protection = new(PbeEncryptionAlgorithm.Aes256Cbc, HashAlgorithmName.SHA256, iterationCount: 10_000);
+		(string Name, string Pem, string? Passphrase)[] keys =
+		[
+			("rsa", rsa.ExportRSAPrivateKeyPem(), null),
+			("ecdsa", ecdsa.ExportECPrivateKeyPem(), null),
+			("encrypted pkcs8", ecdsa.ExportEncryptedPkcs8PrivateKeyPem(PASSPHRASE, protection), PASSPHRASE),
+		];
 
-		foreach ((string name, string pem) in keys)
+		foreach ((string name, string pem, string? passphrase) in keys)
 		{
-			kex = 0;
+			methods = 0;
 			using BannerListener listener = new("SSH-2.0-SmokeServer\r\n");
 			DeviceProbeResult probe = await client.TestConnectionAsync(
-				new DeviceTarget(ScriptedTelnetDevice.Host, listener.Port, "linux", Credentials: new DeviceCredentials("admin", PrivateKey: pem)),
+				new DeviceTarget(ScriptedTelnetDevice.Host, listener.Port, "linux", Credentials: new DeviceCredentials("admin", PrivateKey: pem, PrivateKeyPassphrase: passphrase)),
 				cancellationToken);
 			SmokeOutput.Fact(name + " key, handshake stopped by the server: connected", SmokeOutput.YesNo(probe.Connected));
 			SmokeOutput.Fact(name + " key, error kind", probe.ErrorKind ?? "(none)");
-			SmokeOutput.Check(name + " private key was parsed and the connection info was built", kex > 0 && encryptions > 0 && macs > 0 && hostKeys > 0 && methods > 0);
+			SmokeOutput.Check(name + " private key was parsed and the connection was prepared", methods > 0);
 			SmokeOutput.Check(name + " key does not appear in the result", !(probe.Error ?? string.Empty).Contains("PRIVATE KEY", StringComparison.Ordinal));
 		}
+
+		DeviceProbeResult openSshKey = await client.TestConnectionAsync(
+			new DeviceTarget(ScriptedTelnetDevice.Host, 22, "linux", Credentials: new DeviceCredentials("admin", PrivateKey: "-----BEGIN OPENSSH PRIVATE KEY-----\nb3BlbnNzaA==\n-----END OPENSSH PRIVATE KEY-----\n")),
+			cancellationToken);
+		SmokeOutput.Fact("openssh format key: error kind", openSshKey.ErrorKind ?? "(none)");
+		SmokeOutput.Fact("openssh format key: error", openSshKey.Error ?? "(none)");
 
 		using (BannerListener listener = new("this is not an ssh server\r\n"))
 		{

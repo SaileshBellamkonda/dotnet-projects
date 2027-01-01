@@ -25,7 +25,7 @@ public sealed class RecordedFixturePipelineTests
 		// Arrange
 		CancellationToken ct = TestContext.Current.CancellationToken;
 		RecordedPlatform platform = RecordedPlatforms.Linux;
-		using ScriptedSshServer server = DeviceScenarios.For("linux").StartServer(customize: ScriptLinuxHost);
+		await using ScriptedSshServer server = await DeviceScenarios.For("linux").StartServerAsync(customize: ScriptLinuxHost, cancellationToken: ct);
 		SshTarget target = new(ScriptedSshServer.Host, server.Port, ScriptedCredentials.USER, ScriptedCredentials.PASSWORD, null, "linux", ScriptedSshServer.HostKeyFingerprintSha256, SshTargetSource.Container, false, "scripted server");
 		string folder = Directory.CreateTempSubdirectory("nettiller-pipeline-test-").FullName;
 		try

@@ -150,7 +150,18 @@ public static partial class SshChannelProviderContractScenarios
 		RequireDirectTcpIp(session);
 		SshChannelTarget target = session.Device.RefusedTarget;
 
-		await using ISshChannel channel = await session.Provider.OpenDirectTcpIpAsync(target.Host, target.Port, cancellationToken: cancellationToken);
+		ISshChannel opened;
+		try
+		{
+			opened = await session.Provider.OpenDirectTcpIpAsync(target.Host, target.Port, cancellationToken: cancellationToken);
+		}
+		catch (Exception ex) when (ex is DeviceBusyException or DeviceConnectionException and not DeviceConnectTimeoutException)
+		{
+			// A library that learns of the refusal while it opens the channel fails the open instead of ending the stream.
+			return;
+		}
+
+		await using ISshChannel channel = opened;
 		byte[] received;
 		try
 		{

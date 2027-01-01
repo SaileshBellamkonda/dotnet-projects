@@ -3,7 +3,7 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-using Renci.SshNet;
+using GoldBull.Ssh.Client.Connections;
 
 namespace GoldBull.NetTiller.Protocol.Ssh;
 
@@ -34,6 +34,10 @@ namespace GoldBull.NetTiller.Protocol.Ssh;
 /// <para>
 /// <b>Keep-alive.</b> <see cref="KeepAliveInterval"/> sends traffic that keeps firewall and address-translation state alive. It does not detect a dead peer (it needs no reply); a peer that goes
 /// silent is detected by the read timeouts of the session. The probes a server sends itself (<c>ClientAliveInterval</c> of OpenSSH) are always answered, whatever this value is.
+/// </para>
+/// <para>
+/// <b>Algorithms and keys.</b> The SSH client offers modern algorithms; a device that needs legacy ones is served by a package the application adds with
+/// <see cref="NetTillerSshBuilderExtensions.UpdateSshClient"/>. A private key is read as PKCS#8 (also encrypted with AES-256-CBC and PBKDF2 with HMAC-SHA-256) or as unencrypted PKCS#1 or SEC1 PEM.
 /// </para>
 /// </remarks>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores come from the repository's UPPER_SNAKE_CASE rule for constant fields.")]
@@ -93,20 +97,18 @@ public sealed class SshOptions
 	/// </remarks>
 	public int MaxConcurrentChannels { get; set; } = DEFAULT_MAX_CONCURRENT_CHANNELS;
 
-	/// <summary>Gets or sets a hook that adjusts the connection information of the SSH library before the connection is opened.</summary>
+	/// <summary>Gets or sets a hook that adjusts the identity of a connection before it is opened.</summary>
 	/// <value>A callback, or <see langword="null"/>. It is not bound from configuration.</value>
 	/// <remarks>
 	/// <para>
-	/// The hook runs last, after the transport applied the connection timeout, the encoding, the channel budget and the answers to server probes, so it can also undo them. It is the way to change the
-	/// algorithms that are offered: the library offers modern algorithms first and keeps the legacy ones (Diffie-Hellman group 1 and group 14 with SHA-1, <c>ssh-rsa</c>, CBC ciphers,
-	/// <c>hmac-sha1</c>) that classic network operating systems still require; remove the ones a fleet does not need, or add one the library does not offer by default.
+	/// The hook gets what the SSH client connects with, for the device and for the jump host, and returns what to connect with: a proxy as
+	/// <see cref="SshConnectionIdentity.CarrierConnector"/>, one expected host key, other authentication methods. It runs before anything is opened.
 	/// </para>
-	/// <para>The hook must not block and must not keep the connection information after it returns.</para>
+	/// <para>
+	/// The host trust is put back after the hook, so the pins of <see cref="HostKeyFingerprints"/> always decide. A device behind a jump host is always reached through the jump host, whatever
+	/// carrier the hook set, so a proxy applies to the connection that leaves this machine.
+	/// </para>
+	/// <para>The hook must not block.</para>
 	/// </remarks>
-	public Action<ConnectionInfo>? ConfigureConnectionInfo { get; set; }
-
-	/// <summary>Gets or sets whether the transport answers the keep-alive probes a server sends on the shell channel.</summary>
-	/// <value><see langword="true"/> by default. Tests set it to <see langword="false"/> to show what the answer is for; nothing else should.</value>
-	/// <remarks>Not bound from configuration (it is not public).</remarks>
-	internal bool AnswerServerProbes { get; set; } = true;
+	public Func<SshConnectionIdentity, SshConnectionIdentity>? ConfigureConnectionIdentity { get; set; }
 }

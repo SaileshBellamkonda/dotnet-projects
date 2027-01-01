@@ -23,6 +23,10 @@ namespace GoldBull.Ssh.Testing;
 /// recorded; every other request and channel type is refused.
 /// </para>
 /// <para>
+/// What starts the server can add to it, for example middleware, through the server builder. A command of the script
+/// that such an addition refuses does not run and is not listed.
+/// </para>
+/// <para>
 /// The script can be extended while the server runs. Entries for the same user or command replace earlier ones.
 /// </para>
 /// <para>
@@ -42,7 +46,7 @@ public sealed class SshFakeServer : IAsyncDisposable
 	private readonly ServiceProvider _provider;
 	private readonly Lazy<Task> _disposal;
 
-	private SshFakeServer(SshTestLinkOptions? link)
+	private SshFakeServer(SshTestLinkOptions? link, Action<ISshServerBuilder>? configure)
 	{
 		_network = new SshTestNetwork(link);
 		_disposal = new Lazy<Task>(CloseAsync);
@@ -54,6 +58,7 @@ public sealed class SshFakeServer : IAsyncDisposable
 		builder.AddAuthorizationPolicy(OWNER, "script", new Script(this));
 		builder.UseCommandHandler(OWNER, new Handler(this));
 		builder.UseListener(OWNER, _network);
+		configure?.Invoke(builder);
 		_provider = services.BuildServiceProvider();
 	}
 
@@ -70,16 +75,20 @@ public sealed class SshFakeServer : IAsyncDisposable
 	public IReadOnlyList<SshFakeAuthentication> Authentications => [.. _authentications];
 
 	/// <summary>Gets the commands asked for so far.</summary>
-	/// <value>A copy, in the order they came.</value>
+	/// <value>A copy, in the order they came: the commands that started and the ones the script does not name.</value>
 	public IReadOnlyList<SshFakeCommand> Commands => [.. _commands];
 
 	/// <summary>Makes a server and starts it.</summary>
 	/// <param name="link">How its connections treat the bytes; <see langword="null"/> for the defaults.</param>
+	/// <param name="configure">Adds to the server after the script's own registrations; <see langword="null"/> adds nothing.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="ValueTask{TResult}"/> that returns the server, which the caller disposes.</returns>
-	public static async ValueTask<SshFakeServer> StartAsync(SshTestLinkOptions? link = null, CancellationToken cancellationToken = default)
+	public static async ValueTask<SshFakeServer> StartAsync(
+		SshTestLinkOptions? link = null,
+		Action<ISshServerBuilder>? configure = null,
+		CancellationToken cancellationToken = default)
 	{
-		SshFakeServer server = new(link);
+		SshFakeServer server = new(link, configure);
 		bool started = false;
 
 		try
@@ -186,18 +195,22 @@ public sealed class SshFakeServer : IAsyncDisposable
 			{
 				{ Kind: SshAuthorizationKind.Login } => true,
 				{ Kind: SshAuthorizationKind.ChannelOpen, ChannelType: "session" } => true,
-				{ Kind: SshAuthorizationKind.ChannelRequest, ChannelType: "session", RequestName: "exec", Target: { } command } => Record(request.User.UserName, command),
+				{ Kind: SshAuthorizationKind.ChannelRequest, ChannelType: "session", RequestName: "exec", Target: { } command } => Expects(request.User.UserName, command),
 				_ => false,
 			};
 
 			return ValueTask.FromResult(allowed ? SshAuthorizationDecision.Allow : SshAuthorizationDecision.Abstain);
 		}
 
-		private bool Record(string userName, string command)
+		// A command of the script is recorded when it starts: what runs after this policy can still refuse it.
+		private bool Expects(string userName, string command)
 		{
 			bool expected = server._answers.ContainsKey(command);
 
-			server._commands.Enqueue(new SshFakeCommand { UserName = userName, Command = command, Expected = expected });
+			if (!expected)
+			{
+				server._commands.Enqueue(new SshFakeCommand { UserName = userName, Command = command, Expected = false });
+			}
 
 			return expected;
 		}
@@ -206,8 +219,12 @@ public sealed class SshFakeServer : IAsyncDisposable
 	private sealed class Handler(SshFakeServer server) : ISshCommandHandler
 	{
 		[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The server disposes the program it is given.")]
-		public ValueTask<ISshSessionProgram> StartAsync(ISshServerSession session, string command, CancellationToken cancellationToken = default) =>
-			ValueTask.FromResult<ISshSessionProgram>(new Program(session.Channel, server._answers[command], cancellationToken));
+		public ValueTask<ISshSessionProgram> StartAsync(ISshServerSession session, string command, CancellationToken cancellationToken = default)
+		{
+			server._commands.Enqueue(new SshFakeCommand { UserName = session.User.UserName, Command = command, Expected = true });
+
+			return ValueTask.FromResult<ISshSessionProgram>(new Program(session.Channel, server._answers[command], cancellationToken));
+		}
 	}
 
 	private sealed class Program : ISshSessionProgram

@@ -37,6 +37,7 @@ on a Windows domain are tried by hand with [the domain checklist](windows-domain
 | `Ssh.Signers.CertificateStore` | signing with keys in a certificate store | `Ssh.Abstractions` |
 | `Ssh.Signers.Pkcs11` | signing with keys in a PKCS#11 module | `Ssh.Abstractions` |
 | `Ssh.Algorithms.Legacy` | legacy algorithms, off by default | `Ssh.Protocol` |
+| `Ssh.Algorithms.BouncyCastle` | finite-field DH, curve25519 and Ed25519, off by default | `Ssh.Protocol` |
 | `Ssh.Profiles.Cnsa` | the CNSA compliance profile | `Ssh.Protocol` |
 | `Ssh.Audit` | audit events | `Ssh.Protocol` |
 | `Ssh.Audit.Syslog` | audit export to syslog | `Ssh.Audit` |
@@ -83,24 +84,28 @@ Not in scope:
 - SCP, and UDP, Unix-socket and tun forwarding: no RFC or IETF draft specifies them. A consumer can add a
   forwarding protocol of their own.
 - Operating systems other than Linux and Windows, and processors other than x64.
-- Replacing the SSH code NetTiller, Workflow and DTFx use. Those products do not reference this one.
+- Replacing the SSH code Workflow and DTFx use. Those products do not reference this one. Under `src/nettiller`, only
+  `NetTiller.Protocol.Ssh` may, and only `Ssh.Client`.
 
 ## Algorithms
 
 The libraries use only the algorithms the .NET 10 class library provides (`System.Security.Cryptography`), and write
-no cryptographic primitive of their own. AES counter mode is built on the .NET AES block cipher.
+no cryptographic primitive of their own. AES counter mode is built on the .NET AES block cipher. The one exception is
+`Ssh.Algorithms.BouncyCastle`, in `src/ssh/Algorithms/BouncyCastle/`, which takes its primitives from
+`BouncyCastle.Cryptography`. No other project under `src/ssh/` takes that library, and no project under
+`src/nettiller` may reference that project.
 
-These are therefore not offered:
+These are not built in:
 
-- curve25519 and curve448 key exchange, Ed25519 and Ed448 signatures.
-- Finite-field Diffie-Hellman, fixed groups and group exchange. This includes `diffie-hellman-group14-sha256`, which
-  RFC 9142 makes mandatory, so a peer that offers only finite-field Diffie-Hellman cannot connect without a plugged-in
-  method.
-- sntrup761, ChaCha20-Poly1305 in its SSH form, and the Scloud+ method.
+- curve25519 key exchange and Ed25519 signatures: in `Ssh.Algorithms.BouncyCastle`.
+- Finite-field Diffie-Hellman, fixed groups and group exchange: in `Ssh.Algorithms.BouncyCastle`. Without that package a
+  peer that offers only finite-field Diffie-Hellman cannot connect, although RFC 9142 makes
+  `diffie-hellman-group14-sha256` mandatory. The SHA-1 methods need a verb of their own; group exchange takes 2048 to
+  8192 bits and does not answer the old request of RFC 4419 section 5.
+- curve448 and Ed448, sntrup761, ChaCha20-Poly1305 in its SSH form, and the Scloud+ method: in no package.
 
-A consumer can plug any of these in, or an algorithm of their own, through the public contracts, for example
-from `BouncyCastle.Cryptography`. The full table of algorithms and their status is in
-[the algorithm requirements](spec/algorithms.md).
+A consumer can plug any of these in, or an algorithm of their own, through the public contracts. The full table of
+algorithms and their status is in [the algorithm requirements](spec/algorithms.md).
 
 ## Extension model
 
@@ -119,6 +124,9 @@ A verb registers public contracts in the container and records itself in a featu
 start. Built-ins and first-party packages use only the public contracts, registries are per instance, and there is no
 plugin type, manifest or assembly scanning, so trimming and native AOT keep working. The contracts carry bytes, so an
 implementation needs no .NET key type.
+
+What runs around a connection or a request is [middleware](middleware.md): both sides have a pipeline with fixed built-in
+checks and a place for those of a package or an application.
 
 A client and a server of one name share that registry, except for what serves or takes part in a connection as one side
 of it: handlers, subsystems, forwarding items and protocol extensions belong to the side they were added on. A package
@@ -223,7 +231,9 @@ Our own designs and plain plumbing say `Specification: none (GoldBull design)`.
 
 Behaviour is built in three steps: test-case documents, then the public API with failing tests, then the implementation.
 The case documents are in `test-cases/`, listed in the [docs index](../../README.md#ssh-test-cases). A test written
-before its code carries `Category=Pending`, which [CI](../ci.md#test-groups) filters out.
+before its code carries `Category=Pending`, which [CI](../ci.md#test-groups) filters out. The interoperability and fuzz
+tests, and those of `Ssh.Algorithms.BouncyCastle`, have no case documents; each class says in its comments what it
+proves.
 
 ## Architecture checks
 
@@ -231,7 +241,7 @@ The tests in `test/architecture` enforce these rules.
 
 | Test class | Rule |
 |---|---|
-| `SshProductRuleTests` | product boundary, `.Abstractions` with no package and no code reference, no SSH or third-party cryptography library |
+| `SshProductRuleTests` | product boundary, `.Abstractions` with no package and no code reference, no SSH library, no third-party cryptography library outside the BouncyCastle project |
 | `SshCitationRuleTests` | every C# file under `src/ssh/` names its specification |
 | `SshNameRuleTests` | every algorithm name literal is registered at IANA or allow-listed with its document |
 | `SshExperimentalRuleTests` | experimental marks use a `GBSSH` id that has a row in the registry |

@@ -22,12 +22,12 @@ public sealed partial class ChaosScenarioTests
 
 		// Arrange
 		string dump = Rows(2_000);
-		using ScriptedSshServer server = new(() => RawDevices.Create(line => ExitOrDump(line, dump)), new ScriptedServerOptions { CloseDelay = TimeSpan.Zero });
+		await using ScriptedSshServer server = await ScriptedSshServer.StartAsync(() => RawDevices.Create(line => ExitOrDump(line, dump)), new ScriptedServerOptions { CloseDelay = TimeSpan.Zero }, cancellationToken: cancellationToken);
 		StallingEncoding encoding = new();
 		try
 		{
 			await using SshShellTransport transport = await ScriptedConnections.ConnectAsync(server, cancellationToken, request: ScriptedConnections.Request(server, encoding: encoding));
-			transport.Connection.Shell!.Closed += (_, _) => encoding.Release();
+			_ = transport.Connection.Shell!.Channel.Closed.ContinueWith(_ => encoding.Release(), CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
 			Assert.True(encoding.WaitUntilStalled(TimeSpan.FromSeconds(20), cancellationToken), "The reader never took the prompt from the stream.");
 
 			// Act
@@ -58,7 +58,7 @@ public sealed partial class ChaosScenarioTests
 		// Arrange
 		const int limit = 4_000;
 		string flood = Rows(20_000, " " + MARKER);
-		using ScriptedSshServer server = new(() => RawDevices.Create(line => string.Equals(line, "flood", StringComparison.Ordinal) ? new RawDevices.Answer(flood) : null));
+		await using ScriptedSshServer server = await ScriptedSshServer.StartAsync(() => RawDevices.Create(line => string.Equals(line, "flood", StringComparison.Ordinal) ? new RawDevices.Answer(flood) : null), cancellationToken: cancellationToken);
 		await using SshShellTransport transport = await ScriptedConnections.ConnectAsync(server, cancellationToken, request: ScriptedConnections.Request(server, maxBufferedOutputLength: limit));
 		_ = await SshHarness.ReadUntilAsync(transport, RawDevices.PROMPT, TimeSpan.FromSeconds(20), cancellationToken);
 
@@ -72,7 +72,7 @@ public sealed partial class ChaosScenarioTests
 		Assert.True(ended, "The connection was not torn down after the flood.");
 		Assert.Equal((NetTillerFailureKind.OutputLimitExceeded, false, DeviceStateImpact.Unknown, limit), (exceeded.FailureKind, exceeded.IsRetriable, exceeded.DeviceStateImpact, exceeded.Limit));
 		Assert.DoesNotContain(MARKER, exceeded.ToString(), StringComparison.Ordinal);
-		Assert.True(transport.ReaderThread.Join(TimeSpan.FromSeconds(10)), "The reader thread did not end after the flood.");
+		Assert.True(await SshHarness.EndsWithinAsync(transport.ReaderTask, TimeSpan.FromSeconds(10), cancellationToken), "The reader did not end after the flood.");
 		Assert.True(idle, "The connection of the server was still open after the flood.");
 	}
 }

@@ -5,8 +5,7 @@
 
 using System.Security.Cryptography;
 
-using FxSsh;
-using FxSsh.Algorithms;
+using GoldBull.NetTiller.TestKit.Fixtures;
 
 namespace GoldBull.NetTiller.Protocol.Ssh;
 
@@ -16,21 +15,17 @@ namespace GoldBull.NetTiller.Protocol.Ssh;
 /// <remarks>Each instance is a fresh ECDSA key, so two instances stand for the old and the new key of a device whose key is rotated.</remarks>
 internal sealed class HostKeyMaterial
 {
-	private const string CURVE = "nistp256";
+	private readonly ECParameters _parameters;
 
-	private HostKeyMaterial(string pem, string fingerprint)
+	private HostKeyMaterial(ECParameters parameters, string fingerprint)
 	{
-		Pem = pem;
+		_parameters = parameters;
 		FingerprintSha256 = fingerprint;
 	}
 
-	/// <summary>Gets the private key as PEM.</summary>
-	/// <value>PKCS#8 PEM text.</value>
-	internal string Pem { get; }
-
 	/// <summary>Gets the algorithm name the server presents.</summary>
 	/// <value>The SSH name of the key type.</value>
-	internal static string Algorithm => "ecdsa-sha2-" + CURVE;
+	internal static string Algorithm => "ecdsa-sha2-nistp256";
 
 	/// <summary>Gets the fingerprint in the form a pin uses.</summary>
 	/// <value>Unpadded base64 of the SHA-256 of the public key blob.</value>
@@ -40,8 +35,13 @@ internal sealed class HostKeyMaterial
 	/// <returns>The key.</returns>
 	internal static HostKeyMaterial Create()
 	{
-		string pem = KeyGenerator.GenerateECDsaKeyPem(CURVE);
-		EcdsaKey key = new(CURVE, pem);
-		return new HostKeyMaterial(pem, Convert.ToBase64String(SHA256.HashData(key.CreateKeyAndCertificatesData())).TrimEnd('='));
+		using ECDsa generated = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+		ECParameters parameters = generated.ExportParameters(includePrivateParameters: true);
+		using SshEcdsaPrivateKey key = InProcessSshHost.CreateHostKey(parameters);
+		return new HostKeyMaterial(parameters, InProcessSshHost.Fingerprint(key));
 	}
+
+	/// <summary>Makes the private key for one server, which owns and disposes it.</summary>
+	/// <returns>The key.</returns>
+	internal SshEcdsaPrivateKey CreatePrivateKey() => InProcessSshHost.CreateHostKey(_parameters);
 }

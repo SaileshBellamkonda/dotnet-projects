@@ -54,7 +54,7 @@ public sealed class ChannelOnlyConnectTests
 	[Fact]
 	public async Task Connect_WithoutAShell_AuthenticatesAndOpensNoChannel()
 	{
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 
 		await using SshChannelOnlyTransport transport = await ConnectAsync(server);
 
@@ -70,7 +70,7 @@ public sealed class ChannelOnlyConnectTests
 	[Fact]
 	public async Task Connect_WithAShell_StillOpensTheShell()
 	{
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 		SshOptions options = SshHarness.Pinned(server);
 
 		await using IDeviceTransport transport = await SshHarness.Factory(options).CreateAsync(Request(server, openShell: true), Ct);
@@ -82,7 +82,7 @@ public sealed class ChannelOnlyConnectTests
 	[Fact]
 	public async Task Transport_WithoutAShell_HasNothingToWriteOrRead_AndClosesOnce()
 	{
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 		SshChannelOnlyTransport transport = await ConnectAsync(server);
 
 		DeviceUnsupportedException refused = await Assert.ThrowsAsync<DeviceUnsupportedException>(async () => await transport.WriteAsync("show version\n", Ct));
@@ -101,7 +101,7 @@ public sealed class ChannelOnlyConnectTests
 	[Fact]
 	public async Task Capabilities_AreOfferedForAConnectionWithoutAShell_LikeForOneWithAShell()
 	{
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 		await using SshChannelOnlyTransport transport = await ConnectAsync(server);
 
 		ISshChannelProvider? channels = await new SshChannelCapabilityProvider().TryProvideAsync(new TransportContext(transport), Ct);
@@ -115,7 +115,7 @@ public sealed class ChannelOnlyConnectTests
 	[Fact]
 	public async Task NeutralChannelProvider_IsOfferedForAConnectionWithoutAShell()
 	{
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 		await using SshChannelOnlyTransport transport = await ConnectAsync(server, static options => options.MaxConcurrentChannels = 3);
 
 		IDeviceChannelProvider? channels = await new SshDeviceChannelCapabilityProvider().TryProvideAsync(new TransportContext(transport), Ct);
@@ -132,7 +132,7 @@ public sealed class ChannelOnlyConnectTests
 	[Fact]
 	public async Task Connect_WithoutAShell_WithAWrongPassword_FailsLikeAnyConnect_AndNamesNoSecret()
 	{
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 		const string wrong = "not-the-password-9f3a";
 
 		DeviceAuthenticationException failure = await Assert.ThrowsAsync<DeviceAuthenticationException>(
@@ -146,7 +146,7 @@ public sealed class ChannelOnlyConnectTests
 	[Fact]
 	public async Task Connect_WithoutAShell_UnderStrictVerificationAndWithoutAPin_OpensNoSocket()
 	{
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 
 		_ = await Assert.ThrowsAsync<DeviceHostKeyException>(async () => await SshHarness.Factory(new SshOptions()).CreateAsync(Request(server), Ct));
 
@@ -156,7 +156,7 @@ public sealed class ChannelOnlyConnectTests
 	[Fact]
 	public async Task Connect_WithoutAShell_WithAWrongPin_IsRefusedWithTheKeyOfTheDevice()
 	{
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 		SshOptions options = SshHarness.Pinned(CarrierServer.HOST, server.Port, HostKeyMaterial.Create().FingerprintSha256);
 
 		DeviceHostKeyException failure = await Assert.ThrowsAsync<DeviceHostKeyException>(async () => await SshHarness.Factory(options).CreateAsync(Request(server), Ct));
@@ -168,8 +168,8 @@ public sealed class ChannelOnlyConnectTests
 	[Fact]
 	public async Task Connect_WithoutAShell_ThroughAJumpHost_CarriesTheFileChannelOnTheDevice()
 	{
-		using CarrierServer device = new(new CarrierServerOptions { MaxChannelsPerConnection = 1, ExecHandler = new ScpScript().Handle });
-		using CarrierServer bastion = new(new CarrierServerOptions { ForwardAllowed = (host, port) => host == CarrierServer.HOST && port == device.Port });
+		await using CarrierServer device = await CarrierServer.StartAsync(new CarrierServerOptions { MaxChannelsPerConnection = 1, ExecHandler = new ScpScript().Handle }, cancellationToken: Ct);
+		await using CarrierServer bastion = await CarrierServer.StartAsync(new CarrierServerOptions { ForwardAllowed = (host, port) => host == CarrierServer.HOST && port == device.Port }, cancellationToken: Ct);
 		SshOptions options = JumpHostScenarios.Options(SshScenarioEndpoint.For(bastion), SshScenarioEndpoint.For(device));
 
 		IDeviceTransport transport = await SshHarness.Factory(options).CreateAsync(Request(device), Ct);
@@ -195,7 +195,7 @@ public sealed class ChannelOnlyConnectTests
 	[Fact]
 	public async Task Dispose_WithAChannelOpen_EndsTheConnectionWithinASecond()
 	{
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 		SshChannelOnlyTransport transport = await ConnectAsync(server);
 		ISshChannel channel = await transport.Channels.OpenExecAsync("cat", cancellationToken: Ct);
 		Stopwatch watch = Stopwatch.StartNew();
@@ -215,7 +215,7 @@ public sealed class ChannelOnlyConnectTests
 	public async Task OnADeviceWithOneChannelPerConnection_AConnectionWithoutAShell_CarriesTheFileTransfer()
 	{
 		ScpScript script = new();
-		using CarrierServer server = new(new CarrierServerOptions { MaxChannelsPerConnection = 1, ExecHandler = script.Handle });
+		await using CarrierServer server = await CarrierServer.StartAsync(new CarrierServerOptions { MaxChannelsPerConnection = 1, ExecHandler = script.Handle }, cancellationToken: Ct);
 		await using SshChannelOnlyTransport transport = await ConnectAsync(server);
 		using MemoryStream content = new(_archive);
 
@@ -232,7 +232,7 @@ public sealed class ChannelOnlyConnectTests
 	public async Task OnADeviceWithOneChannelPerConnection_AConnectionWithAShell_HasNoRoomForTheFileChannel()
 	{
 		ScpScript script = new();
-		using CarrierServer server = new(new CarrierServerOptions { MaxChannelsPerConnection = 1, ExecHandler = script.Handle });
+		await using CarrierServer server = await CarrierServer.StartAsync(new CarrierServerOptions { MaxChannelsPerConnection = 1, ExecHandler = script.Handle }, cancellationToken: Ct);
 		await using IDeviceTransport transport = await SshHarness.Factory(SshHarness.Pinned(server)).CreateAsync(Request(server, openShell: true), Ct);
 		SshShellTransport shell = Assert.IsType<SshShellTransport>(transport);
 		using MemoryStream content = new(_archive);

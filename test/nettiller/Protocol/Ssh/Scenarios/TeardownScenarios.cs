@@ -3,21 +3,20 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-using Renci.SshNet;
+using LibraryChannel = GoldBull.Ssh.Channels.ISshChannel;
 
 namespace GoldBull.NetTiller.Protocol.Ssh;
 
 /// <summary>
-/// What a measured run of the client-first close left: how long each close took, and whether any close was abandoned or any thread left behind.
+/// What a measured run of closes left: how long each close took, and whether any close was abandoned or any reader or teardown left running.
 /// </summary>
 /// <param name="Cycles">The number of connect-and-close cycles that were started.</param>
 /// <param name="Completed">The number of closes that finished within the bound.</param>
 /// <param name="DurationsMilliseconds">The time each completed close took, in cycle order.</param>
 /// <param name="AbandonedCloses">The number of closes the transport reported as abandoned.</param>
-/// <param name="ReadersStillAlive">The number of reader threads that were alive two seconds after their close.</param>
-/// <param name="ClosersStillAlive">The number of teardown threads that were alive two seconds after their close.</param>
-/// <param name="LeakedThreads">The number of threads named after this library that were alive at the end and not at the start; <see langword="null"/> where threads cannot be listed by name.</param>
-internal sealed record CloseLoopResult(int Cycles, int Completed, IReadOnlyList<double> DurationsMilliseconds, int AbandonedCloses, int ReadersStillAlive, int ClosersStillAlive, int? LeakedThreads)
+/// <param name="ReadersStillAlive">The number of readers that were running two seconds after their close.</param>
+/// <param name="ClosersStillAlive">The number of teardowns that were running two seconds after their close.</param>
+internal sealed record CloseLoopResult(int Cycles, int Completed, IReadOnlyList<double> DurationsMilliseconds, int AbandonedCloses, int ReadersStillAlive, int ClosersStillAlive)
 {
 	/// <summary>Gets a percentile of the close durations.</summary>
 	/// <param name="percentile">The percentile, from 0 to 100.</param>
@@ -38,17 +37,15 @@ internal sealed record CloseLoopResult(int Cycles, int Completed, IReadOnlyList<
 	public override string ToString() =>
 		string.Create(
 			CultureInfo.InvariantCulture,
-			$"cycles={Cycles} completed={Completed} p50={Percentile(50):0.0}ms p99={Percentile(99):0.0}ms max={Percentile(100):0.0}ms abandoned={AbandonedCloses} readersAlive={ReadersStillAlive} closersAlive={ClosersStillAlive} leakedThreads={LeakedThreads?.ToString(CultureInfo.InvariantCulture) ?? "n/a"}");
+			$"cycles={Cycles} completed={Completed} p50={Percentile(50):0.0}ms p99={Percentile(99):0.0}ms max={Percentile(100):0.0}ms abandoned={AbandonedCloses} readersAlive={ReadersStillAlive} closersAlive={ClosersStillAlive}");
 }
 
 /// <summary>
-/// Teardown: the client-first close never deadlocks against a device that closes at the same instant, an abort can come from any thread, a dropped connection wakes the reader, and no
-/// thread is left behind.
+/// Teardown: the close never deadlocks against a device that closes at the same instant, an abort can come from any thread, a dropped connection wakes the reader, and no reader or teardown is
+/// left running.
 /// </summary>
 internal static class TeardownScenarios
 {
-	private const string THREAD_PREFIX = "nt-ssh-";
-
 	/// <summary>
 	/// Connects and closes many times with the client's dispose racing the device's own close. The device closes at the instant it receives the exit line, and the client disposes after a
 	/// pause of 0 to <paramref name="maxJitterMicroseconds"/> microseconds, so the two closes cross at every phase of the race.
@@ -56,7 +53,6 @@ internal static class TeardownScenarios
 	[SuppressMessage("Security", "CA5394:Do not use insecure randomness", Justification = "The pause only spreads the moment of the client close over the race window; it is seeded so a run can be repeated, and nothing depends on it being unpredictable.")]
 	internal static async Task<CloseLoopResult> CloseLoopAsync(CarrierServer server, int cycles, TimeSpan closeBound, int maxJitterMicroseconds, CancellationToken cancellationToken)
 	{
-		int threadsBefore = ThreadCensus.IsSupported ? ThreadCensus.CountNamed(THREAD_PREFIX) : 0;
 		int abandoned = 0;
 		int completed = 0;
 		int readersAlive = 0;
@@ -82,25 +78,18 @@ internal static class TeardownScenarios
 				durations.Add(watch.Elapsed.TotalMilliseconds);
 			}
 
-			if (!transport.ReaderThread.Join(TimeSpan.FromSeconds(2)))
+			if (!await SshHarness.EndsWithinAsync(transport.ReaderTask, TimeSpan.FromSeconds(2), cancellationToken))
 			{
 				readersAlive++;
 			}
 
-			if (transport.Connection.CloseThread is { } closer && !closer.Join(TimeSpan.FromSeconds(2)))
+			if (transport.Connection.CloseTask is { } closer && !await SshHarness.EndsWithinAsync(closer, TimeSpan.FromSeconds(2), cancellationToken))
 			{
 				closersAlive++;
 			}
 		}
 
-		int? leaked = null;
-		if (ThreadCensus.IsSupported)
-		{
-			_ = await StreamReading.PollAsync(() => ThreadCensus.CountNamed(THREAD_PREFIX) <= threadsBefore, TimeSpan.FromSeconds(10), cancellationToken);
-			leaked = Math.Max(0, ThreadCensus.CountNamed(THREAD_PREFIX) - threadsBefore);
-		}
-
-		return new CloseLoopResult(cycles, completed, durations, Volatile.Read(ref abandoned), readersAlive, closersAlive, leaked);
+		return new CloseLoopResult(cycles, completed, durations, Volatile.Read(ref abandoned), readersAlive, closersAlive);
 	}
 
 	/// <summary>An abort from many threads at once is harmless: the transport is closed at once, a pending wait completes, writes fail, and the dispose that follows finishes.</summary>
@@ -116,7 +105,7 @@ internal static class TeardownScenarios
 		Assert.False(await pending.WaitAsync(TimeSpan.FromSeconds(5), cancellationToken));
 		_ = await Assert.ThrowsAsync<DeviceConnectionException>(async () => await transport.WriteAsync("echo late\n", cancellationToken));
 		Assert.True(await server.WaitForNoSessionsAsync(TimeSpan.FromSeconds(15), cancellationToken), "The server still had a session after the abort.");
-		Assert.True(transport.ReaderThread.Join(TimeSpan.FromSeconds(10)), "The reader thread did not stop after the abort.");
+		Assert.True(await SshHarness.EndsWithinAsync(transport.ReaderTask, TimeSpan.FromSeconds(10), cancellationToken), "The reader did not stop after the abort.");
 	}
 
 	/// <summary>A connection the server drops wakes a reader that waits, which sees the end rather than a hang.</summary>
@@ -130,7 +119,7 @@ internal static class TeardownScenarios
 
 		Assert.False(await pending.WaitAsync(TimeSpan.FromSeconds(10), cancellationToken));
 		Assert.True(await StreamReading.PollAsync(() => !transport.IsAlive, TimeSpan.FromSeconds(10), cancellationToken));
-		Assert.True(transport.ReaderThread.Join(TimeSpan.FromSeconds(10)), "The reader thread did not stop after the server dropped the connection.");
+		Assert.True(await SshHarness.EndsWithinAsync(transport.ReaderTask, TimeSpan.FromSeconds(10), cancellationToken), "The reader did not stop after the server dropped the connection.");
 	}
 
 	/// <summary>Output that arrived before the device closed is still readable after the close.</summary>
@@ -152,14 +141,14 @@ internal static class TeardownScenarios
 	/// the first chunk it took from the stream, so the close is seen before the text is delivered.
 	/// </summary>
 	/// <remarks>
-	/// Deterministic: the decoder of the encoding holds the reader inside its first decode (the prompt), the test releases it from a handler of the <c>Closed</c> event of the stream that is subscribed
-	/// after the one of the transport and therefore runs after it, and the output of the device is read afterwards.
+	/// Deterministic: the decoder of the encoding holds the reader inside its first decode (the prompt), the test releases it from a continuation of the close of the channel that is added after the one
+	/// of the transport, and the output of the device is read afterwards.
 	/// </remarks>
 	internal static async Task OutputIsStillReadableWhenTheReaderIsBehindTheCloseAsync(CarrierServer server, CancellationToken cancellationToken)
 	{
 		StallingEncoding encoding = new();
 		await using SshShellTransport transport = await SshHarness.ConnectAsync(server, cancellationToken, encoding: encoding);
-		transport.Connection.Shell!.Closed += (_, _) => encoding.Release();
+		_ = transport.Connection.Shell!.Channel.Closed.ContinueWith(_ => encoding.Release(), CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
 		Assert.True(encoding.WaitUntilStalled(TimeSpan.FromSeconds(20), cancellationToken), "The reader never took the prompt from the stream.");
 
 		await transport.WriteAsync("farewell text\n", cancellationToken);
@@ -176,14 +165,13 @@ internal static class TeardownScenarios
 	internal static async Task OutputOfAShellClosedBeforeTheTransportStartedIsStillReadableAsync(CarrierServer server, CancellationToken cancellationToken)
 	{
 		DeviceTransportRequest request = SshHarness.Request(server);
-		SshConnection connection = await SshConnection.OpenAsync(request, SshHarness.Pinned(server), cancellationToken);
+		SshConnection connection = await SshConnection.OpenAsync(request, SshHarness.Pinned(server), SshHarness.Stack, cancellationToken);
 		SshShellTransport transport;
 		try
 		{
-			ShellStream shell = connection.Shell!;
-			// Writing a string sends it at once. No flush may follow: the device can close the channel first, which disposes the stream.
-			shell.Write("farewell text\nexit\n");
-			Assert.True(await StreamReading.PollAsync(() => !shell.CanWrite, TimeSpan.FromSeconds(10), cancellationToken), "The device did not close the channel.");
+			LibraryChannel shell = connection.Shell!.Channel;
+			await shell.Stream.WriteAsync(Encoding.UTF8.GetBytes("farewell text\nexit\n"), cancellationToken);
+			Assert.True(await SshHarness.EndsWithinAsync(shell.Closed, TimeSpan.FromSeconds(10), cancellationToken), "The device did not close the channel.");
 
 			transport = SshShellTransport.Start(connection, request);
 		}
@@ -208,7 +196,7 @@ internal static class TeardownScenarios
 	internal static async Task TransportStartedOnAClosingConnectionIsClosedAtOnceAsync(CarrierServer server, CancellationToken cancellationToken)
 	{
 		DeviceTransportRequest request = SshHarness.Request(server);
-		SshConnection connection = await SshConnection.OpenAsync(request, SshHarness.Pinned(server), cancellationToken);
+		SshConnection connection = await SshConnection.OpenAsync(request, SshHarness.Pinned(server), SshHarness.Stack, cancellationToken);
 		connection.Abort();
 
 		await using SshShellTransport transport = SshShellTransport.Start(connection, request);
@@ -221,7 +209,7 @@ internal static class TeardownScenarios
 	// Once the reader has stopped, nothing more is queued: what is left can be drained, and a wait then ends at once instead of waiting for text that cannot come.
 	private static async Task AssertTheInboxEndsAsync(SshShellTransport transport, CancellationToken cancellationToken)
 	{
-		Assert.True(transport.ReaderThread.Join(TimeSpan.FromSeconds(10)), "The reader thread did not stop.");
+		Assert.True(await SshHarness.EndsWithinAsync(transport.ReaderTask, TimeSpan.FromSeconds(10), cancellationToken), "The reader did not stop.");
 		_ = transport.ReadAvailable();
 		Assert.False(await transport.WaitForDataAsync(TimeSpan.FromSeconds(10), cancellationToken), "The inbox did not end after the reader stopped.");
 	}

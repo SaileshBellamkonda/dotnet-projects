@@ -70,6 +70,12 @@ public static class SshBrokerServiceCollectionExtensions
 			options.Configure(configure);
 		}
 
+		// Brokered connections are made in the broker, so middleware of the brokered client would be skipped.
+		options.Validate<SshClientMiddlewarePipelines>(
+			(_, pipelines) => !pipelines.HasMiddleware(name),
+			$"The {(name is null ? "unnamed client" : $"client '{name}'")} is brokered and has middleware, which brokering skips; "
+			+ $"register it on the broker's client '{own}'.");
+
 		if (name is null)
 		{
 			services.AddSingleton(provider => Broker(provider, name: null, own));

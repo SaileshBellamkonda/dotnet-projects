@@ -7,43 +7,30 @@ using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Threading.Channels;
 
-using FxSsh;
-using FxSsh.Algorithms;
-using FxSsh.Services;
-
 namespace GoldBull.NetTiller.TestKit.Fixtures;
 
 internal sealed partial class ScriptedSshServer
 {
 	/// <summary>The channels one connection carries now, for <see cref="ScriptedServerOptions.MaxChannelsPerConnection"/>.</summary>
-	private sealed class ChannelCount
+	internal sealed class ChannelCount
 	{
 		private readonly Lock _gate = new();
 
-		private int _open;
+		private readonly List<GoldBull.Ssh.Channels.ISshChannel> _open = [];
 
-		internal bool TryOpen(int limit)
+		// A channel counts until both ends have closed it, which the library has settled before it takes the client's next message.
+		internal bool TryOpen(GoldBull.Ssh.Channels.ISshChannel channel, int limit)
 		{
 			lock (_gate)
 			{
-				if (_open >= limit)
+				_ = _open.RemoveAll(static open => open.Closed.IsCompleted);
+				if (_open.Count >= limit)
 				{
 					return false;
 				}
 
-				_open++;
+				_open.Add(channel);
 				return true;
-			}
-		}
-
-		internal void Close()
-		{
-			lock (_gate)
-			{
-				if (_open > 0)
-				{
-					_open--;
-				}
 			}
 		}
 	}
@@ -62,12 +49,10 @@ internal sealed partial class ScriptedSshServer
 
 		private readonly List<int> _connections = [];
 
-		private readonly Dictionary<SessionChannel, ChannelEntry> _channels = [];
-
-		private long _sequence;
+		private readonly Dictionary<Session, ChannelEntry> _channels = [];
 
 		/// <summary>Takes a copy of what was recorded so far, in a stable order.</summary>
-		/// <returns>The connections in the order they were accepted and the channels ordered by connection, then by the channel number the client chose, then by first appearance.</returns>
+		/// <returns>The connections in the order they were accepted and the channels ordered by connection, then by the order in which the channels opened.</returns>
 		public ReceivedSnapshot Snapshot()
 		{
 			lock (_gate)
@@ -76,8 +61,7 @@ internal sealed partial class ScriptedSshServer
 					[.. _connections],
 					[.. _channels.Values
 						.OrderBy(static entry => entry.Connection)
-						.ThenBy(static entry => entry.ClientChannelId)
-						.ThenBy(static entry => entry.Sequence)
+						.ThenBy(static entry => entry.Order)
 						.Select(static entry => entry.ToChannel())]);
 			}
 		}
@@ -90,39 +74,37 @@ internal sealed partial class ScriptedSshServer
 			}
 		}
 
-		internal void Request(int connection, SessionChannel channel, string request)
+		internal void Request(Session channel, string request)
 		{
 			lock (_gate)
 			{
-				Entry(connection, channel).Requests.Add(request);
+				Entry(channel).Requests.Add(request);
 			}
 		}
 
-		internal void Data(int connection, SessionChannel channel, ReadOnlySpan<byte> data)
+		internal void Data(Session channel, ReadOnlySpan<byte> data)
 		{
 			lock (_gate)
 			{
-				Entry(connection, channel).Data.AddRange(data);
+				Entry(channel).Data.AddRange(data);
 			}
 		}
 
-		private ChannelEntry Entry(int connection, SessionChannel channel)
+		private ChannelEntry Entry(Session channel)
 		{
 			if (!_channels.TryGetValue(channel, out ChannelEntry? entry))
 			{
-				_channels[channel] = entry = new ChannelEntry(connection, channel.ClientChannelId, ++_sequence);
+				_channels[channel] = entry = new ChannelEntry(channel.Connection.Position, channel.Order);
 			}
 
 			return entry;
 		}
 
-		private sealed class ChannelEntry(int connection, uint clientChannelId, long sequence)
+		private sealed class ChannelEntry(int connection, long order)
 		{
 			internal int Connection { get; } = connection;
 
-			internal uint ClientChannelId { get; } = clientChannelId;
-
-			internal long Sequence { get; } = sequence;
+			internal long Order { get; } = order;
 
 			internal List<string> Requests { get; } = [];
 

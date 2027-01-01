@@ -45,6 +45,8 @@ internal sealed class SshServerStartupCheck(SshServerSetup setup, IServiceProvid
 		CheckMethods(server, failures);
 		CheckSeparation(provider.GetRequiredService<IOptionsMonitor<SshServerSeparationOptions>>().Get(optionsName), failures);
 		CheckHandlerNames(server, failures);
+		// Made here, in the process that serves: a network process has no start-up check and so never makes one.
+		provider.GetRequiredService<SshServerMiddlewarePipelines>().Check(server, failures);
 
 		CheckHostKeys(server, failures);
 
@@ -169,6 +171,7 @@ internal sealed class SshServerStartupCheck(SshServerSetup setup, IServiceProvid
 		Require(session.MaximumTerminalTypeLength > 0, nameof(session.MaximumTerminalTypeLength), failures);
 		Require(server.InteractiveFailureDelay == TimeSpan.Zero || IsTime(server.InteractiveFailureDelay), nameof(server.InteractiveFailureDelay), failures);
 		Require(IsTime(server.ApprovalTimeout), nameof(server.ApprovalTimeout), failures);
+		Require(IsTime(server.MiddlewareTimeLimit), nameof(server.MiddlewareTimeLimit), failures);
 	}
 
 	private static void CheckNames(string seam, IEnumerable<string> names, List<string> failures) =>

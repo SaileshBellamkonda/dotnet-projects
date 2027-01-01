@@ -1995,6 +1995,13 @@ Microsoft.Extensions.Hosting.Abstractions, Microsoft.Extensions.Logging.Abstract
 repository. These libraries, and the .NET libraries they depend on, are licensed under the MIT License, which their NuGet
 packages declare; the license text is in the upstream repository.
 
+## BouncyCastle.Cryptography (repository only, NuGet dependency)
+
+The package GoldBull.Ssh.Algorithms.BouncyCastle has a runtime dependency on the NuGet package BouncyCastle.Cryptography
+(https://github.com/bcgit/bc-csharp), and a sample of this repository takes it too. None of its files is copied into a
+package of this repository. It is licensed under the MIT License, which its NuGet package declares; the license text comes
+with the package and its upstream project.
+
 ## Lumeo (repository only, not packaged)
 
 The user interface is built on the Blazor component library Lumeo (https://github.com/Brain2k-0005/Lumeo): the packages

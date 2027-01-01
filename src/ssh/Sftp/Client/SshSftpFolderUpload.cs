@@ -3,6 +3,9 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using GoldBull.Ssh.Client.Middleware;
+using GoldBull.Ssh.Sftp.Client.Middleware;
+
 namespace GoldBull.Ssh.Sftp.Client;
 
 /// <summary>Copies a local folder to the server.</summary>
@@ -176,7 +179,20 @@ internal sealed class SshSftpFolderUpload
 		? Stream.Null
 		: new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read, bufferSize: 1, useAsync: true);
 
-	private async Task CopyFileAsync(string file, string partial, string target, CancellationToken cancellationToken)
+	// Asked about once, by the name the file gets, before anything of it is compared or sent.
+	private async Task CopyFileAsync(string file, string partial, string target, CancellationToken cancellationToken) =>
+		_ = await _client.TransferAsync(
+			SshSftpClientOperation.OpenForWriting,
+			target,
+			async token =>
+			{
+				await CopyContentAsync(file, partial, target, token).ConfigureAwait(false);
+
+				return true;
+			},
+			cancellationToken).ConfigureAwait(false);
+
+	private async Task CopyContentAsync(string file, string partial, string target, CancellationToken cancellationToken = default)
 	{
 		// Another program can have put a link where the file was since it was listed. Looked at again once it is open.
 		SshSftpLocalPaths.RefuseLink(file, target);
@@ -225,7 +241,8 @@ internal sealed class SshSftpFolderUpload
 		{
 			await _client.RenameAsync(partial, target, cancellationToken: cancellationToken).ConfigureAwait(false);
 		}
-		catch (SshSftpException)
+		// A rename a middleware refused must not turn into a removal of what is there.
+		catch (SshSftpException failure) when (failure.InnerException is not SshClientMiddlewareRefusedException)
 		{
 			SshSftpAttributes? there = await AttributesAsync(target, followLink: false, cancellationToken).ConfigureAwait(false);
 
@@ -234,15 +251,7 @@ internal sealed class SshSftpFolderUpload
 				throw;
 			}
 
-			// Once the old file is gone the rename has to follow: both are sent whether or not the caller still waits.
-			cancellationToken.ThrowIfCancellationRequested();
-			await RemoveAndRenameAsync(partial, target).WaitAsync(cancellationToken).ConfigureAwait(false);
+			await _client.ReplaceByRemovingAsync(partial, target, cancellationToken).ConfigureAwait(false);
 		}
-	}
-
-	private async Task RemoveAndRenameAsync(string partial, string target)
-	{
-		await _client.RemoveFileAsync(target, CancellationToken.None).ConfigureAwait(false);
-		await _client.RenameAsync(partial, target, cancellationToken: CancellationToken.None).ConfigureAwait(false);
 	}
 }

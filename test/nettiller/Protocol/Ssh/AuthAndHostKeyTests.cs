@@ -19,7 +19,7 @@ public sealed class AuthenticationTests
 	[Fact]
 	public async Task Password_Login_OpensAShell()
 	{
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 
 		await AuthenticationScenarios.PasswordLoginAsync(SshScenarioEndpoint.For(server), Ct);
 
@@ -31,7 +31,7 @@ public sealed class AuthenticationTests
 	{
 		CarrierServerOptions options = new();
 		options.AuthorizedKeys[CarrierServerOptions.DEFAULT_USER] = [SharedKey.PublicBlob];
-		using CarrierServer server = new(options);
+		await using CarrierServer server = await CarrierServer.StartAsync(options, cancellationToken: Ct);
 
 		await AuthenticationScenarios.KeyLoginAsync(SshScenarioEndpoint.For(server), SharedKey, Ct);
 
@@ -43,7 +43,7 @@ public sealed class AuthenticationTests
 	{
 		CarrierServerOptions options = new();
 		options.AuthorizedKeys[CarrierServerOptions.DEFAULT_USER] = [ProtectedKey.PublicBlob];
-		using CarrierServer server = new(options);
+		await using CarrierServer server = await CarrierServer.StartAsync(options, cancellationToken: Ct);
 
 		await AuthenticationScenarios.KeyWithPassphraseLoginAsync(SshScenarioEndpoint.For(server), ProtectedKey, Ct);
 	}
@@ -51,7 +51,7 @@ public sealed class AuthenticationTests
 	[Fact]
 	public async Task WrongPassword_IsRefused_WithoutRepeatingIt()
 	{
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 
 		await AuthenticationScenarios.WrongPasswordIsRefusedAsync(SshScenarioEndpoint.For(server), Ct);
 
@@ -63,7 +63,7 @@ public sealed class AuthenticationTests
 	{
 		CarrierServerOptions options = new();
 		options.AuthorizedKeys[CarrierServerOptions.DEFAULT_USER] = [SharedKey.PublicBlob];
-		using CarrierServer server = new(options);
+		await using CarrierServer server = await CarrierServer.StartAsync(options, cancellationToken: Ct);
 
 		await AuthenticationScenarios.UnknownKeyIsRefusedAsync(SshScenarioEndpoint.For(server), ClientKeyMaterial.Create(), Ct);
 
@@ -75,7 +75,7 @@ public sealed class AuthenticationTests
 	{
 		CarrierServerOptions options = new();
 		options.AuthorizedKeys[CarrierServerOptions.DEFAULT_USER] = [ProtectedKey.PublicBlob];
-		using CarrierServer server = new(options);
+		await using CarrierServer server = await CarrierServer.StartAsync(options, cancellationToken: Ct);
 
 		await AuthenticationScenarios.WrongPassphraseIsRefusedAsync(SshScenarioEndpoint.For(server), ProtectedKey, Ct);
 
@@ -85,7 +85,7 @@ public sealed class AuthenticationTests
 	[Fact]
 	public async Task NoMethod_IsRefused_BeforeASocketIsOpened()
 	{
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 
 		await AuthenticationScenarios.NoMethodIsRefusedBeforeConnectingAsync(SshScenarioEndpoint.For(server), () => server.AcceptedConnections, Ct);
 	}
@@ -93,7 +93,7 @@ public sealed class AuthenticationTests
 	[Fact]
 	public async Task NoUserName_IsRefused_BeforeASocketIsOpened()
 	{
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 
 		await AuthenticationScenarios.NoUserNameIsRefusedBeforeConnectingAsync(SshScenarioEndpoint.For(server), () => server.AcceptedConnections, Ct);
 	}
@@ -109,7 +109,7 @@ public sealed class HostKeyTests
 	[Fact]
 	public async Task Pin_Match_Connects()
 	{
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 
 		await HostKeyScenarios.PinMatchConnectsAsync(SshScenarioEndpoint.For(server), Ct);
 	}
@@ -117,7 +117,7 @@ public sealed class HostKeyTests
 	[Fact]
 	public async Task Pin_Mismatch_IsRefused_BeforeAnyLogin()
 	{
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 
 		await HostKeyScenarios.PinMismatchIsRefusedAsync(SshScenarioEndpoint.For(server), HostKeyMaterial.Create().FingerprintSha256, () => server.AuthAttempts.Count, Ct);
 
@@ -129,8 +129,8 @@ public sealed class HostKeyTests
 	{
 		HostKeyMaterial oldKey = HostKeyMaterial.Create();
 		HostKeyMaterial newKey = HostKeyMaterial.Create();
-		using CarrierServer onNewKey = new(new CarrierServerOptions { HostKey = newKey });
-		using CarrierServer onOldKey = new(new CarrierServerOptions { HostKey = oldKey });
+		await using CarrierServer onNewKey = await CarrierServer.StartAsync(new CarrierServerOptions { HostKey = newKey }, cancellationToken: Ct);
+		await using CarrierServer onOldKey = await CarrierServer.StartAsync(new CarrierServerOptions { HostKey = oldKey }, cancellationToken: Ct);
 
 		await HostKeyScenarios.RotationSetAcceptsTheKeyOfTheServerAsync(SshScenarioEndpoint.For(onNewKey), oldKey.FingerprintSha256, Ct);
 		await HostKeyScenarios.RotationSetAcceptsTheKeyOfTheServerAsync(SshScenarioEndpoint.For(onOldKey), newKey.FingerprintSha256, Ct);
@@ -139,7 +139,7 @@ public sealed class HostKeyTests
 	[Fact]
 	public async Task RotationSet_WithoutTheServersKey_IsRefused()
 	{
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 
 		await HostKeyScenarios.RotationSetWithoutTheKeyOfTheServerIsRefusedAsync(SshScenarioEndpoint.For(server), HostKeyMaterial.Create().FingerprintSha256, HostKeyMaterial.Create().FingerprintSha256, Ct);
 	}
@@ -147,7 +147,7 @@ public sealed class HostKeyTests
 	[Fact]
 	public async Task VerificationOff_AcceptsAnyKey()
 	{
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 
 		await HostKeyScenarios.VerificationOffAcceptsAnyKeyAsync(SshScenarioEndpoint.For(server), Ct);
 	}
@@ -155,7 +155,7 @@ public sealed class HostKeyTests
 	[Fact]
 	public async Task Strict_WithoutAPin_OpensNoSocket()
 	{
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 
 		await HostKeyScenarios.StrictWithoutAPinOpensNoSocketAsync(SshScenarioEndpoint.For(server), () => server.AcceptedConnections, Ct);
 	}
@@ -163,7 +163,7 @@ public sealed class HostKeyTests
 	[Fact]
 	public async Task PinKeyForms_ConfigurationFormAndBareHost_Match()
 	{
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 
 		await HostKeyScenarios.PinKeyFormsMatchAsync(SshScenarioEndpoint.For(server), Ct);
 	}

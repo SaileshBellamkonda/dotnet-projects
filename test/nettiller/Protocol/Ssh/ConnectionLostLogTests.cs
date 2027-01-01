@@ -7,10 +7,9 @@ using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Sockets;
 
-using Microsoft.Extensions.Logging;
+using GoldBull.Ssh.Models;
 
-using Renci.SshNet.Common;
-using Renci.SshNet.Messages.Transport;
+using Microsoft.Extensions.Logging;
 
 namespace GoldBull.NetTiller.Protocol.Ssh;
 
@@ -29,7 +28,7 @@ public sealed class ConnectionLostLogTests
 	public async Task DroppedConnection_WithAShell_LogsTheTypeOfTheFailure_Once()
 	{
 		// Arrange
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 		using DroppableProxy proxy = new(server.Port);
 		CapturingLogger logger = new();
 		SshOptions options = SshHarness.Pinned(CarrierServer.HOST, proxy.Port, server.FingerprintSha256);
@@ -49,7 +48,7 @@ public sealed class ConnectionLostLogTests
 	public async Task DroppedConnection_WithoutAShell_LogsTheTypeOfTheFailure_Once()
 	{
 		// Arrange
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 		using DroppableProxy proxy = new(server.Port);
 		CapturingLogger logger = new();
 		DeviceTransportRequest request = new()
@@ -80,7 +79,7 @@ public sealed class ConnectionLostLogTests
 	public async Task ServerDisconnect_InAnOrderlyWay_LogsNoLoss()
 	{
 		// Arrange
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 		CapturingLogger logger = new();
 		await using SshShellTransport transport = (SshShellTransport)await SshHarness.Factory(SshHarness.Pinned(server)).CreateAsync(SshHarness.Request(CarrierServer.HOST, server.Port, logger: logger), Ct);
 		_ = await SshHarness.ReadUntilAsync(transport, "lab$ ", TimeSpan.FromSeconds(20), Ct);
@@ -98,7 +97,7 @@ public sealed class ConnectionLostLogTests
 	public async Task Dispose_OfAHealthyConnection_LogsNoLoss()
 	{
 		// Arrange
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 		CapturingLogger logger = new();
 		SshShellTransport transport = (SshShellTransport)await SshHarness.Factory(SshHarness.Pinned(server)).CreateAsync(SshHarness.Request(CarrierServer.HOST, server.Port, logger: logger), Ct);
 		_ = await SshHarness.ReadUntilAsync(transport, "lab$ ", TimeSpan.FromSeconds(20), Ct);
@@ -115,7 +114,7 @@ public sealed class ConnectionLostLogTests
 	public async Task Logout_AtTheRequestOfTheUser_LogsNoLoss()
 	{
 		// Arrange
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 		CapturingLogger logger = new();
 		await using SshShellTransport transport = (SshShellTransport)await SshHarness.Factory(SshHarness.Pinned(server)).CreateAsync(SshHarness.Request(CarrierServer.HOST, server.Port, logger: logger), Ct);
 		_ = await SshHarness.ReadUntilAsync(transport, "lab$ ", TimeSpan.FromSeconds(20), Ct);
@@ -123,7 +122,7 @@ public sealed class ConnectionLostLogTests
 		// Act
 		await transport.WriteAsync("exit\n", Ct);
 		Assert.True(await StreamReading.PollAsync(() => !transport.IsAlive, TimeSpan.FromSeconds(10), Ct));
-		Assert.True(transport.ReaderThread.Join(TimeSpan.FromSeconds(10)));
+		await transport.ReaderTask.WaitAsync(TimeSpan.FromSeconds(10), Ct);
 		await transport.DisposeAsync();
 
 		// Assert
@@ -135,18 +134,18 @@ public sealed class ConnectionLostLogTests
 	{
 		// Arrange
 		const string DEVICE_TEXT = "device-says-password-is-hunter2";
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 		CapturingLogger logger = new();
 		await using SshShellTransport transport = (SshShellTransport)await SshHarness.Factory(SshHarness.Pinned(server)).CreateAsync(SshHarness.Request(CarrierServer.HOST, server.Port, logger: logger), Ct);
 		_ = await SshHarness.ReadUntilAsync(transport, "lab$ ", TimeSpan.FromSeconds(20), Ct);
 
 		// Act
-		transport.Connection.Abort(new SshConnectionException(DEVICE_TEXT, DisconnectReason.ProtocolError));
+		transport.Connection.Abort(new SshDisconnectedException(DEVICE_TEXT) { DisconnectReason = SshDisconnectReason.ProtocolError });
 		await transport.DisposeAsync();
 
 		// Assert
 		CapturedEntry entry = Assert.Single(logger.Entries(CONNECTION_LOST));
-		Assert.Equal("SshConnectionException", entry.Properties["Reason"]);
+		Assert.Equal(nameof(SshDisconnectedException), entry.Properties["Reason"]);
 		Assert.All(
 			logger.Entries(),
 			static logged =>

@@ -44,11 +44,11 @@ public sealed class HistoryHygieneWorkflowTests(NetTillerPostgreSqlFixture postg
 		CancellationToken testToken = TestContext.Current.CancellationToken;
 		DeviceScenario ios = DeviceScenarios.For("cisco_ios");
 		ConfigStore linuxStore = new();
-		using ScriptedSshServer healthy = new(SimulatedDevices.Ios(new ConfigStore()));
-		using ScriptedSshServer refusesLogin = ios.StartServer(OnlyAccount("somebody-else", "another-password"));
-		using ScriptedSshServer wrongPin = ios.StartServer();
-		using ScriptedSshServer linux = new(SimulatedDevices.Linux(linuxStore));
-		using ScriptedSshServer labDevice = ios.StartServer(OnlyAccount(ScriptedCredentials.LAB_USER, ScriptedCredentials.LAB_PASSWORD));
+		await using ScriptedSshServer healthy = await ScriptedSshServer.StartAsync(SimulatedDevices.Ios(new ConfigStore()), cancellationToken: testToken);
+		await using ScriptedSshServer refusesLogin = await ios.StartServerAsync(OnlyAccount("somebody-else", "another-password"), cancellationToken: testToken);
+		await using ScriptedSshServer wrongPin = await ios.StartServerAsync(cancellationToken: testToken);
+		await using ScriptedSshServer linux = await ScriptedSshServer.StartAsync(SimulatedDevices.Linux(linuxStore), cancellationToken: testToken);
+		await using ScriptedSshServer labDevice = await ios.StartServerAsync(OnlyAccount(ScriptedCredentials.LAB_USER, ScriptedCredentials.LAB_PASSWORD), cancellationToken: testToken);
 		string[] scanned = [.. Host.Secrets, .. _configSecrets];
 
 		// The scan itself: a text with each secret must be reported, or "clean" would prove nothing.
@@ -119,7 +119,7 @@ public sealed class HistoryHygieneWorkflowTests(NetTillerPostgreSqlFixture postg
 	public async Task StepInputs_InTheHistory_CarryTheTargetAndTheRequestButNoCredentialMember()
 	{
 		// Arrange
-		using ScriptedSshServer device = DeviceScenarios.For("cisco_ios").StartServer();
+		await using ScriptedSshServer device = await DeviceScenarios.For("cisco_ios").StartServerAsync(cancellationToken: TestContext.Current.CancellationToken);
 
 		// Act
 		WorkflowRun<DeviceRunResultV2> run = await Host.RunDeviceAsync(new DeviceRunInputV2(WorkflowOperations.Target(device, "cisco_ios"), new CommandRunSpecV2(["show version"])) { Retry = WorkflowOperations.Retry(1) }, TestContext.Current.CancellationToken);

@@ -17,7 +17,8 @@ public partial class NetTillerStandaloneRuleTests
 
 	/// <summary>
 	/// Verifies that every wire-protocol plugin package references only <c>NetTiller.Core</c>: the plugin implements the transport contracts of the core and nothing else, so it
-	/// cannot grow a dependency on another plugin, the template packages, Durable Task, the domain or the infrastructure.
+	/// cannot grow a dependency on another plugin, the template packages, Durable Task, the domain or the infrastructure. The SSH package may also reference <c>Ssh.Client</c>
+	/// of the <c>ssh</c> product.
 	/// </summary>
 	[Fact]
 	public void ProtocolPackages_ShouldReferenceOnlyCoreNetTiller()
@@ -28,12 +29,90 @@ public partial class NetTillerStandaloneRuleTests
 		// Act
 		List<string> violations =
 		[
-			.. ProtocolPackages(graph).SelectMany(project => NetTillerStandaloneRules.FindUnexpectedReferences(project, AllowedProtocolReferences))
+			.. ProtocolPackages(graph).SelectMany(project => NetTillerStandaloneRules.FindUnexpectedProtocolReferences(graph, project, AllowedProtocolReferences))
 		];
 
 		// Assert
 		Assert.Equal([NETCONF_PROTOCOL_NAME, RESTCONF_PROTOCOL_NAME, SSH_PROTOCOL_NAME, TELNET_PROTOCOL_NAME], ProtocolPackages(graph).Select(static project => project.Name).Order(StringComparer.Ordinal));
 		Assert.True(violations.Count == 0, ViolationMessage.Describe("Protocol packages referencing more or less than NetTiller.Core", violations));
+	}
+
+	/// <summary>
+	/// Negative control for the <c>ssh</c> exception of the protocol reference rule: only the SSH package may reference the SSH client, no other project of the <c>ssh</c>
+	/// product, and it still needs the core and nothing else of NetTiller.
+	/// </summary>
+	[Fact]
+	public void ProtocolReferenceRule_ShouldAcceptSshProjectsForTheSshPackageOnly()
+	{
+		// Arrange
+		ProjectNode ssh = Node(SSH_PROTOCOL_NAME, "NetTiller.Core", "Ssh.Client");
+		ProjectNode telnet = Node(TELNET_PROTOCOL_NAME, "NetTiller.Core", "Ssh.Client");
+		ProjectNode extra = Node(SSH_PROTOCOL_NAME, "NetTiller.Templates.TextExtract", "Ssh.Algorithms.BouncyCastle", "Ssh.Protocol", "Ssh.Client");
+		ProjectReferenceGraph graph = GraphOf(
+			Node("NetTiller.Core"),
+			Node("NetTiller.Templates.TextExtract"),
+			Node("Ssh.Client") with { Product = "ssh" },
+			Node("Ssh.Protocol") with { Product = "ssh" },
+			Node("Ssh.Algorithms.BouncyCastle") with { Product = "ssh" });
+
+		// Act
+		List<string> forSsh = NetTillerStandaloneRules.FindUnexpectedProtocolReferences(graph, ssh, AllowedProtocolReferences);
+		List<string> forTelnet = NetTillerStandaloneRules.FindUnexpectedProtocolReferences(graph, telnet, AllowedProtocolReferences);
+		List<string> forExtra = NetTillerStandaloneRules.FindUnexpectedProtocolReferences(graph, extra, AllowedProtocolReferences);
+
+		// Assert
+		Assert.Empty(forSsh);
+		Assert.Equal([$"{TELNET_PROTOCOL_NAME} references Ssh.Client"], forTelnet);
+		Assert.Equal(
+			[
+				$"{SSH_PROTOCOL_NAME} does not reference NetTiller.Core",
+				$"{SSH_PROTOCOL_NAME} references NetTiller.Templates.TextExtract",
+				$"{SSH_PROTOCOL_NAME} references Ssh.Algorithms.BouncyCastle",
+				$"{SSH_PROTOCOL_NAME} references Ssh.Protocol",
+			],
+			forExtra.Order(StringComparer.Ordinal));
+	}
+
+	/// <summary>
+	/// Verifies that a project under <c>test/nettiller/</c> may reference any project of <c>src/ssh/</c> whatever its exact list says, and that a project elsewhere and any other
+	/// extra reference of a test project are still flagged.
+	/// </summary>
+	[Fact]
+	public void UnexpectedReferenceRule_ShouldAcceptSshProjectsInNetTillerTestProjectsOnly()
+	{
+		// Arrange
+		ProjectNode source = Node(SSH_PROTOCOL_NAME, "NetTiller.Core") with
+		{
+			References =
+			[
+				new ProjectEdge("NetTiller.Core", "/synthetic/src/nettiller/Core/NetTiller.Core.csproj"),
+				new ProjectEdge("Ssh.Algorithms.BouncyCastle", "/synthetic/src/ssh/Algorithms/BouncyCastle/Ssh.Algorithms.BouncyCastle.csproj"),
+				new ProjectEdge("Ssh.Algorithms.Legacy", "/synthetic/src/ssh/Algorithms/Legacy/Ssh.Algorithms.Legacy.csproj"),
+				new ProjectEdge("Ssh.Server", "/synthetic/src/ssh/Server/Ssh.Server.csproj"),
+			],
+		};
+		ProjectNode tests = source with { RelativePath = SSH_PROTOCOL_TESTS_PATH };
+		ProjectNode otherTests = source with { RelativePath = "test/workflow/Workflow/Workflow.Tests.csproj" };
+		ProjectNode testsExtra = tests with { References = [.. tests.References, new ProjectEdge("Workflow", "/synthetic/src/workflow/Workflow/Workflow.csproj")] };
+		string[] allowed = ["NetTiller.Core"];
+		string[] flagged =
+		[
+			$"{SSH_PROTOCOL_NAME} references Ssh.Algorithms.BouncyCastle",
+			$"{SSH_PROTOCOL_NAME} references Ssh.Algorithms.Legacy",
+			$"{SSH_PROTOCOL_NAME} references Ssh.Server",
+		];
+
+		// Act
+		List<string> forTests = NetTillerStandaloneRules.FindUnexpectedReferences(tests, allowed);
+		List<string> forSource = NetTillerStandaloneRules.FindUnexpectedReferences(source, allowed);
+		List<string> forOtherTests = NetTillerStandaloneRules.FindUnexpectedReferences(otherTests, allowed);
+		List<string> forTestsExtra = NetTillerStandaloneRules.FindUnexpectedReferences(testsExtra, allowed);
+
+		// Assert
+		Assert.Empty(forTests);
+		Assert.Equal(flagged, forSource);
+		Assert.Equal(flagged, forOtherTests);
+		Assert.Equal([$"{SSH_PROTOCOL_NAME} references Workflow"], forTestsExtra);
 	}
 
 	/// <summary>
@@ -72,11 +151,11 @@ public partial class NetTillerStandaloneRuleTests
 	}
 
 	/// <summary>
-	/// Verifies rule (f): the SSH library is declared by the SSH protocol package and by no other <c>NetTiller.Core*</c> project or anything they reach, so the core, the template
-	/// packages and the Telnet package are free of a wire library. The SSH package must declare it, or the rule would pass on a package that lost its library.
+	/// Verifies rule (f): no NetTiller project, the SSH protocol package included, declares the SSH.NET package or reaches a project that does. The SSH package sits on <c>Ssh.Client</c>, which the
+	/// dependency rows allow to it alone, so the core, the template packages and the Telnet package are free of a wire library.
 	/// </summary>
 	[Fact]
-	public void SshLibrary_ShouldBeDeclaredOnlyByTheSshProtocolPackage()
+	public void SshNet_ShouldBeDeclaredByNoNetTillerProject()
 	{
 		// Arrange
 		ProjectReferenceGraph graph = ProjectReferenceGraph.Instance;
@@ -85,14 +164,14 @@ public partial class NetTillerStandaloneRuleTests
 		// Act
 		List<string> violations = NetTillerStandaloneRules.FindPackageInClosure(
 			graph,
-			NetTillerProjects(graph).Where(static project => !string.Equals(project.Name, SSH_PROTOCOL_NAME, StringComparison.Ordinal)),
+			NetTillerProjects(graph),
 			LoadCentralReferences(graph),
 			manifests,
 			SSH_LIBRARY_PACKAGE);
 
 		// Assert
-		Assert.Contains(SSH_LIBRARY_PACKAGE, manifests[SSH_PROTOCOL_NAME].PackageReferences);
-		Assert.True(violations.Count == 0, ViolationMessage.Describe("The SSH library declared outside the SSH protocol package", violations));
+		Assert.Contains(SSH_PROTOCOL_NAME, manifests.Keys);
+		Assert.True(violations.Count == 0, ViolationMessage.Describe("SSH.NET declared by a NetTiller project", violations));
 	}
 
 	/// <summary>
@@ -232,27 +311,51 @@ public partial class NetTillerStandaloneRuleTests
 	}
 
 	/// <summary>
-	/// Verifies that the in-process SSH server library is a test dependency only: its version is pinned in the test dependencies of the central package file and in no other group, and no project below <c>src</c> declares it, so no package that ships depends on it.
+	/// Verifies that the third-party SSH server library is gone: no project or shared build file of the repository declares it and none pins a version of it. The in-process servers of the tests are built on <c>Ssh.Server</c>.
 	/// </summary>
 	[Fact]
-	public void SshServerLibrary_ShouldBePinnedAsATestDependencyAndDeclaredByNoShippedProject()
+	public void SshServerLibrary_ShouldBeNeitherDeclaredNorPinned()
 	{
 		// Arrange
-		ProjectReferenceGraph graph = ProjectReferenceGraph.Instance;
-		string packagesFile = Path.Combine(graph.RepositoryRoot, "Directory.Packages.props");
+		string root = ProjectReferenceGraph.Instance.RepositoryRoot;
+		string[] folders = ["benchmark", "build", "samples", "src", "test"];
+		string[] patterns = ["*.csproj", "*.props", "*.targets"];
 
 		// Act
-		IEnumerable<XElement> pins = XDocument.Load(packagesFile).Descendants("PackageVersion").Where(static pin => string.Equals((string?)pin.Attribute("Include"), SSH_SERVER_PACKAGE, StringComparison.Ordinal));
-		string[] groups = [.. pins.Select(static pin => (string?)pin.Parent!.Attribute("Label") ?? string.Empty)];
-		string[] shipped =
-		[
-			.. NetTillerStandaloneRules.LoadManifests(graph)
-				.Where(static manifest => manifest.Value.PackageReferences.Contains(SSH_SERVER_PACKAGE, StringComparer.Ordinal))
-				.Select(static manifest => manifest.Key),
-		];
+		Dictionary<string, XDocument> buildFiles = patterns
+			.SelectMany(pattern => Directory.EnumerateFiles(root, pattern, SearchOption.TopDirectoryOnly)
+				.Concat(folders.SelectMany(folder => Directory.EnumerateFiles(Path.Combine(root, folder), pattern, SearchOption.AllDirectories))))
+			.Where(file => !ProjectReferenceGraph.IsInExcludedDirectory(root, file))
+			.ToDictionary(file => Path.GetRelativePath(root, file).Replace('\\', '/'), static file => XDocument.Load(file), StringComparer.Ordinal);
+		List<string> violations = NetTillerStandaloneRules.FindPackageMentions(buildFiles, SSH_SERVER_PACKAGE);
 
 		// Assert
-		Assert.Equal(["Test Dependencies"], groups);
-		Assert.Empty(shipped);
+		Assert.Contains("Directory.Packages.props", buildFiles.Keys);
+		Assert.Contains("build/dependabot/DependabotDiscovery.csproj", buildFiles.Keys);
+		Assert.Contains(TEST_KIT_PROJECT_PATH, buildFiles.Keys);
+		Assert.True(violations.Count == 0, ViolationMessage.Describe("The third-party SSH server library is declared or pinned", violations));
+	}
+
+	/// <summary>
+	/// Negative control for the rule above: a version pin, a project reference in any letter case, a global reference and an update in a list are each flagged, while another package is not.
+	/// </summary>
+	[Fact]
+	public void SshServerLibraryRule_ShouldFlagEveryWayOfNamingThePackage()
+	{
+		// Arrange
+		Dictionary<string, XDocument> buildFiles = new(StringComparer.Ordinal)
+		{
+			["a.props"] = XDocument.Parse("<Project><ItemGroup><PackageVersion Include=\"FxSsh\" Version=\"1.0.0\" /></ItemGroup></Project>"),
+			["b.csproj"] = XDocument.Parse("<Project><ItemGroup><PackageReference Include=\"fxssh\" /></ItemGroup></Project>"),
+			["c.targets"] = XDocument.Parse("<Project><ItemGroup><GlobalPackageReference Include=\"FxSsh\" /></ItemGroup></Project>"),
+			["d.props"] = XDocument.Parse("<Project><ItemGroup><PackageReference Update=\"Npgsql;FxSsh\" /></ItemGroup></Project>"),
+			["e.csproj"] = XDocument.Parse("<Project><ItemGroup><PackageReference Include=\"Npgsql\" /></ItemGroup></Project>"),
+		};
+
+		// Act
+		List<string> violations = NetTillerStandaloneRules.FindPackageMentions(buildFiles, SSH_SERVER_PACKAGE);
+
+		// Assert
+		Assert.Equal(["a.props pins FxSsh", "b.csproj declares FxSsh", "c.targets declares FxSsh", "d.props declares FxSsh"], violations);
 	}
 }

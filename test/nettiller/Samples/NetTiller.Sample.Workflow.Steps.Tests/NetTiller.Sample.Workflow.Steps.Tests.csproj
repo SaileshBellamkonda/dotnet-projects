@@ -9,7 +9,7 @@
 -->
 <Project Sdk="Microsoft.NET.Sdk">
 	<ItemGroup>
-		<ProjectReference Include="..\..\..\..\samples\NetTiller.Sample.Workflow\Steps\NetTiller.Sample.Workflow.Steps.csproj" />
+		<ProjectReference Include="..\..\..\..\samples\NetTiller\Workflow\ThirdPartyExtension\Steps\NetTiller.Sample.Workflow.Steps.csproj" />
 		<!-- The fake clock (ManualTimeProvider) that the deadline tests register as the time provider of the host. -->
 		<ProjectReference Include="..\..\TestKit\NetTiller.TestKit.csproj" />
 	</ItemGroup>

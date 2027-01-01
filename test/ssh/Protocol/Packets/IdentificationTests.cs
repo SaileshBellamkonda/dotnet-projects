@@ -6,6 +6,7 @@
 using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
 using System.IO.Pipelines;
+using System.Security.Cryptography;
 using System.Text;
 
 using GoldBull.Ssh.Protocol.Doubles;
@@ -116,11 +117,51 @@ public sealed class IdentificationTests
 	[Trait("Case", "TC-TRANSPORT-023")]
 	public Task Identification_EndedByABareLineFeed_EndsTheConnection() => AssertRefusedAsync("SSH-2.0-peer\n");
 
-	[Theory]
-	[InlineData(true)]
-	[InlineData(false)]
+	[Fact]
+	[Trait("Case", "TC-TRANSPORT-023")]
+	public async Task ServerIdentification_OfVersion20_EndedByABareLineFeed_EndsTheConnection()
+	{
+		await using PeerSession session = new();
+		Task<SshTransport> transport = session.StartClient();
+		await session.Peer.SendBytesAsync("SSH-2.0-peer\n"u8.ToArray(), session.Token);
+
+		Assert.Equal(SshDisconnectReason.ProtocolError, (await Assert.ThrowsAnyAsync<SshException>(() => transport)).DisconnectReason);
+	}
+
+	[Fact]
 	[Trait("Case", "TC-TRANSPORT-024")]
-	public Task Version199_IsNotSupported(bool sutIsServer) => AssertVersionRefusedAsync("SSH-1.99-peer", sutIsServer);
+	public Task Version199_FromAClient_IsNotSupported() => AssertVersionRefusedAsync("SSH-1.99-peer", sutIsServer: true);
+
+	[Theory]
+	[InlineData("SSH-1.99-peer_1.0 old too", "\r\n")]
+	[InlineData("SSH-1.99-peer_1.0 old too", "\n")]
+	[Trait("Case", "TC-TRANSPORT-077")]
+	public async Task Version199_FromAServer_IsTakenAs20_AndHashedAsReceived(string line, string end)
+	{
+		await using PeerSession session = new();
+		Task<SshTransport> transport = session.StartClient();
+		await session.Peer.SendBytesAsync(Encoding.ASCII.GetBytes(line + end), session.Token);
+		await session.ReadIdentificationAsync();
+		PeerKexInit init = new();
+		await session.ExchangeKexInitAsync(init);
+		await session.RunMethodAsync(sutIsServer: false);
+
+		SshTransport connected = await transport;
+
+		byte[] fields = new PeerDataWriter()
+			.WriteString(session.SutIdentification)
+			.WriteString(line)
+			.WriteString(session.SutKexInit)
+			.WriteString(init.ToPayload())
+			.WriteString(ToySigner.Blob(TestRegistry.HOST_KEY, "first"))
+			.WriteString(ToyKeyExchange.ClientValue.Span)
+			.WriteString(ToyKeyExchange.ServerValue.Span)
+			.WriteString(ToyKeyExchange.SharedSecret.Span)
+			.ToArray();
+		Assert.Equal(SHA256.HashData(fields), connected.SessionId.ToArray());
+		Assert.Equal("1.99", connected.PeerIdentification?.ProtocolVersion);
+		Assert.Equal(line, connected.PeerIdentification?.ToString());
+	}
 
 	[Theory]
 	[InlineData("SSH-1.5-peer")]

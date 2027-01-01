@@ -12,6 +12,8 @@ namespace GoldBull.Architecture;
 /// <para>
 /// An <c>ssh</c> project references only <c>ssh</c> and <c>foundation</c> projects, and no other product references it;
 /// applications are exempt, as in every product, and so is <c>berth</c>, which reaches the containers it starts over SSH.
+/// Of NetTiller, only its SSH transport (<see cref="NETTILLER_TRANSPORT"/>) references the product, and only
+/// <see cref="SSH_CLIENT"/>; see <see cref="MayReference"/>.
 /// A contract project (<c>.Abstractions</c>) declares no package and, of the
 /// product, references only contract projects.
 /// </para>
@@ -22,9 +24,31 @@ namespace GoldBull.Architecture;
 /// has to be added to the pattern. A consumer plugs <c>BouncyCastle.Cryptography</c> in through the public contracts, so
 /// the code of <c>src/ssh/</c> does not use its namespace either.
 /// </para>
+/// <para>
+/// The one exception is the project <see cref="BOUNCYCASTLE_PROJECT_FILE"/>, which does that plugging in: it may take
+/// <c>BouncyCastle.Cryptography</c> and use its namespace. A project of <c>src/ssh/</c> that references it takes the
+/// package with it and is still a finding.
+/// </para>
 /// </remarks>
 internal static partial class SshProductRules
 {
+	/// <summary>The one project of another product, besides applications and <c>berth</c>, that may reference this one.</summary>
+	public const string NETTILLER_TRANSPORT = "NetTiller.Protocol.Ssh";
+
+	/// <summary>The one project of this product that <see cref="NETTILLER_TRANSPORT"/> may reference.</summary>
+	public const string SSH_CLIENT = "Ssh.Client";
+
+	/// <summary>The folder of the one project that may use BouncyCastle, with a trailing slash.</summary>
+	public const string BOUNCYCASTLE_FOLDER = "src/ssh/Algorithms/BouncyCastle/";
+
+	/// <summary>The name of that project.</summary>
+	public const string BOUNCYCASTLE_PROJECT = "Ssh.Algorithms.BouncyCastle";
+
+	/// <summary>The project file of that project.</summary>
+	public const string BOUNCYCASTLE_PROJECT_FILE = BOUNCYCASTLE_FOLDER + BOUNCYCASTLE_PROJECT + ".csproj";
+
+	private const string BOUNCYCASTLE_PACKAGE = "BouncyCastle.Cryptography";
+
 	private const string PRODUCT = "ssh";
 
 	/// <summary>The rule on namespaces of SSH libraries.</summary>
@@ -38,6 +62,22 @@ internal static partial class SshProductRules
 	[
 		new("namespace", CryptographyNamespacePattern(), "a consumer plugs it in through the public contracts; the ssh product does not use it"),
 	];
+
+	/// <summary>
+	/// Says whether a project of another product may reference a project of this one: every <c>berth</c> project may, and
+	/// <see cref="NETTILLER_TRANSPORT"/> may reference <see cref="SSH_CLIENT"/> and no other.
+	/// </summary>
+	/// <param name="project">The referencing project.</param>
+	/// <param name="target">The name of the referenced <c>ssh</c> project.</param>
+	/// <returns><see langword="true"/> when the reference is allowed.</returns>
+	public static bool MayReference(ProjectNode project, string target)
+	{
+		ArgumentNullException.ThrowIfNull(project);
+		ArgumentException.ThrowIfNullOrWhiteSpace(target);
+
+		return project.Product == "berth"
+			|| (project.Name == NETTILLER_TRANSPORT && target == SSH_CLIENT);
+	}
 
 	/// <summary>
 	/// Finds the references that cross the boundary of the product, and those from a contract project to a code project of
@@ -68,7 +108,7 @@ internal static partial class SshProductRules
 						violations.Add($"{project.Name} ({PRODUCT}) references {edge.Name}, but a contract project references only ssh contracts and foundation");
 					}
 				}
-				else if (target == PRODUCT && project.Product != "berth")
+				else if (target == PRODUCT && !MayReference(project, edge.Name))
 				{
 					violations.Add($"{project.Name} ({project.Product}) references {edge.Name} of the ssh product");
 				}
@@ -118,11 +158,12 @@ internal static partial class SshProductRules
 		FindPackages(
 			repositoryRoot,
 			[SshRepositoryFiles.SOURCE_FOLDER, SshRepositoryFiles.TEST_FOLDER],
-			static package => LibraryPackagePattern().IsMatch(package));
+			static (_, _, package) => LibraryPackagePattern().IsMatch(package));
 
 	/// <summary>
 	/// Finds the third-party cryptography packages that reach a project below <c>src/ssh/</c> in the same ways. The
-	/// packages of .NET (<c>System.</c> and <c>Microsoft.</c>) are not third-party.
+	/// packages of .NET (<c>System.</c> and <c>Microsoft.</c>) are not third-party, and
+	/// <see cref="BOUNCYCASTLE_PROJECT_FILE"/> may take <c>BouncyCastle.Cryptography</c>.
 	/// </summary>
 	/// <param name="repositoryRoot">The absolute path of the repository root.</param>
 	/// <returns>One line per project and package.</returns>
@@ -130,15 +171,24 @@ internal static partial class SshProductRules
 		FindPackages(
 			repositoryRoot,
 			[SshRepositoryFiles.SOURCE_FOLDER],
-			static package => !DotNetPackagePattern().IsMatch(package) && CryptographyPackagePattern().IsMatch(package));
+			static (project, member, package) => !DotNetPackagePattern().IsMatch(package)
+				&& CryptographyPackagePattern().IsMatch(package)
+				&& !IsBouncyCastleOfItsProject(project, member, package));
 
 	/// <summary>
-	/// Finds the uses of the namespace of BouncyCastle in code. Comments and string literals are not code.
+	/// Finds the uses of the namespace of BouncyCastle in code. Comments and string literals are not code, and a file
+	/// below <see cref="BOUNCYCASTLE_FOLDER"/> may use it.
 	/// </summary>
 	/// <param name="file">The parsed file.</param>
 	/// <returns>One finding per use.</returns>
-	public static IReadOnlyList<SourceViolation> FindCryptographyNamespaces(CSharpSourceFile file) =>
-		SourcePatternRules.Scan(file, _cryptographyNamespaces, "cryptography library");
+	public static IReadOnlyList<SourceViolation> FindCryptographyNamespaces(CSharpSourceFile file)
+	{
+		ArgumentNullException.ThrowIfNull(file);
+
+		return file.RelativePath.StartsWith(BOUNCYCASTLE_FOLDER, StringComparison.Ordinal)
+			? []
+			: SourcePatternRules.Scan(file, _cryptographyNamespaces, "cryptography library");
+	}
 
 	/// <summary>
 	/// Finds the uses of the namespace of an SSH library in code. Comments and string literals are not code.
@@ -151,9 +201,18 @@ internal static partial class SshProductRules
 	private static bool IsContract(string projectName) => projectName.EndsWith(".Abstractions", StringComparison.Ordinal);
 
 	/// <summary>
-	/// Finds the packages of a kind that reach the projects below some folders.
+	/// Says whether a package is BouncyCastle, taken by its project file itself and by no referenced project.
 	/// </summary>
-	private static List<string> FindPackages(string repositoryRoot, IReadOnlyList<string> folders, Func<string, bool> isBanned)
+	private static bool IsBouncyCastleOfItsProject(string projectFile, string memberFile, string package) =>
+		projectFile == BOUNCYCASTLE_PROJECT_FILE
+		&& memberFile == projectFile
+		&& string.Equals(package, BOUNCYCASTLE_PACKAGE, StringComparison.OrdinalIgnoreCase);
+
+	/// <summary>
+	/// Finds the packages of a kind that reach the projects below some folders. The predicate gets the project file, the
+	/// project file that brings the package (both relative to the repository root) and the package.
+	/// </summary>
+	private static List<string> FindPackages(string repositoryRoot, IReadOnlyList<string> folders, Func<string, string, string, bool> isBanned)
 	{
 		ArgumentException.ThrowIfNullOrWhiteSpace(repositoryRoot);
 
@@ -166,10 +225,11 @@ internal static partial class SshProductRules
 			foreach (string member in ClosureOf(repositoryRoot, projectFile))
 			{
 				string name = Path.GetFileNameWithoutExtension(member);
+				string memberRelative = SshRepositoryFiles.Relative(repositoryRoot, member);
 
 				violations.AddRange(NetTillerStandaloneRules.LoadManifest(member).PackageReferences
 					.Concat(NetTillerStandaloneRules.LoadCentralReferences(repositoryRoot, [member]).PackagesFor(name))
-					.Where(isBanned)
+					.Where(package => isBanned(relative, memberRelative, package))
 					.Select(package => $"{relative} takes {package} through {name}"));
 			}
 		}

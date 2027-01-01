@@ -17,7 +17,7 @@ public sealed class ShellTransportDisposeTests
 	public async Task SecondDispose_WhileTheFirstIsStartingTheTeardown_WaitsForTheCloseToFinish()
 	{
 		// Arrange
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 		HookedTimeProvider time = new();
 		SshShellTransport transport = (SshShellTransport)await SshHarness.Factory(SshHarness.Pinned(server)).CreateAsync(Request(server, time), Ct);
 		_ = await SshHarness.ReadUntilAsync(transport, "lab$ ", TimeSpan.FromSeconds(20), Ct);
@@ -44,7 +44,7 @@ public sealed class ShellTransportDisposeTests
 		// Assert
 		Assert.Equal(1, hookCalls);
 		Assert.False(secondCompletedAtOnce);
-		Assert.NotNull(transport.Connection.CloseThread);
+		Assert.True(transport.Connection.CloseTask is { IsCompleted: true }, "The dispose returned before the teardown had finished.");
 		Assert.True(await server.WaitForNoSessionsAsync(TimeSpan.FromSeconds(15), Ct));
 	}
 

@@ -26,7 +26,7 @@ public sealed partial class ChaosScenarioTests
 		CancellationToken cancellationToken = TestContext.Current.CancellationToken;
 
 		// Arrange
-		using ScriptedSshServer server = new(static () => RawDevices.Create(static _ => null));
+		await using ScriptedSshServer server = await ScriptedSshServer.StartAsync(static () => RawDevices.Create(static _ => null), cancellationToken: cancellationToken);
 		ScriptedSshServer.ReceivedLog log = server.StartRecording();
 		await using SshShellTransport transport = await ScriptedConnections.ConnectAsync(server, cancellationToken, options => options.MaxConcurrentChannels = budget);
 		TaskCompletionSource gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -73,7 +73,7 @@ public sealed partial class ChaosScenarioTests
 		const int budget = 3;
 		const int racers = 8;
 		const int rounds = 300;
-		using ScriptedSshServer server = new(static () => RawDevices.Create(static _ => null));
+		await using ScriptedSshServer server = await ScriptedSshServer.StartAsync(static () => RawDevices.Create(static _ => null), cancellationToken: cancellationToken);
 		await using SshShellTransport transport = await ScriptedConnections.ConnectAsync(server, cancellationToken, options => options.MaxConcurrentChannels = budget);
 		SshConnection connection = transport.Connection;
 		int free = budget - connection.OpenChannels;

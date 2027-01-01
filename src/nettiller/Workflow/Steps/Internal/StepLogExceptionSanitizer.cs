@@ -16,16 +16,16 @@ namespace GoldBull.NetTiller.Workflow.Steps.Internal;
 /// <para>
 /// An unclassified failure is a defect, so <see cref="NetTillerStepLog.UnclassifiedFailure"/> logs it with its full exception
 /// object: <see cref="Exception.ToString"/>, which a log entry and a crash report both print in full, including every inner
-/// exception. A transport can build an exception message from what the device or the network peer sent (SSH.NET does for a
-/// disconnect description and for an SCP server's error line), so this class checks every exception at the one place in the
+/// exception. A transport can build an exception message from what the device or the network peer sent (the description of a disconnect
+/// message and the error line of an SCP server are examples), so this class checks every exception at the one place in the
 /// step layer that can print one whole.
 /// </para>
 /// <para>
 /// An exception counts as one of a transport when it is a <see cref="SocketException"/>; an <see cref="IOException"/>, which a
 /// stream transport raises, other than the file system ones (<see cref="FileNotFoundException"/>,
 /// <see cref="DirectoryNotFoundException"/>, <see cref="DriveNotFoundException"/>, <see cref="FileLoadException"/> and
-/// <see cref="PathTooLongException"/>), which are ordinary defects; or a type declared in a <c>Renci.SshNet</c> namespace or in
-/// a namespace at or below <c>GoldBull.NetTiller.Protocol</c>. The namespaces are compared as text, so this project needs no
+/// <see cref="PathTooLongException"/>), which are ordinary defects; or a type declared in a namespace at or below <c>GoldBull.Ssh</c> (the SSH library the SSH package
+/// uses), below <c>GoldBull.NetTiller.Protocol</c> or in <c>Renci.SshNet</c> (for a transport of an application's own). The namespaces are compared as text, so this project needs no
 /// reference to a protocol package. A protocol package therefore marks an exception of its own as one that can carry device
 /// text by declaring it below <c>GoldBull.NetTiller.Protocol</c> or by deriving it from <see cref="IOException"/>. The chain
 /// walked is the inner exceptions and, for an <see cref="AggregateException"/>, every member. An exception that a protocol
@@ -46,6 +46,9 @@ internal static class StepLogExceptionSanitizer
 
 	/// <summary>The namespace at or below which the protocol packages declare their types.</summary>
 	private const string PROTOCOL_NAMESPACE = "GoldBull.NetTiller.Protocol";
+
+	/// <summary>The namespace at or below which the SSH library declares its types.</summary>
+	private const string SSH_NAMESPACE = "GoldBull.Ssh";
 
 	/// <summary>Returns the exception to pass to a logger in place of <paramref name="exception"/>.</summary>
 	/// <param name="exception">The exception that was caught and is about to be logged.</param>
@@ -123,6 +126,8 @@ internal static class StepLogExceptionSanitizer
 
 		string declaredIn = exception.GetType().Namespace ?? string.Empty;
 		return declaredIn.StartsWith("Renci.SshNet", StringComparison.Ordinal)
+			|| string.Equals(declaredIn, SSH_NAMESPACE, StringComparison.Ordinal)
+			|| declaredIn.StartsWith(SSH_NAMESPACE + ".", StringComparison.Ordinal)
 			|| string.Equals(declaredIn, PROTOCOL_NAMESPACE, StringComparison.Ordinal)
 			|| declaredIn.StartsWith(PROTOCOL_NAMESPACE + ".", StringComparison.Ordinal);
 	}

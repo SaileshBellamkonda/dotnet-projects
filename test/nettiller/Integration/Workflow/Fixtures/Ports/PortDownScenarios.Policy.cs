@@ -17,7 +17,7 @@ internal static partial class PortDownScenarios
 	public static async Task SkippedByBuiltInDenyListAsync(WorkflowIntegrationHost host, PortPlatformCase platform, CancellationToken cancellationToken)
 	{
 		// Arrange
-		using PortRig rig = PortRig.Create(platform);
+		await using PortRig rig = await PortRig.CreateAsync(platform, cancellationToken: cancellationToken);
 
 		// Act
 		WorkflowRun<PortDownResultV2> run = await host.RunPortDownAsync(rig.Input(platform.ProtectedName) with { AllowPatterns = [".*"] }, cancellationToken);
@@ -37,7 +37,7 @@ internal static partial class PortDownScenarios
 	public static async Task SkippedByDenyPatternAsync(WorkflowIntegrationHost host, PortPlatformCase platform, CancellationToken cancellationToken)
 	{
 		// Arrange
-		using PortRig rig = PortRig.Create(platform);
+		await using PortRig rig = await PortRig.CreateAsync(platform, cancellationToken: cancellationToken);
 		PortDownInputV2 input = rig.Input(platform.LongName) with { DenyPatterns = [$"^{Regex.Escape(platform.LongName)}$"], DryRun = true };
 
 		// Act
@@ -58,7 +58,7 @@ internal static partial class PortDownScenarios
 	public static async Task SkippedByAllowListMissAsync(WorkflowIntegrationHost host, PortPlatformCase platform, CancellationToken cancellationToken)
 	{
 		// Arrange
-		using PortRig rig = PortRig.Create(platform);
+		await using PortRig rig = await PortRig.CreateAsync(platform, cancellationToken: cancellationToken);
 
 		// Act
 		WorkflowRun<PortDownResultV2> run = await host.RunPortDownAsync(rig.Input(platform.LongName) with { AllowPatterns = ["^no-such-port$"] }, cancellationToken);
@@ -77,7 +77,7 @@ internal static partial class PortDownScenarios
 	public static async Task SkippedWithoutExplicitAllowAsync(WorkflowIntegrationHost host, PortPlatformCase platform, CancellationToken cancellationToken)
 	{
 		// Arrange
-		using PortRig rig = PortRig.Create(platform);
+		await using PortRig rig = await PortRig.CreateAsync(platform, cancellationToken: cancellationToken);
 
 		// Act
 		WorkflowRun<PortDownResultV2> run = await host.RunPortDownAsync(rig.Input(platform.LongName) with { AllowPatterns = null }, cancellationToken);
@@ -99,7 +99,7 @@ internal static partial class PortDownScenarios
 	public static async Task SkippedRequiresOptInAsync(WorkflowIntegrationHost host, PortPlatformCase platform, CancellationToken cancellationToken)
 	{
 		// Arrange
-		using PortRig rig = PortRig.Create(platform);
+		await using PortRig rig = await PortRig.CreateAsync(platform, cancellationToken: cancellationToken);
 		PortDownInputV2 input = rig.Input(platform.LongName) with { AllowSharedCandidateCommit = false };
 
 		// Act

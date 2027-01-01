@@ -34,7 +34,7 @@ public sealed class WorkerRestartWorkflowTests(NetTillerPostgreSqlFixture postgr
 		// Arrange
 		CancellationToken testToken = TestContext.Current.CancellationToken;
 		int stalling = 1;
-		using ScriptedSshServer device = DeviceScenarios.For("cisco_ios").StartServer(new ScriptedServerOptions { Stall = line => Volatile.Read(ref stalling) == 1 && line.StartsWith(COMMAND, StringComparison.Ordinal) });
+		await using ScriptedSshServer device = await DeviceScenarios.For("cisco_ios").StartServerAsync(new ScriptedServerOptions { Stall = line => Volatile.Read(ref stalling) == 1 && line.StartsWith(COMMAND, StringComparison.Ordinal) }, cancellationToken: testToken);
 		WorkflowHostOptions options = new() { Domains = [WorkflowDomain.Default], LeaseDuration = TimeSpan.FromSeconds(15), ConfigureCore = static (_, core) => core.SessionCloseTimeout = TimeSpan.FromSeconds(1) };
 		await using WorkflowIntegrationHost host = await postgres.StartHostAsync(options, testToken);
 		DeviceRetryPolicyV2 retry = new() { MaxAttempts = 3, FirstInterval = TimeSpan.FromSeconds(6), BackoffCoefficient = 1.0, MaxInterval = TimeSpan.FromSeconds(6) };

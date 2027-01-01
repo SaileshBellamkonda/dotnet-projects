@@ -11,7 +11,7 @@ namespace GoldBull.NetTiller.Protocol.Ssh;
 /// A client key pair for the key-authentication scenarios: the private key as text the transport can load (optionally protected by a passphrase) and the public key blob the in-process server
 /// compares.
 /// </summary>
-/// <remarks>The key is a 2048-bit RSA key in the traditional PEM layout; a protected key uses the layout of OpenSSL (<c>Proc-Type</c> and <c>DEK-Info</c> headers, AES-128-CBC), which every SSH client reads.</remarks>
+/// <remarks>The key is a 2048-bit RSA key in the traditional PEM layout (PKCS#1); a protected key is encrypted PKCS#8 (AES-256-CBC, PBKDF2 with HMAC-SHA-256).</remarks>
 internal sealed class ClientKeyMaterial
 {
 	private ClientKeyMaterial(string privateKey, byte[] publicBlob, string? passphrase)
@@ -42,7 +42,10 @@ internal sealed class ClientKeyMaterial
 		string plain = rsa.ExportRSAPrivateKeyPem();
 		RSAParameters parameters = rsa.ExportParameters(includePrivateParameters: false);
 		byte[] blob = WriteBlob(parameters);
-		return new ClientKeyMaterial(passphrase is null ? plain : Protect(rsa, passphrase), blob, passphrase);
+		string key = passphrase is null
+			? plain
+			: rsa.ExportEncryptedPkcs8PrivateKeyPem(passphrase, new PbeParameters(PbeEncryptionAlgorithm.Aes256Cbc, HashAlgorithmName.SHA256, iterationCount: 10_000));
+		return new ClientKeyMaterial(key, blob, passphrase);
 	}
 
 	/// <summary>Wraps a key pair that another tool generated (the OpenSSH container of the Docker tier), so the authentication scenarios can run against a real server.</summary>
@@ -85,26 +88,5 @@ internal sealed class ClientKeyMaterial
 		}
 
 		WriteString(stream, trimmed);
-	}
-
-	[SuppressMessage("Security", "CA5351:Do not use broken cryptographic algorithms", Justification = "The traditional OpenSSL key encryption derives its key with MD5; the scenario needs a key in exactly that layout.")]
-	// OpenSSL's traditional encryption: the key is MD5(passphrase + first 8 bytes of the IV), the cipher AES-128-CBC with PKCS#7 padding, the body base64 in 64-character lines.
-	private static string Protect(RSA rsa, string passphrase)
-	{
-		byte[] der = rsa.ExportRSAPrivateKey();
-		byte[] iv = RandomNumberGenerator.GetBytes(16);
-		byte[] material = [.. Encoding.UTF8.GetBytes(passphrase), .. iv.AsSpan(0, 8)];
-		byte[] key = MD5.HashData(material);
-		using Aes aes = Aes.Create();
-		aes.Key = key;
-		byte[] encrypted = aes.EncryptCbc(der, iv, PaddingMode.PKCS7);
-
-		StringBuilder pem = new();
-		_ = pem.Append("-----BEGIN RSA PRIVATE KEY-----\n");
-		_ = pem.Append("Proc-Type: 4,ENCRYPTED\n");
-		_ = pem.Append(CultureInfo.InvariantCulture, $"DEK-Info: AES-128-CBC,{Convert.ToHexString(iv)}\n\n");
-		_ = pem.Append(Convert.ToBase64String(encrypted, Base64FormattingOptions.InsertLineBreaks).Replace("\r\n", "\n", StringComparison.Ordinal));
-		_ = pem.Append("\n-----END RSA PRIVATE KEY-----\n");
-		return pem.ToString();
 	}
 }

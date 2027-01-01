@@ -25,7 +25,7 @@ public sealed class SshOptionsTests
 		Assert.Equal(TimeSpan.FromSeconds(10), options.KeepAliveInterval);
 		Assert.True(options.AllowKeyboardInteractive);
 		Assert.Equal(4, options.MaxConcurrentChannels);
-		Assert.True(options.AnswerServerProbes);
+		Assert.Null(options.ConfigureConnectionIdentity);
 		Assert.Null(options.DefaultPort);
 		Assert.True(_validator.Validate(null, options).Succeeded);
 	}

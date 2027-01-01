@@ -738,14 +738,23 @@ internal sealed class SshServerService(IServiceProvider services, string? name) 
 		public bool Apply()
 		{
 			ObjectDisposedException.ThrowIf(Interlocked.Exchange(ref _taken, 1) != 0, this);
-			bool used = run.TryReplace(configuration);
+			IReadOnlyList<string> before = run.Current.Settings.MiddlewareNames;
 
-			if (!used)
+			if (!run.TryReplace(configuration))
 			{
 				_ = CloseConfigurationAsync(configuration.Owned!).AsTask();
+
+				return false;
 			}
 
-			return used;
+			string[] dropped = [.. before.Except(configuration.Settings.MiddlewareNames, StringComparer.Ordinal)];
+
+			if (dropped.Length > 0)
+			{
+				SshServerLog.MiddlewareDropped(configuration.Settings.Logger, string.Join(", ", dropped));
+			}
+
+			return true;
 		}
 
 		public ValueTask DisposeAsync() =>

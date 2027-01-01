@@ -31,15 +31,15 @@ public partial class NetTillerStandaloneRuleTests
 	}
 
 	/// <summary>
-	/// Negative control for the shared test library's reference rule: a library that references anything besides <c>NetTiller.Core</c>, <c>NetTiller.Testing</c>, <c>NetTiller.Drivers</c> and its two transport packages, or that lost one of them, is flagged.
+	/// Negative control for the shared test library's reference rule: a library that references anything besides <c>NetTiller.Core</c>, <c>NetTiller.Testing</c>, <c>NetTiller.Drivers</c>, its two transport packages and <c>Ssh.Server</c>, or that lost one of them, is flagged.
 	/// </summary>
 	[Fact]
 	public void UnexpectedReferenceRule_ShouldFlagAnExtraAndAMissingReferenceOfTheTestKit()
 	{
 		// Arrange
-		ProjectNode extra = Node(TEST_KIT_PROJECT_NAME, "Berth", "ContainerLab.Testing", "NetTiller.Core", "NetTiller.Protocol.Ssh", "NetTiller.Protocol.Telnet", "NetTiller.Drivers", "NetTiller.Testing", "Workflow");
+		ProjectNode extra = Node(TEST_KIT_PROJECT_NAME, "Berth", "ContainerLab.Testing", "NetTiller.Core", "NetTiller.Protocol.Ssh", "NetTiller.Protocol.Telnet", "NetTiller.Drivers", "NetTiller.Testing", "Ssh.Server", "Workflow");
 		ProjectNode missing = Node(TEST_KIT_PROJECT_NAME);
-		ProjectNode exact = Node(TEST_KIT_PROJECT_NAME, "Berth", "ContainerLab.Testing", "NetTiller.Core", "NetTiller.Protocol.Ssh", "NetTiller.Protocol.Telnet", "NetTiller.Drivers", "NetTiller.Testing");
+		ProjectNode exact = Node(TEST_KIT_PROJECT_NAME, "Berth", "ContainerLab.Testing", "NetTiller.Core", "NetTiller.Protocol.Ssh", "NetTiller.Protocol.Telnet", "NetTiller.Drivers", "NetTiller.Testing", "Ssh.Server");
 
 		// Act
 		List<string> forExtra = NetTillerStandaloneRules.FindUnexpectedReferences(extra, AllowedTestKitReferences);
@@ -57,6 +57,7 @@ public partial class NetTillerStandaloneRuleTests
 				"NetTiller.TestKit does not reference NetTiller.Protocol.Ssh",
 				"NetTiller.TestKit does not reference NetTiller.Protocol.Telnet",
 				"NetTiller.TestKit does not reference NetTiller.Testing",
+				"NetTiller.TestKit does not reference Ssh.Server",
 			],
 			forMissing);
 		Assert.Empty(forExact);
@@ -104,11 +105,11 @@ public partial class NetTillerStandaloneRuleTests
 			Node("NetTiller.Core"));
 		ProjectNode testKit = graph.Find(TEST_KIT_PROJECT_NAME)!;
 		ProjectNode standalone = graph.Find("NetTiller.Integration.Standalone.Tests")!;
-		Dictionary<string, ProjectManifest> declaresDurableTask = new() { [TEST_KIT_PROJECT_NAME] = Packages("FxSsh", "LLL.DurableTask.Client") };
-		Dictionary<string, ProjectManifest> declaresAspNet = new() { [TEST_KIT_PROJECT_NAME] = Packages("Microsoft.AspNetCore.Http", "FxSsh") };
+		Dictionary<string, ProjectManifest> declaresDurableTask = new() { [TEST_KIT_PROJECT_NAME] = Packages("Microsoft.Extensions.DependencyInjection", "LLL.DurableTask.Client") };
+		Dictionary<string, ProjectManifest> declaresAspNet = new() { [TEST_KIT_PROJECT_NAME] = Packages("Microsoft.AspNetCore.Http", "Microsoft.Extensions.DependencyInjection") };
 		Dictionary<string, ProjectManifest> declaresFramework = new() { [TEST_KIT_PROJECT_NAME] = new([], ["Microsoft.AspNetCore.App"], null) };
 		Dictionary<string, ProjectManifest> declaresWebSdk = new() { [TEST_KIT_PROJECT_NAME] = new([], [], "Microsoft.NET.Sdk.Web") };
-		Dictionary<string, ProjectManifest> own = new() { [TEST_KIT_PROJECT_NAME] = Packages("FxSsh", "Testcontainers", "xunit.v3.extensibility.core", "xunit.v3.assert") };
+		Dictionary<string, ProjectManifest> own = new() { [TEST_KIT_PROJECT_NAME] = Packages("Microsoft.Extensions.DependencyInjection", "Testcontainers", "xunit.v3.extensibility.core", "xunit.v3.assert") };
 
 		// Act
 		List<string> durableTaskForTestKit = NetTillerStandaloneRules.FindForbiddenPackageReferences(graph, [testKit], CentralReferences.None, declaresDurableTask);
@@ -164,8 +165,8 @@ public partial class NetTillerStandaloneRuleTests
 			Node("NetTiller.Helper", "Workflow.Steps.Ssh"),
 			Node("Workflow.Steps.Ssh"));
 		ProjectReferenceGraph clean = GraphOf(Node("NetTiller.Integration.Standalone.Tests", "Berth", "NetTiller.Core"), Node("NetTiller.Core"));
-		Dictionary<string, ProjectManifest> declaresWorkflow = new() { ["NetTiller.Integration.Standalone.Tests"] = Packages("FxSsh", "GoldBull.Workflow.Api.Client") };
-		Dictionary<string, ProjectManifest> testOnly = new() { ["NetTiller.Integration.Standalone.Tests"] = Packages("FxSsh", "Testcontainers", "xunit.v3.mtp-v2") };
+		Dictionary<string, ProjectManifest> declaresWorkflow = new() { ["NetTiller.Integration.Standalone.Tests"] = Packages("Npgsql", "GoldBull.Workflow.Api.Client") };
+		Dictionary<string, ProjectManifest> testOnly = new() { ["NetTiller.Integration.Standalone.Tests"] = Packages("Npgsql", "Testcontainers", "xunit.v3.mtp-v2") };
 
 		// Act
 		List<string> reachesTheWorkflowProduct = NetTillerStandaloneRules.FindForbiddenProjectReferences(dirty, [dirty.Find("NetTiller.Integration.Standalone.Tests")!], CentralReferences.None);

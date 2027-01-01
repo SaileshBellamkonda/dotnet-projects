@@ -150,7 +150,7 @@ public sealed class SshRegistrationTests
 	[Fact]
 	public async Task Factory_ThatIsResolvedFromTheContainer_ConnectsWithItsOptions()
 	{
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 		ServiceCollection services = new();
 		_ = services.AddNetTillerWithDefaultDrivers().UseSshProtocol(options => options.HostKeyFingerprints[HostKeyPins.EndpointKey(CarrierServer.HOST, server.Port)] = server.FingerprintSha256);
 		using ServiceProvider provider = services.BuildServiceProvider();
@@ -164,9 +164,9 @@ public sealed class SshRegistrationTests
 	[Fact]
 	public async Task Factory_ReadsTheCurrentOptions_AtEveryConnect()
 	{
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 		SshOptions options = new();
-		SshTransportFactory factory = new(() => options);
+		SshTransportFactory factory = new(() => options, SshHarness.Stack);
 
 		// No pin yet: the options are read when the connection is made, so adding the pin afterwards makes the next connect work.
 		_ = await Assert.ThrowsAsync<DeviceHostKeyException>(async () => await factory.CreateAsync(SshHarness.Request(server), Ct));
@@ -179,7 +179,7 @@ public sealed class SshRegistrationTests
 	[Fact]
 	public async Task Factory_RefusesAnInvalidRequest_BeforeOpeningAnything()
 	{
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 		SshTransportFactory factory = SshHarness.Factory(SshHarness.Pinned(server));
 		DeviceTransportRequest invalid = SshHarness.Request(CarrierServer.HOST, 0);
 

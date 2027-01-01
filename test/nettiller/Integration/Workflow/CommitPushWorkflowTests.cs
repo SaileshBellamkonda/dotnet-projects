@@ -58,10 +58,10 @@ public sealed class CommitPushWorkflowTests(NetTillerPostgreSqlFixture postgres)
 	private static string Token() => "nt-it-" + Guid.NewGuid().ToString("N")[..8];
 
 	/// <summary>Starts a device of a platform and returns its store together with the server.</summary>
-	private static (ConfigStore Store, ScriptedSshServer Server) Start(string deviceType)
+	private static async Task<(ConfigStore Store, ScriptedSshServer Server)> StartAsync(string deviceType, CancellationToken cancellationToken = default)
 	{
 		ConfigStore store = new();
-		return (store, new ScriptedSshServer(SimulatedDevices.CommitModel(deviceType, store)));
+		return (store, await ScriptedSshServer.StartAsync(SimulatedDevices.CommitModel(deviceType, store), cancellationToken: cancellationToken));
 	}
 
 	/// <summary>Runs one push per commit-model platform at the same time, each against its own device.</summary>
@@ -74,7 +74,7 @@ public sealed class CommitPushWorkflowTests(NetTillerPostgreSqlFixture postgres)
 		List<(string DeviceType, ConfigStore Store, ScriptedSshServer Server)> devices = [];
 		foreach (string deviceType in SimulatedDevices.FastCommitModelTypes)
 		{
-			(ConfigStore store, ScriptedSshServer server) = Start(deviceType);
+			(ConfigStore store, ScriptedSshServer server) = await StartAsync(deviceType, testToken);
 			store.Fault = fault;
 			devices.Add((deviceType, store, server));
 		}
@@ -85,11 +85,11 @@ public sealed class CommitPushWorkflowTests(NetTillerPostgreSqlFixture postgres)
 		return [.. devices.Select((device, index) => (device.DeviceType, device.Store, device.Server, runs[index]))];
 	}
 
-	private static void DisposeAll(IEnumerable<ScriptedSshServer> servers)
+	private static async Task DisposeAllAsync(IEnumerable<ScriptedSshServer> servers, CancellationToken cancellationToken = default)
 	{
 		foreach (ScriptedSshServer server in servers)
 		{
-			server.Dispose();
+			await server.DisposeAsync().AsTask().WaitAsync(cancellationToken);
 		}
 	}
 
@@ -123,7 +123,7 @@ public sealed class CommitPushWorkflowTests(NetTillerPostgreSqlFixture postgres)
 		}
 		finally
 		{
-			DisposeAll(results.Select(static result => result.Server));
+			await DisposeAllAsync(results.Select(static result => result.Server), CancellationToken.None);
 		}
 	}
 
@@ -154,7 +154,7 @@ public sealed class CommitPushWorkflowTests(NetTillerPostgreSqlFixture postgres)
 		}
 		finally
 		{
-			DisposeAll(results.Select(static result => result.Server));
+			await DisposeAllAsync(results.Select(static result => result.Server), CancellationToken.None);
 		}
 	}
 
@@ -191,7 +191,7 @@ public sealed class CommitPushWorkflowTests(NetTillerPostgreSqlFixture postgres)
 		}
 		finally
 		{
-			DisposeAll(results.Select(static result => result.Server));
+			await DisposeAllAsync(results.Select(static result => result.Server), CancellationToken.None);
 		}
 	}
 
@@ -222,7 +222,7 @@ public sealed class CommitPushWorkflowTests(NetTillerPostgreSqlFixture postgres)
 		}
 		finally
 		{
-			DisposeAll(results.Select(static result => result.Server));
+			await DisposeAllAsync(results.Select(static result => result.Server), CancellationToken.None);
 		}
 	}
 
@@ -251,7 +251,7 @@ public sealed class CommitPushWorkflowTests(NetTillerPostgreSqlFixture postgres)
 		}
 		finally
 		{
-			DisposeAll(results.Select(static result => result.Server));
+			await DisposeAllAsync(results.Select(static result => result.Server), CancellationToken.None);
 		}
 	}
 

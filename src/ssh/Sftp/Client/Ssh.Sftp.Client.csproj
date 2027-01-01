@@ -20,5 +20,7 @@
 		<ProjectReference Include="..\Protocol\Ssh.Sftp.Protocol.csproj" />
 		<ProjectReference Include="..\..\Protocol\Ssh.Protocol.csproj" />
 		<ProjectReference Include="..\..\Client\Abstractions\Ssh.Client.Abstractions.csproj" />
+		<!-- A middleware context of this assembly is registered with the client, so that the start checks cover it. -->
+		<ProjectReference Include="..\..\Client\Ssh.Client.csproj" />
 	</ItemGroup>
 </Project>

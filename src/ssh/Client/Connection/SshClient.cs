@@ -28,7 +28,8 @@ internal sealed record SshClientSession(
 	SshConnectionOptions Options,
 	SshExitReports Exits,
 	SshClientForwarding Forwarding,
-	SshClientHooks Hooks);
+	SshClientHooks Hooks,
+	SshClientGate Gate);
 
 /// <summary>A connect between its first key exchange and its authentication.</summary>
 internal sealed record SshClientExchange(
@@ -85,7 +86,6 @@ internal sealed partial class SshClient(IServiceProvider provider, string? name,
 	/// Connects with settings that were read before. <paramref name="pinned"/> gets the keys an unknown host key has to
 	/// be one of; see <see cref="SshHostKeyCheck"/>.
 	/// </summary>
-	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The transport takes the carrier over.")]
 	public async ValueTask<ISshConnection> ConnectAsync(
 		SshConnectionIdentity identity,
 		SshClientSettings settings,
@@ -105,8 +105,35 @@ internal sealed partial class SshClient(IServiceProvider provider, string? name,
 		SshClientAudit audit = Audit(clock, logger);
 		audit.UserName = identity.UserName;
 		audit.RemoteEndPoint = Target(identity);
-		SshClientSession session = Prepare(identity, options, limits, clock, audit);
+		SshClientGate gate = Gate(identity, audit);
+		SshClientSession session = Prepare(identity, options, limits, clock, audit, gate);
 		ISshCarrierConnector connector = identity.CarrierConnector ?? provider.GetService<ISshCarrierConnector>() ?? _tcp;
+
+		// After what is looked up and before anything leaves: a refused connect opens no carrier, and the time the
+		// middleware takes is no part of the handshake.
+		return await gate.ConnectAsync(
+			(connector as ISshHopCarrierConnector)?.Hop ?? 0,
+			callHome: false,
+			token => ReachAsync(identity, settings, registry, hostKey, transportOptions, connector, session, audit, token),
+			cancellationToken).ConfigureAwait(false);
+	}
+
+	// Opens the carrier, exchanges keys and authenticates.
+	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The transport takes the carrier over.")]
+	private async ValueTask<ISshConnection> ReachAsync(
+		SshConnectionIdentity identity,
+		SshClientSettings settings,
+		ISshRegistry registry,
+		SshHostKeyCheck hostKey,
+		SshClientTransportOptions transportOptions,
+		ISshCarrierConnector connector,
+		SshClientSession session,
+		SshClientAudit audit,
+		CancellationToken cancellationToken = default)
+	{
+		SshLimits limits = settings.Limits;
+		TimeProvider clock = Clock;
+		ILogger? logger = Logger;
 
 		long started = clock.GetTimestamp();
 		using Activity? span = SshClientTelemetry.StartConnect(connector is SshTcpCarrierConnector);
@@ -193,7 +220,8 @@ internal sealed partial class SshClient(IServiceProvider provider, string? name,
 		SshClientAuthenticationOptions options,
 		SshLimits limits,
 		TimeProvider clock,
-		SshClientAudit audit)
+		SshClientAudit audit,
+		SshClientGate gate)
 	{
 		SshClientAuthentication authentication = new(new SshClientAuthenticationSettings
 		{
@@ -218,8 +246,15 @@ internal sealed partial class SshClient(IServiceProvider provider, string? name,
 			Subsystems = [.. Handlers<ISshSubsystem>()],
 		};
 
-		return new SshClientSession(authentication, connectionOptions, exits, forwarding, SshClientHooks.Of(provider, name, identity));
+		return new SshClientSession(authentication, connectionOptions, exits, forwarding, SshClientHooks.Of(provider, name, identity), gate);
 	}
+
+	// One gate for one connection, so that what one middleware notes about it a later one reads.
+	private SshClientGate Gate(SshConnectionIdentity identity, SshClientAudit audit) => new(
+		provider.GetRequiredService<SshClientMiddlewarePipelines>(),
+		name,
+		new SshClientIdentity { HostName = identity.HostName, Port = identity.Port, UserName = identity.UserName },
+		audit);
 
 	private SshClientTransportOptions TransportOptions(
 		ISshRegistry registry,
@@ -239,6 +274,7 @@ internal sealed partial class SshClient(IServiceProvider provider, string? name,
 			Random = provider.GetService<ISshRandom>(),
 			Extensions = [.. Handlers<ISshExtension>()],
 			Logger = logger,
+			PeerTextFilters = [.. Handlers<ISshPeerTextFilter>()],
 		};
 
 	// Authenticates and starts the connection; on failure the transport is closed.
@@ -283,7 +319,7 @@ internal sealed partial class SshClient(IServiceProvider provider, string? name,
 			SshKeepalive.Start(connection, activity, interval!.Value, mostMissed, clock, logger);
 		}
 
-		return new SshClientConnection(connection, session.Exits, exchange.HostKey, session.Forwarding, audit, exchange.Trust);
+		return new SshClientConnection(connection, session.Exits, exchange.HostKey, session.Forwarding, audit, exchange.Trust, transport.PeerIdentification!.ToString(), session.Gate);
 	}
 
 	private static void Failed(Activity? span, ILogger? logger, TimeProvider clock, long started, Exception failure)

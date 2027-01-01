@@ -38,7 +38,7 @@ public sealed class ProjectClosureTests : IDisposable
 	public void SampleCore_Closure_HoldsNeitherTheDurableTaskNorTheWorkflowEngine()
 	{
 		// Arrange
-		ProjectClosure.Closure closure = Read("samples/NetTiller.Sample/NetTiller.Sample.csproj");
+		ProjectClosure.Closure closure = Read("samples/NetTiller/ThirdPartyExtension/NetTiller.Sample.csproj");
 
 		// Act
 		string[] durableTask = ProjectClosure.WithSegment(closure, "DTFx");
@@ -59,7 +59,7 @@ public sealed class ProjectClosureTests : IDisposable
 	public void DurableTaskSatellite_Closure_HoldsNoWorkflowProject()
 	{
 		// Arrange
-		ProjectClosure.Closure closure = Read("samples/NetTiller.Sample.DTFx/Activities/NetTiller.Sample.DTFx.Activities.csproj");
+		ProjectClosure.Closure closure = Read("samples/NetTiller/DTFx/ThirdPartyExtension/Activities/NetTiller.Sample.DTFx.Activities.csproj");
 
 		// Act
 		string[] workflow = ProjectClosure.WithSegment(closure, "Workflow");
@@ -77,7 +77,7 @@ public sealed class ProjectClosureTests : IDisposable
 	public void DurableTaskSatellite_Closure_HoldsTheContractsThePackCoreTheFacadeAndTheEngine()
 	{
 		// Arrange
-		ProjectClosure.Closure closure = Read("samples/NetTiller.Sample.DTFx/Activities/NetTiller.Sample.DTFx.Activities.csproj");
+		ProjectClosure.Closure closure = Read("samples/NetTiller/DTFx/ThirdPartyExtension/Activities/NetTiller.Sample.DTFx.Activities.csproj");
 
 		// Act
 		string[] withTheDurableTaskSegment = ProjectClosure.WithSegment(closure, "DTFx");
@@ -104,7 +104,7 @@ public sealed class ProjectClosureTests : IDisposable
 	public void DurableTaskSatellite_Closure_HoldsADurableTaskPackageThatTheMatcherFinds()
 	{
 		// Arrange
-		ProjectClosure.Closure closure = Read("samples/NetTiller.Sample.DTFx/Activities/NetTiller.Sample.DTFx.Activities.csproj");
+		ProjectClosure.Closure closure = Read("samples/NetTiller/DTFx/ThirdPartyExtension/Activities/NetTiller.Sample.DTFx.Activities.csproj");
 
 		// Act
 		string[] found = DurableTaskPackages(closure);
@@ -120,7 +120,7 @@ public sealed class ProjectClosureTests : IDisposable
 	public void DurableTaskAbstractions_Closure_HoldsNeitherCoreNorThePackCoreNorTheFacade()
 	{
 		// Arrange
-		ProjectClosure.Closure closure = Read("samples/NetTiller.Sample.DTFx/Abstractions/NetTiller.Sample.DTFx.Abstractions.csproj");
+		ProjectClosure.Closure closure = Read("samples/NetTiller/DTFx/ThirdPartyExtension/Abstractions/NetTiller.Sample.DTFx.Abstractions.csproj");
 
 		// Act
 		string[] projects = [.. closure.Projects];

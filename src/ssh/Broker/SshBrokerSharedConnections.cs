@@ -335,6 +335,7 @@ internal sealed class SshBrokerSharedConnections(ISshClient client, TimeSpan idl
 
 			return failure switch
 			{
+				SshClientMiddlewareRefusedException => SshBrokerProtocol.TARGET_REFUSED,
 				SshHostKeyException => SshBrokerProtocol.HOST_KEY_REFUSED,
 				SshAuthenticationException => SshBrokerProtocol.AUTHENTICATION_FAILED,
 				SshCarrierException or SshDisconnectedException => SshBrokerProtocol.NOT_REACHED,

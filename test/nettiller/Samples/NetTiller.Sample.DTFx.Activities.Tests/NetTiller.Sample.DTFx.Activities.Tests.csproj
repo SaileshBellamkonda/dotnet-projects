@@ -15,7 +15,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<ProjectReference Include="..\..\..\..\samples\NetTiller.Sample.DTFx\Activities\NetTiller.Sample.DTFx.Activities.csproj" />
+		<ProjectReference Include="..\..\..\..\samples\NetTiller\DTFx\ThirdPartyExtension\Activities\NetTiller.Sample.DTFx.Activities.csproj" />
 		<!-- The fake clock (ManualTimeProvider) that the deadline tests register as the time provider of the host. -->
 		<ProjectReference Include="..\..\TestKit\NetTiller.TestKit.csproj" />
 	</ItemGroup>

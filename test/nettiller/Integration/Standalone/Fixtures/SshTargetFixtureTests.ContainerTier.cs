@@ -55,7 +55,7 @@ public sealed partial class SshTargetFixtureTests
 		Assert.True(target.WritesAllowed);
 		Assert.Equal(target, probed);
 		Assert.True(container.Started);
-		Assert.Equal(["ssh-keygen -lf /config/ssh_host_keys/ssh_host_ed25519_key.pub"], container.Commands);
+		Assert.Equal(["ssh-keygen -lf /config/ssh_host_keys/ssh_host_ecdsa_key.pub"], container.Commands);
 		Assert.False(disposedWhileServing);
 		Assert.True(container.Disposed);
 	}

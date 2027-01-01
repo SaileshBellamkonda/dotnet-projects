@@ -4,8 +4,18 @@
 // ----------------------------------------------------------------------------------
 
 using System.Text;
-using Renci.SshNet;
-using Renci.SshNet.Common;
+
+using GoldBull.Ssh.Authentication;
+using GoldBull.Ssh.Channels;
+using GoldBull.Ssh.Client.Authentication;
+using GoldBull.Ssh.Client.Connections;
+using GoldBull.Ssh.Client.Sessions;
+using GoldBull.Ssh.Keys;
+using GoldBull.Ssh.Models;
+
+using Microsoft.Extensions.DependencyInjection;
+
+using LibraryChannel = GoldBull.Ssh.Channels.ISshChannel;
 
 namespace GoldBull.NetTiller.TestKit.Live;
 
@@ -27,6 +37,8 @@ namespace GoldBull.NetTiller.TestKit.Live;
 /// </remarks>
 internal static partial class RouterOsFirstLogin
 {
+	private const string CLIENT_NAME = "RouterOsFirstLogin";
+
 	/// <summary>The login-name options NetTiller appends for this platform (no colours, no terminal detection, 512 columns, 1000 rows); the throw-away login uses the same.</summary>
 	private const string LOGIN_SUFFIX = "+ct512w1000h";
 
@@ -103,22 +115,32 @@ internal static partial class RouterOsFirstLogin
 
 	private static async Task<string> ExecAsync(string host, int port, string user, string password, string command, CancellationToken cancellationToken)
 	{
-		using SshClient client = CreateClient(host, port, user, password, _attemptLimit);
 		using CancellationTokenSource limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
 		limit.CancelAfter(_attemptLimit);
-		await client.ConnectAsync(limit.Token).ConfigureAwait(false);
-		using SshCommand exec = client.CreateCommand(command);
-		await exec.ExecuteAsync(limit.Token).ConfigureAwait(false);
-		return exec.Result + exec.Error;
+		await using ServiceProvider services = CreateServices();
+		await using ISshConnection connection = await ConnectAsync(services, host, port, user, password, limit.Token).ConfigureAwait(false);
+		LibraryChannel channel = await connection.OpenChannelAsync(SshChannelTypes.SESSION, cancellationToken: limit.Token).ConfigureAwait(false);
+		ISshSessionClient sessions = services.GetRequiredKeyedService<ISshSessionClient>(CLIENT_NAME);
+		await using ISshRemoteProgram program = await sessions.StartCommandAsync(channel, command, cancellationToken: limit.Token).ConfigureAwait(false);
+		using MemoryStream output = new();
+		using MemoryStream error = new();
+		await Task.WhenAll(
+			channel.Stream.CopyToAsync(output, limit.Token),
+			channel.GetExtendedDataStream(SshExtendedDataTypes.STANDARD_ERROR).CopyToAsync(error, limit.Token)).ConfigureAwait(false);
+		return Encoding.UTF8.GetString(output.ToArray()) + Encoding.UTF8.GetString(error.ToArray());
 	}
 
 	private static async Task DeclineLicenceAsync(string host, int port, string user, string password, CancellationToken cancellationToken)
 	{
-		using SshClient client = CreateClient(host, port, user + LOGIN_SUFFIX, password, _readLimit);
-		await client.ConnectAsync(cancellationToken).ConfigureAwait(false);
-		using ShellStream shell = client.CreateShellStream("vt100", 80, 24, 0, 0, 8192);
+		await using ServiceProvider services = CreateServices();
+		await using ISshConnection connection = await ConnectAsync(services, host, port, user + LOGIN_SUFFIX, password, cancellationToken).ConfigureAwait(false);
+		LibraryChannel channel = await connection.OpenChannelAsync(SshChannelTypes.SESSION, cancellationToken: cancellationToken).ConfigureAwait(false);
+		SshSessionRequest terminal = new() { Terminal = new SshTerminalRequest { Type = "vt100", Size = new SshTerminalSize(80, 24) } };
+		ISshSessionClient sessions = services.GetRequiredKeyedService<ISshSessionClient>(CLIENT_NAME);
+		await using ISshRemoteProgram program = await sessions.StartShellAsync(channel, terminal, cancellationToken).ConfigureAwait(false);
+		Stream shell = channel.Stream;
 
-		string? first = await Task.Run(() => shell.Expect(QuestionOrPrompt(), _readLimit), cancellationToken).ConfigureAwait(false);
+		string? first = await ExpectAsync(shell, QuestionOrPrompt(), cancellationToken).ConfigureAwait(false);
 		if (first is null)
 		{
 			Assert.Fail($"The first interactive login to the RouterOS node ended at neither the licence question nor the prompt within {_readLimit.TotalSeconds:F0} seconds.");
@@ -127,7 +149,7 @@ internal static partial class RouterOsFirstLogin
 		if (first.Contains("[Y/n]:", StringComparison.Ordinal))
 		{
 			await WriteAsync(shell, "n\r", cancellationToken).ConfigureAwait(false);
-			string? prompt = await Task.Run(() => shell.Expect(Prompt(), _readLimit), cancellationToken).ConfigureAwait(false);
+			string? prompt = await ExpectAsync(shell, Prompt(), cancellationToken).ConfigureAwait(false);
 			if (prompt is null)
 			{
 				Assert.Fail($"The RouterOS node showed no prompt within {_readLimit.TotalSeconds:F0} seconds of the answer `n` to the licence question.");
@@ -138,14 +160,42 @@ internal static partial class RouterOsFirstLogin
 		await DrainAsync(shell, cancellationToken).ConfigureAwait(false);
 	}
 
-	private static async Task WriteAsync(ShellStream shell, string text, CancellationToken cancellationToken)
+	// Reads until the pattern shows, and returns the text up to it; null when the channel ended or the time elapsed first.
+	private static async Task<string?> ExpectAsync(Stream shell, Regex pattern, CancellationToken cancellationToken)
+	{
+		using CancellationTokenSource limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+		limit.CancelAfter(_readLimit);
+		StringBuilder received = new();
+		byte[] buffer = new byte[4096];
+		try
+		{
+			int read;
+			while ((read = await shell.ReadAsync(buffer.AsMemory(), limit.Token).ConfigureAwait(false)) > 0)
+			{
+				_ = received.Append(Encoding.UTF8.GetString(buffer, 0, read));
+				Match match = pattern.Match(received.ToString());
+				if (match.Success)
+				{
+					return received.ToString(0, match.Index + match.Length);
+				}
+			}
+		}
+		catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+		{
+			// The time elapsed.
+		}
+
+		return null;
+	}
+
+	private static async Task WriteAsync(Stream shell, string text, CancellationToken cancellationToken)
 	{
 		await shell.WriteAsync(Encoding.ASCII.GetBytes(text), cancellationToken).ConfigureAwait(false);
 		await shell.FlushAsync(cancellationToken).ConfigureAwait(false);
 	}
 
 	/// <summary>Reads what the router prints after <c>/quit</c> until it closes the channel, for a few seconds at most, so that the login is over on the router before the next one starts.</summary>
-	private static async Task DrainAsync(ShellStream shell, CancellationToken cancellationToken)
+	private static async Task DrainAsync(Stream shell, CancellationToken cancellationToken)
 	{
 		using CancellationTokenSource limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
 		limit.CancelAfter(_closeLimit);
@@ -155,33 +205,51 @@ internal static partial class RouterOsFirstLogin
 			int read;
 			do
 			{
-				read = await shell.ReadAsync(buffer.AsMemory(), limit.Token).AsTask().WaitAsync(limit.Token).ConfigureAwait(false);
+				read = await shell.ReadAsync(buffer.AsMemory(), limit.Token).ConfigureAwait(false);
 			}
 			while (read > 0);
 		}
 		catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
 		{
-			// The router kept the channel open: the login is over for the purpose of this lab, and the disposal of the stream ends it.
+			// The router kept the channel open: the login is over for the purpose of this lab, and the disposal of the connection ends it.
 		}
 	}
 
-	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The client owns the connection info and the authentication methods, and the caller disposes the client.")]
-	private static SshClient CreateClient(string host, int port, string user, string password, TimeSpan timeout)
+	private static ServiceProvider CreateServices()
 	{
-		KeyboardInteractiveAuthenticationMethod keyboard = new(user);
-		keyboard.AuthenticationPrompt += (_, e) =>
+		ServiceCollection services = new();
+		_ = services.AddSshClient(CLIENT_NAME).AddRouterOsAlgorithms();
+		return services.BuildServiceProvider();
+	}
+
+	private static async Task<ISshConnection> ConnectAsync(ServiceProvider services, string host, int port, string user, string password, CancellationToken cancellationToken)
+	{
+		LabLogin login = new(password);
+		SshConnectionIdentity identity = new()
 		{
-			foreach (AuthenticationPrompt prompt in e.Prompts)
-			{
-				prompt.Response = password;
-			}
+			HostName = host,
+			Port = port,
+			UserName = user,
+			Credentials = new SshCredentialSet { Methods = [new SshPasswordAuthenticationMethod(login), new SshKeyboardInteractiveAuthenticationMethod(login)] },
+
+			// The lab generates the host key per deployment, so any key is accepted, as in every client of the live tier.
+			HostTrust = new SshHostTrust { Verifier = login },
 		};
+		return await services.GetRequiredKeyedService<ISshClient>(CLIENT_NAME).ConnectAsync(identity, cancellationToken).ConfigureAwait(false);
+	}
 
-		ConnectionInfo info = new(host, port, user, new PasswordAuthenticationMethod(user, password), keyboard) { Timeout = timeout };
-		SshClient client = new(info);
+	private sealed class LabLogin(string password) : ISshPasswordProvider, ISshPromptHandler, ISshHostKeyVerifier
+	{
+		public ValueTask<char[]?> GetPasswordAsync(SshPasswordRequest request, CancellationToken cancellationToken = default) =>
+			ValueTask.FromResult<char[]?>(password.ToCharArray());
 
-		// The lab generates the host key per deployment, so any key is accepted, as in every client of the live tier.
-		client.HostKeyReceived += static (_, e) => e.CanTrust = true;
-		return client;
+		public ValueTask<char[]?> GetNewPasswordAsync(SshPasswordRequest request, CancellationToken cancellationToken = default) =>
+			ValueTask.FromResult<char[]?>(null);
+
+		public ValueTask<IReadOnlyList<char[]>?> AnswerAsync(SshPromptRequest request, CancellationToken cancellationToken = default) =>
+			ValueTask.FromResult<IReadOnlyList<char[]>?>([.. request.Round.Prompts.Select(_ => password.ToCharArray())]);
+
+		public ValueTask<SshHostKeyVerification> VerifyAsync(SshHostKeyContext context, CancellationToken cancellationToken = default) =>
+			ValueTask.FromResult(new SshHostKeyVerification { Decision = SshHostKeyDecision.Trusted });
 	}
 }

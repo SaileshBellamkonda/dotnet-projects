@@ -27,7 +27,7 @@ public sealed class GenericHostWorkerTests
 	public async Task Worker_RunsACommandThroughTheInjectedClientAndTheHostStopsCleanly()
 	{
 		// Arrange
-		using ScriptedSshServer server = DeviceScenarios.For("cisco_ios").StartServer(customize: device => device.Outputs["show version"] = RealisticShowVersion.Lines);
+		await using ScriptedSshServer server = await DeviceScenarios.For("cisco_ios").StartServerAsync(customize: device => device.Outputs["show version"] = RealisticShowVersion.Lines, cancellationToken: TestContext.Current.CancellationToken);
 		DeviceWorkerReport report = new(new DeviceTarget(ScriptedSshServer.Host, server.Port, "cisco_ios"), ThenStall: false);
 		using IHost host = BuildHost(server, report);
 		using CancellationTokenSource limit = TestTime.Bound(TestContext.Current.CancellationToken);
@@ -51,7 +51,7 @@ public sealed class GenericHostWorkerTests
 	public async Task Worker_WhenTheHostStopsMidCommand_CancelsTheOperationAndReleasesTheSlot()
 	{
 		// Arrange
-		using ScriptedSshServer server = DeviceScenarios.For("cisco_ios").StartServer(_stallingServer, device => device.Outputs["show version"] = RealisticShowVersion.Lines);
+		await using ScriptedSshServer server = await DeviceScenarios.For("cisco_ios").StartServerAsync(_stallingServer, device => device.Outputs["show version"] = RealisticShowVersion.Lines, cancellationToken: TestContext.Current.CancellationToken);
 		DeviceWorkerReport report = new(new DeviceTarget(ScriptedSshServer.Host, server.Port, "cisco_ios"), ThenStall: true);
 		using IHost host = BuildHost(server, report);
 		using CancellationTokenSource limit = TestTime.Bound(TestContext.Current.CancellationToken);

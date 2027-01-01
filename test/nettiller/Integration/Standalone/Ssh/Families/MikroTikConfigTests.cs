@@ -21,7 +21,7 @@ public sealed class MikroTikConfigTests() : ConfigFamilyTests("mikrotik_routeros
 	public async Task SendCommandAsync_OverRealSsh_LogsInWithTheSizeOptionsAfterTheAccount()
 	{
 		// Arrange
-		using ScriptedRig rig = ScriptedRig.Start(DeviceType);
+		await using ScriptedRig rig = await ScriptedRig.StartAsync(DeviceType, cancellationToken: TestContext.Current.CancellationToken);
 		DeviceScenario scenario = rig.Scenario;
 		using CancellationTokenSource limit = TestTime.Bound(TestContext.Current.CancellationToken);
 

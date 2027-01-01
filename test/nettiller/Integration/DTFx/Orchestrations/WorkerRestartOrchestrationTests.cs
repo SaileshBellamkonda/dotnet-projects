@@ -33,7 +33,7 @@ public sealed class WorkerRestartOrchestrationTests
 		// Arrange
 		CancellationToken testToken = TestContext.Current.CancellationToken;
 		int stalling = 1;
-		using ScriptedSshServer device = DeviceScenarios.For("cisco_ios").StartServer(new ScriptedServerOptions { Stall = line => Volatile.Read(ref stalling) == 1 && line.StartsWith(COMMAND, StringComparison.Ordinal) });
+		await using ScriptedSshServer device = await DeviceScenarios.For("cisco_ios").StartServerAsync(new ScriptedServerOptions { Stall = line => Volatile.Read(ref stalling) == 1 && line.StartsWith(COMMAND, StringComparison.Ordinal) }, cancellationToken: testToken);
 		await using DtfxHost host = await DtfxHost.StartAsync(new DtfxHostOptions { Domains = [DtfxDomain.Default], WorkItemLockTimeout = TimeSpan.FromSeconds(15), ConfigureCore = static (_, core) => core.SessionCloseTimeout = TimeSpan.FromSeconds(1) }, testToken);
 		DeviceRetryPolicyV2 retry = new() { MaxAttempts = 3, FirstInterval = TimeSpan.FromSeconds(6), BackoffCoefficient = 1.0, MaxInterval = TimeSpan.FromSeconds(6) };
 		DeviceRunInputV2 input = new(DtfxOperations.Target(device, "cisco_ios"), new CommandRunSpecV2([COMMAND]) { ReadTimeout = TimeSpan.FromSeconds(1), Intent = DeviceCommandIntent.ReadOnly }) { Retry = retry };

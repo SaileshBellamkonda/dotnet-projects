@@ -7,7 +7,7 @@ using System.Net.Sockets;
 
 using GoldBull.NetTiller.DTFx.Activities.Internal;
 
-using Renci.SshNet.Common;
+using GoldBull.Ssh.Models;
 
 namespace GoldBull.NetTiller.DTFx.Activities;
 
@@ -37,12 +37,28 @@ public sealed class ActivityLogExceptionSanitizerTests
 		Assert.Same(exception, result);
 	}
 
-	/// <summary>Verifies that an exception that is itself SSH-shaped (a <see cref="SshException"/>, detected by its <c>Renci.SshNet</c> namespace) is replaced, and its marker text does not survive.</summary>
+	/// <summary>Verifies that an exception that is itself SSH-shaped (a <see cref="SshException"/> of the SSH library, detected by its namespace) is replaced, and its marker text does not survive.</summary>
 	[Fact]
 	public void ForLog_WithAnSshException_KeepsNoMarkerText()
 	{
 		// Arrange
 		SshException exception = new($"the device said: {MARKER}");
+
+		// Act
+		Exception result = ActivityLogExceptionSanitizer.ForLog(exception);
+
+		// Assert
+		Assert.NotSame(exception, result);
+		Assert.DoesNotContain(MARKER, result.ToString(), StringComparison.Ordinal);
+		Assert.Null(result.InnerException);
+	}
+
+	/// <summary>Verifies that an exception of an SSH library that a transport of an application's own uses is replaced too, detected by its namespace.</summary>
+	[Fact]
+	public void ForLog_WithAnExceptionOfAnotherSshLibrary_KeepsNoMarkerText()
+	{
+		// Arrange
+		Exception exception = ForeignTransportFailure.Create("Renci.SshNet.Common.SshException", $"the device said: {MARKER}");
 
 		// Act
 		Exception result = ActivityLogExceptionSanitizer.ForLog(exception);

@@ -15,35 +15,24 @@ namespace GoldBull.Ssh.ThirdPartyExtension;
 /// Specification: none (GoldBull design).
 /// </para>
 /// </remarks>
-internal sealed class SampleForwardedConnection : ISshForwardedConnection
+/// <param name="socket">The connected socket.</param>
+/// <param name="originator">Where the connection came from, when it was accepted.</param>
+internal sealed class SampleForwardedConnection(Socket socket, SshForwardingEndpoint? originator = null) : ISshForwardedConnection
 {
-	private readonly Socket _socket;
-	private readonly NetworkStream _stream;
-
-	/// <summary>Initializes a new instance of the <see cref="SampleForwardedConnection"/> class.</summary>
-	/// <param name="socket">The connected socket.</param>
-	/// <param name="originator">Where the connection came from, when it was accepted.</param>
-	public SampleForwardedConnection(Socket socket, SshForwardingEndpoint? originator = null)
-	{
-		_socket = socket;
-		_stream = new NetworkStream(socket, ownsSocket: true);
-		Originator = originator;
-	}
+	/// <inheritdoc/>
+	public Stream Stream { get; } = new NetworkStream(socket, ownsSocket: true);
 
 	/// <inheritdoc/>
-	public Stream Stream => _stream;
-
-	/// <inheritdoc/>
-	public SshForwardingEndpoint? Originator { get; }
+	public SshForwardingEndpoint? Originator { get; } = originator;
 
 	/// <inheritdoc/>
 	public ValueTask CompleteWritesAsync(CancellationToken cancellationToken = default)
 	{
 		cancellationToken.ThrowIfCancellationRequested();
-		_socket.Shutdown(SocketShutdown.Send);
+		socket.Shutdown(SocketShutdown.Send);
 		return ValueTask.CompletedTask;
 	}
 
 	/// <inheritdoc/>
-	public ValueTask DisposeAsync() => _stream.DisposeAsync();
+	public ValueTask DisposeAsync() => Stream.DisposeAsync();
 }

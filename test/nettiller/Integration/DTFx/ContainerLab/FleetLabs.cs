@@ -183,7 +183,7 @@ internal static class FleetLabs
 		return ClabLabs.PollOutputAsync(
 			async token =>
 			{
-				ContainerLabExecResult result = await ShellAsync(lab, node, $"ssh-keyscan -t ed25519 -p {ClabLabs.OPEN_SSH_PORT} 127.0.0.1 2>/dev/null | ssh-keygen -lf -", token).ConfigureAwait(false);
+				ContainerLabExecResult result = await ShellAsync(lab, node, $"ssh-keyscan -t ecdsa -p {ClabLabs.OPEN_SSH_PORT} 127.0.0.1 2>/dev/null | ssh-keygen -lf -", token).ConfigureAwait(false);
 				return result.Stdout + result.Stderr;
 			},
 			Regex.Escape(fingerprint),

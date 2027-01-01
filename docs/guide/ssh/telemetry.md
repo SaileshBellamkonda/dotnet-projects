@@ -46,6 +46,41 @@ the server's debug log.
 The agent writes the comment of a key at `Debug` (events 17700 and 17701), which often names a user and a host. It is
 classified and redacted the same way; set `SshAgentOptions.Redactors` to change how.
 
+## Filter the text of a peer
+
+A peer chooses what its software version, disconnect description, service name and debug messages say. A library or an
+application can rewrite or drop that text before it is logged. The record, its event id and its reason code stay.
+
+```csharp
+services.AddSshClient("devices").ConfigureObservability(observability => observability
+	.AddPeerTextFilter("my-app", "no-description", new NoDescription()));
+
+internal sealed class NoDescription : ISshPeerTextFilter
+{
+	public string? Filter(SshPeerTextKind kind, string text) => kind == SshPeerTextKind.DisconnectDescription ? null : text;
+}
+```
+
+A server takes the same call on `AddSshServer()`. A filter belongs to the client or server it is added to. Several
+filters run in the order they were added, each on what the one before returned; `null` drops the text. The result is cut
+and escaped as before; the log text of a debug message is escaped and not cut. A filter that throws drops the text, the
+connection goes on and event 18009 names the type of the error, once per connection.
+
+A [separated server](accounts.md) reads the peer in its network process, so add the filter in the registration method
+that the network process runs too.
+
+| Text | Where it is logged |
+|------|--------------------|
+| `SoftwareVersion` | event 18000 |
+| `DisconnectDescription` | event 18005 |
+| `ServiceName` | events 18007 and 18008, on a server |
+| `DebugMessage` | `SshDebugMessage.LogText`, which a debug listener logs |
+
+Spans, metrics and audit events of a client hold none of these texts. The filter does not change what the caller is
+given: exception messages and properties, `SshDebugMessage.TerminalText`, banners and prompts. Log records of a server
+about its users are [redacted](../compliance/index.md), not filtered. An application that sets up a transport itself
+sets `PeerTextFilters` on its options.
+
 ## Protocol
 
 | Span | Tags |
@@ -167,8 +202,8 @@ The carrier packages and the audit trail write log records but have no spans or 
 | 17800-17899 | `Ssh.Carriers.CallHome` | the logger the caller sets |
 | 17900-17999 | `Ssh.Carriers.WebSocket` | the logger the caller sets |
 | 18000-18099 | `Ssh.Protocol`, transport | that of the client or server that uses it |
-| 18100-18199 | `Ssh.Protocol`, connection and audit sinks | that of the client or server that uses it; 18150: `GoldBull.Ssh.Protocol` |
-| 18200-18299 | `Ssh.Server`; `Ssh.Server.Terminal`: 18250 a program could not be started | `GoldBull.Ssh.Server`; 18250: `GoldBull.Ssh.Server.Terminal` |
+| 18100-18199 | `Ssh.Protocol`, connection, middleware and audit sinks: 18160 a middleware failed before `next`, 18161 one failed after it, 18162 one took too long | that of the client or server that uses it; 18150: `GoldBull.Ssh.Protocol`; 18160-18162: `GoldBull.Ssh.Server.Features.SshServerMiddlewarePipelines` or `GoldBull.Ssh.Client.Features.SshClientMiddlewarePipelines` |
+| 18200-18299 | `Ssh.Server`: 18229 a reload dropped middleware; `Ssh.Server.Terminal`: 18250 a program could not be started | `GoldBull.Ssh.Server`; 18250: `GoldBull.Ssh.Server.Terminal` |
 | 18300-18399 | `Ssh.Client`; `Ssh.Automation`: 18390 a step sends its answer, 18391 a step failed | `GoldBull.Ssh.Client`; 18390 and 18391: the logger the caller sets |
 | 18400-18499 | `Ssh.Tunnels.Tcp` | the logger the caller sets |
 | 18500-18599 | `Ssh.Tunnels.Socks5` | the logger the caller sets |

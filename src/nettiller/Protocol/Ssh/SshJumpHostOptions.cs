@@ -10,9 +10,8 @@ namespace GoldBull.NetTiller.Protocol.Ssh;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The client connects to the jump host, authenticates there, and reaches the device through a forwarded port on it. The host key of the jump host is verified against its own entry in
-/// <see cref="SshOptions.HostKeyFingerprints"/>; the host key of the device behind it is verified against the entry of the device (the logical target), never against the loopback address the
-/// tunnel is reached at. The settings are plain data so that they bind from configuration; secrets are never written to a log or an exception message.
+/// The client connects to the jump host, authenticates there, and reaches the device through a <c>direct-tcpip</c> channel of that connection (RFC 4254 section 7.2); nothing listens on this machine. The host key of the jump host is verified against its own entry in
+/// <see cref="SshOptions.HostKeyFingerprints"/>; the host key of the device behind it is verified against the entry of the device (the logical target). Closing one connection closes the other. The settings are plain data so that they bind from configuration; secrets are never written to a log or an exception message.
 /// </para>
 /// </remarks>
 public sealed class SshJumpHostOptions
@@ -33,7 +32,7 @@ public sealed class SshJumpHostOptions
 	/// <value>The password, or <see langword="null"/>.</value>
 	public string? Password { get; set; }
 
-	/// <summary>Gets or sets an in-memory private key (PEM or OpenSSH text) for the jump host.</summary>
+	/// <summary>Gets or sets an in-memory private key (PEM text, see <see cref="SshOptions"/> for the forms) for the jump host.</summary>
 	/// <value>The key text, or <see langword="null"/>.</value>
 	public string? PrivateKey { get; set; }
 

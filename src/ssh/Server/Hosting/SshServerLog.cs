@@ -90,6 +90,9 @@ internal static partial class SshServerLog
 	[LocalizedLoggerMessage(18228, LogLevel.Warning, "A process of an account for the role {Role} ended with exit code {ExitCode}.")]
 	public static partial void HelperFailed(ILogger? logger, string role, string exitCode);
 
+	[LocalizedLoggerMessage(18229, LogLevel.Warning, "The reload drops middleware, which new connections no longer run: {Middleware}")]
+	public static partial void MiddlewareDropped(ILogger? logger, string middleware);
+
 	[LocalizedLoggerMessage(18223, LogLevel.Warning, "A carrier that is not a socket was closed: a separated server serves it only with PumpInProcessCarriers.")]
 	public static partial void CarrierNotServed(ILogger? logger);
 

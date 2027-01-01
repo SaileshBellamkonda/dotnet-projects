@@ -35,7 +35,7 @@ public sealed class DeviceRunWorkflowTests(NetTillerPostgreSqlFixture postgres) 
 	public async Task RunCommands_OnCiscoIos_ReturnsTheOutputOverRealPostgresAndSsh()
 	{
 		// Arrange
-		using ScriptedSshServer device = DeviceScenarios.For("cisco_ios").StartServer();
+		await using ScriptedSshServer device = await DeviceScenarios.For("cisco_ios").StartServerAsync(cancellationToken: TestContext.Current.CancellationToken);
 		DeviceRunInputV2 input = new(WorkflowOperations.Target(device, "cisco_ios"), new CommandRunSpecV2(["show version"])) { Retry = WorkflowOperations.Retry(1) };
 
 		// Act
@@ -65,7 +65,7 @@ public sealed class DeviceRunWorkflowTests(NetTillerPostgreSqlFixture postgres) 
 	public async Task RunCommands_WithParseOutput_ReturnsTheRecordsOfTheBundledTemplate()
 	{
 		// Arrange
-		using ScriptedSshServer device = DeviceScenarios.For("cisco_ios").StartServer(customize: scripted => scripted.Outputs["show version"] = RealisticShowVersion.Lines);
+		await using ScriptedSshServer device = await DeviceScenarios.For("cisco_ios").StartServerAsync(customize: scripted => scripted.Outputs["show version"] = RealisticShowVersion.Lines, cancellationToken: TestContext.Current.CancellationToken);
 		DeviceRunInputV2 input = new(WorkflowOperations.Target(device, "cisco_ios"), new CommandRunSpecV2(["show version"]) { Options = DeviceCommandOptions.ParseOutput }) { Retry = WorkflowOperations.Retry(1) };
 
 		// Act
@@ -88,11 +88,11 @@ public sealed class DeviceRunWorkflowTests(NetTillerPostgreSqlFixture postgres) 
 	public async Task RunCommands_ABatch_RunsEveryCommandInOrderOnOneSession()
 	{
 		// Arrange
-		using ScriptedSshServer device = DeviceScenarios.For("cisco_ios").StartServer(customize: scripted =>
+		await using ScriptedSshServer device = await DeviceScenarios.For("cisco_ios").StartServerAsync(customize: scripted =>
 		{
 			scripted.Outputs["show clock"] = ["12:00:00.000 UTC Sat Sep 26 2026"];
 			scripted.Outputs["show inventory"] = ["NAME: \"chassis\", DESCR: \"Cisco 2960X\""];
-		});
+		}, cancellationToken: TestContext.Current.CancellationToken);
 		string[] commands = ["show version", "show clock", "show inventory"];
 		DeviceRunInputV2 input = new(WorkflowOperations.Target(device, "cisco_ios"), new CommandRunSpecV2(commands)) { Retry = WorkflowOperations.Retry(1) };
 
@@ -118,11 +118,11 @@ public sealed class DeviceRunWorkflowTests(NetTillerPostgreSqlFixture postgres) 
 	public async Task RunCommands_WhenAnOutputMatchesTheErrorPattern_StopsTheBatchAtThatCommand()
 	{
 		// Arrange
-		using ScriptedSshServer device = DeviceScenarios.For("cisco_ios").StartServer(customize: scripted =>
+		await using ScriptedSshServer device = await DeviceScenarios.For("cisco_ios").StartServerAsync(customize: scripted =>
 		{
 			scripted.Outputs["show bogus"] = ["% Invalid input detected at '^' marker."];
 			scripted.Outputs["show clock"] = ["12:00:00.000 UTC"];
-		});
+		}, cancellationToken: TestContext.Current.CancellationToken);
 		DeviceRunInputV2 input = new(
 			WorkflowOperations.Target(device, "cisco_ios"),
 			new CommandRunSpecV2(["show version", "show bogus", "show clock"]) { ErrorPattern = "Invalid input" })
@@ -152,7 +152,7 @@ public sealed class DeviceRunWorkflowTests(NetTillerPostgreSqlFixture postgres) 
 	{
 		// Arrange
 		int limit = new NetTillerStepOptions().MaxOutputLength;
-		using ScriptedSshServer device = new(SimulatedDevices.Ios(new ConfigStore(), bulkOutputs: new Dictionary<string, int> { ["show tech"] = 4_000 }));
+		await using ScriptedSshServer device = await ScriptedSshServer.StartAsync(SimulatedDevices.Ios(new ConfigStore(), bulkOutputs: new Dictionary<string, int> { ["show tech"] = 4_000 }), cancellationToken: TestContext.Current.CancellationToken);
 		DeviceRunInputV2 input = new(WorkflowOperations.Target(device, "cisco_ios"), new CommandRunSpecV2(["show tech"])) { Retry = WorkflowOperations.Retry(1) };
 
 		// Act
@@ -176,7 +176,7 @@ public sealed class DeviceRunWorkflowTests(NetTillerPostgreSqlFixture postgres) 
 	{
 		// Arrange
 		NetTillerStepOptions defaults = new();
-		using ScriptedSshServer device = new(SimulatedDevices.Ios(new ConfigStore(), bulkOutputs: Enumerable.Range(0, 6).ToDictionary(static index => $"show part {index}", static _ => 1_200)));
+		await using ScriptedSshServer device = await ScriptedSshServer.StartAsync(SimulatedDevices.Ios(new ConfigStore(), bulkOutputs: Enumerable.Range(0, 6).ToDictionary(static index => $"show part {index}", static _ => 1_200)), cancellationToken: TestContext.Current.CancellationToken);
 		string[] commands = [.. Enumerable.Range(0, 6).Select(static index => $"show part {index}")];
 		DeviceRunInputV2 input = new(WorkflowOperations.Target(device, "cisco_ios"), new CommandRunSpecV2(commands)) { Retry = WorkflowOperations.Retry(1) };
 
@@ -210,7 +210,7 @@ public sealed class DeviceRunWorkflowTests(NetTillerPostgreSqlFixture postgres) 
 		{
 			foreach (DeviceScenario scenario in scenarios)
 			{
-				servers.Add(scenario.StartServer());
+				servers.Add(await scenario.StartServerAsync(cancellationToken: testToken));
 			}
 
 			// Act
@@ -230,7 +230,7 @@ public sealed class DeviceRunWorkflowTests(NetTillerPostgreSqlFixture postgres) 
 		{
 			foreach (ScriptedSshServer server in servers)
 			{
-				server.Dispose();
+				await server.DisposeAsync();
 			}
 		}
 	}

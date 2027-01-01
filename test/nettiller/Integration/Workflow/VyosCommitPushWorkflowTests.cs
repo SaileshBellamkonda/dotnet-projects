@@ -50,7 +50,7 @@ public sealed class VyosCommitPushWorkflowTests(NetTillerPostgreSqlFixture postg
 	{
 		// Arrange
 		ConfigStore store = new();
-		using ScriptedSshServer device = new(SimulatedDevices.CommitModel("vyos", store));
+		await using ScriptedSshServer device = await ScriptedSshServer.StartAsync(SimulatedDevices.CommitModel("vyos", store), cancellationToken: TestContext.Current.CancellationToken);
 
 		// Act
 		WorkflowRun<ConfigPushResultV2> run = await Host.RunPushAsync(new ConfigPushInputV2(WorkflowOperations.Target(device, "vyos"), Change(commit: true)) { Retry = WorkflowOperations.Retry(1) }, TestContext.Current.CancellationToken);
@@ -74,7 +74,7 @@ public sealed class VyosCommitPushWorkflowTests(NetTillerPostgreSqlFixture postg
 	{
 		// Arrange
 		ConfigStore store = new();
-		using ScriptedSshServer device = new(SimulatedDevices.CommitModel("vyos", store));
+		await using ScriptedSshServer device = await ScriptedSshServer.StartAsync(SimulatedDevices.CommitModel("vyos", store), cancellationToken: TestContext.Current.CancellationToken);
 
 		// Act
 		WorkflowRun<ConfigPushResultV2> run = await Host.RunPushAsync(new ConfigPushInputV2(WorkflowOperations.Target(device, "vyos"), Change(commit: false)) { Retry = WorkflowOperations.Retry(1) }, TestContext.Current.CancellationToken);

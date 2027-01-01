@@ -5,8 +5,6 @@
 
 using GoldBull.NetTiller.TestKit.Fixtures;
 
-using Renci.SshNet;
-using Renci.SshNet.Common;
 
 namespace GoldBull.NetTiller.Protocol.Ssh;
 
@@ -69,31 +67,12 @@ internal static class ScriptedConnections
 	/// </summary>
 	/// <param name="server">The server.</param>
 	/// <param name="cancellationToken">A token that abandons the connect and the wait.</param>
-	/// <returns>The message of the first connection failure the library reported, or an empty text when it reported none within the bound.</returns>
+	/// <returns>What the library was told of the first disconnect, or an empty text when it was told nothing within the bound.</returns>
 	internal static async Task<string> LibraryFailureTextAsync(ScriptedSshServer server, CancellationToken cancellationToken)
 	{
 		ArgumentNullException.ThrowIfNull(server);
 
-		TaskCompletionSource<string> told = new(TaskCreationOptions.RunContinuationsAsynchronously);
-		using SshClient client = new(ScriptedSshServer.Host, server.Port, ScriptedCredentials.USER, ScriptedCredentials.PASSWORD);
-		client.ErrorOccurred += (_, error) => told.TrySetResult(error.Exception.Message);
-		try
-		{
-			await client.ConnectAsync(cancellationToken);
-		}
-		catch (SshConnectionException failure)
-		{
-			_ = told.TrySetResult(failure.Message);
-		}
-
-		try
-		{
-			return await told.Task.WaitAsync(TimeSpan.FromSeconds(10), cancellationToken);
-		}
-		catch (TimeoutException)
-		{
-			return string.Empty;
-		}
+		return await RawSshClient.ReadDisconnectTextAsync(ScriptedSshServer.Host, server.Port, ScriptedCredentials.USER, ScriptedCredentials.PASSWORD, cancellationToken);
 	}
 
 	/// <summary>Reads a transport until it reports that nothing more will come, and returns everything it delivered.</summary>

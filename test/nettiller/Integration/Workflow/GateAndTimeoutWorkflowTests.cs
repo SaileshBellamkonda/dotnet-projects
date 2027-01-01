@@ -50,7 +50,7 @@ public sealed class GateAndTimeoutWorkflowTests(NetTillerPostgreSqlFixture postg
 		// Arrange
 		CancellationToken testToken = TestContext.Current.CancellationToken;
 		using HoldLatch latch = new(HOLD);
-		using ScriptedSshServer device = DeviceScenarios.For("cisco_ios").StartServer(latch.ServerOptions, customize: scripted => scripted.Outputs[HOLD] = ["held output"]);
+		await using ScriptedSshServer device = await DeviceScenarios.For("cisco_ios").StartServerAsync(latch.ServerOptions, customize: scripted => scripted.Outputs[HOLD] = ["held output"], cancellationToken: testToken);
 		DeviceTargetV2 target = WorkflowOperations.Target(device, "cisco_ios");
 
 		try
@@ -98,7 +98,7 @@ public sealed class GateAndTimeoutWorkflowTests(NetTillerPostgreSqlFixture postg
 		WorkflowHostOptions options = new() { Domains = [WorkflowDomain.Default], ConfigureCore = static (_, core) => core.SessionAcquireTimeout = TimeSpan.FromSeconds(1) };
 		await using WorkflowIntegrationHost host = await postgres.StartHostAsync(options, testToken);
 		using HoldLatch latch = new(HOLD);
-		using ScriptedSshServer device = DeviceScenarios.For("cisco_ios").StartServer(latch.ServerOptions);
+		await using ScriptedSshServer device = await DeviceScenarios.For("cisco_ios").StartServerAsync(latch.ServerOptions, cancellationToken: testToken);
 		DeviceTargetV2 target = WorkflowOperations.Target(device, "cisco_ios");
 
 		try
@@ -141,7 +141,7 @@ public sealed class GateAndTimeoutWorkflowTests(NetTillerPostgreSqlFixture postg
 		CancellationToken testToken = TestContext.Current.CancellationToken;
 		WorkflowHostOptions options = new() { Domains = [WorkflowDomain.Default], ConfigureSteps = static (_, step) => step.StepTimeout = _stepLimit };
 		await using WorkflowIntegrationHost host = await postgres.StartHostAsync(options, testToken);
-		using ScriptedSshServer device = DeviceScenarios.For("cisco_ios").StartServer(new ScriptedServerOptions { Stall = static line => line.StartsWith("show hang", StringComparison.Ordinal) });
+		await using ScriptedSshServer device = await DeviceScenarios.For("cisco_ios").StartServerAsync(new ScriptedServerOptions { Stall = static line => line.StartsWith("show hang", StringComparison.Ordinal) }, cancellationToken: testToken);
 		DeviceRunInputV2 input = new(WorkflowOperations.Target(device, "cisco_ios"), new CommandRunSpecV2(["show hang"]) { ReadTimeout = _readLimit });
 		long start = Stopwatch.GetTimestamp();
 
@@ -170,7 +170,7 @@ public sealed class GateAndTimeoutWorkflowTests(NetTillerPostgreSqlFixture postg
 		CancellationToken testToken = TestContext.Current.CancellationToken;
 		WorkflowHostOptions options = new() { Domains = [WorkflowDomain.Default], ConfigureSteps = static (_, step) => step.StepTimeout = _stepLimit };
 		await using WorkflowIntegrationHost host = await postgres.StartHostAsync(options, testToken);
-		using ScriptedSshServer device = DeviceScenarios.For("cisco_ios").StartServer(new ScriptedServerOptions { Stall = static line => line.StartsWith("show hang", StringComparison.Ordinal) });
+		await using ScriptedSshServer device = await DeviceScenarios.For("cisco_ios").StartServerAsync(new ScriptedServerOptions { Stall = static line => line.StartsWith("show hang", StringComparison.Ordinal) }, cancellationToken: testToken);
 		DeviceRunInputV2 input = new(WorkflowOperations.Target(device, "cisco_ios"), new CommandRunSpecV2(["show hang"]) { ReadTimeout = _readLimit, Intent = DeviceCommandIntent.ReadOnly }) { Retry = WorkflowOperations.Retry(2) };
 
 		// Act
@@ -192,7 +192,7 @@ public sealed class GateAndTimeoutWorkflowTests(NetTillerPostgreSqlFixture postg
 		CancellationToken testToken = TestContext.Current.CancellationToken;
 		WorkflowHostOptions options = new() { Domains = [WorkflowDomain.Default], ConfigureSteps = static (_, step) => step.StepTimeout = _stepLimit };
 		await using WorkflowIntegrationHost host = await postgres.StartHostAsync(options, testToken);
-		using ScriptedSshServer device = DeviceScenarios.For("cisco_ios").StartServer(new ScriptedServerOptions { Stall = static line => line.StartsWith("show hang", StringComparison.Ordinal) });
+		await using ScriptedSshServer device = await DeviceScenarios.For("cisco_ios").StartServerAsync(new ScriptedServerOptions { Stall = static line => line.StartsWith("show hang", StringComparison.Ordinal) }, cancellationToken: testToken);
 		ConfigChangeV2 change = new(["ntp server 10.0.0.1"]) { Guard = new DeviceConfigGuardV2("show hang", SkipIfMatches: "never-matches"), CommitAfter = false, BackupBeforeChange = false, CaptureAfterChange = false, SaveMode = ConfigPushSaveMode.None };
 
 		// Act
@@ -219,8 +219,8 @@ public sealed class GateAndTimeoutWorkflowTests(NetTillerPostgreSqlFixture postg
 	{
 		// Arrange
 		CancellationToken testToken = TestContext.Current.CancellationToken;
-		using ScriptedSshServer device = DeviceScenarios.For("cisco_ios").StartServer();
-		using ScriptedSshServer other = DeviceScenarios.For("cisco_ios").StartServer();
+		await using ScriptedSshServer device = await DeviceScenarios.For("cisco_ios").StartServerAsync(cancellationToken: testToken);
+		await using ScriptedSshServer other = await DeviceScenarios.For("cisco_ios").StartServerAsync(cancellationToken: testToken);
 		WorkflowHostOptions options = new()
 		{
 			Domains = [WorkflowDomain.Default],

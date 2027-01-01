@@ -123,6 +123,17 @@ internal sealed record SshServerSettings
 	/// <summary>Gets the banner a client is sent before authentication; empty for none.</summary>
 	public string Banner { get; init; } = "";
 
+	/// <summary>
+	/// Gets the composed middleware, or <see langword="null"/> when none runs here, as in a network process.
+	/// </summary>
+	public SshServerMiddlewarePipelines? Middleware { get; init; }
+
+	/// <summary>Gets how long a middleware has before its request is refused.</summary>
+	public TimeSpan MiddlewareTimeLimit { get; init; }
+
+	/// <summary>Gets the names of the registered middleware.</summary>
+	public IReadOnlyList<string> MiddlewareNames { get; init; } = [];
+
 	/// <summary>Gets the name of the server, or <see langword="null"/> for the unnamed one.</summary>
 	public string? ServerName { get; init; }
 
@@ -139,6 +150,10 @@ internal sealed record SshServerSettings
 
 	/// <summary>Gets the extensions the server tells its clients of.</summary>
 	public required IReadOnlyList<ISshExtension> Extensions { get; init; }
+
+	/// <summary>Gets the filters of the text of a client that is logged.</summary>
+	/// <value>In the order of their registration.</value>
+	public required IReadOnlyList<ISshPeerTextFilter> PeerTextFilters { get; init; }
 
 	/// <summary>Gets the hooks that take part in the connections.</summary>
 	public required SshServerHooks Hooks { get; init; }
@@ -221,6 +236,9 @@ internal sealed record SshServerSettings
 			RunsShell = shell is not null,
 			PumpsInProcessCarriers = options.PumpInProcessCarriers,
 			ServerName = name,
+			Middleware = provider.GetService<SshServerMiddlewarePipelines>(),
+			MiddlewareTimeLimit = options.MiddlewareTimeLimit,
+			MiddlewareNames = [.. setup.Factories<ISshServerMiddleware>(provider, name, SshFeatureSeams.SERVER_MIDDLEWARE).Select(static item => item.Key)],
 			Manifest = separation.Enabled ? SshServerManifest.Of(provider, name) : [],
 			Redaction = redaction,
 			Separation = separation.Enabled ? separation : null,
@@ -281,6 +299,7 @@ internal sealed record SshServerSettings
 			GlobalRequestHandlers = [.. Serving<ISshGlobalRequestHandler>(provider, name)],
 			Subsystems = [.. Serving<ISshSubsystem>(provider, name)],
 			Extensions = [.. Serving<ISshExtension>(provider, name)],
+			PeerTextFilters = [.. Serving<ISshPeerTextFilter>(provider, name)],
 			Hooks = SshServerHooks.Of(provider, name),
 			PathPolicies = [.. setup.Items<ISshPathPolicy>(provider, name, SshServerPolicyFeatureSeams.PATH_POLICY).Select(static item => item.Item)],
 			Forwardings = Forwarded(provider, name),
@@ -325,6 +344,7 @@ internal sealed record SshServerSettings
 		Limits = Limits,
 		TimeProvider = TimeProvider,
 		Logger = Logger,
+		PeerTextFilters = PeerTextFilters,
 		HostKeys = hostKeys,
 		Extensions = Extensions,
 		KeyExchangeListener = static algorithms => SshServerTelemetry.CountKeyExchange(algorithms.KeyExchange),

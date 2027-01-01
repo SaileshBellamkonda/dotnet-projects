@@ -98,8 +98,18 @@ internal static class ChannelScenarios
 	/// <summary>A target the device refuses to connect to ends the stream without data instead of hanging.</summary>
 	internal static async Task DirectTcpIpToARefusedTargetEndsTheStreamAsync(ISshChannelProvider provider, string targetHost, int targetPort, CancellationToken cancellationToken)
 	{
-		await using ISshChannel channel = await provider.OpenDirectTcpIpAsync(targetHost, targetPort, cancellationToken: cancellationToken);
+		ISshChannel opened;
+		try
+		{
+			opened = await provider.OpenDirectTcpIpAsync(targetHost, targetPort, cancellationToken: cancellationToken);
+		}
+		catch (Exception ex) when (ex is DeviceBusyException or DeviceConnectionException and not DeviceConnectTimeoutException)
+		{
+			// The library learns of the refusal while it opens the channel.
+			return;
+		}
 
+		await using ISshChannel channel = opened;
 		byte[] received;
 		try
 		{

@@ -21,7 +21,7 @@ internal sealed partial class SshRemoteAuthority
 	/// <returns>A <see cref="ValueTask{TResult}"/> that returns the outcome, or <see langword="null"/> when it was refused.</returns>
 	public async ValueTask<ReadOnlyMemory<byte>?> AskFilesAsync(ReadOnlyMemory<byte> operation, CancellationToken cancellationToken = default) =>
 		operation.Length <= SshAccountServiceLimits.MAXIMUM_REQUEST
-			&& await AskAsync(new SshMonitorSftp { Operation = operation.ToArray() }, cancellationToken).ConfigureAwait(false) is SshMonitorSftpResult reply
+			&& await AskDecisionAsync(new SshMonitorSftp { Operation = operation.ToArray() }, cancellationToken).ConfigureAwait(false) is SshMonitorSftpResult reply
 				? reply.Result
 				: null;
 
@@ -32,7 +32,7 @@ internal sealed partial class SshRemoteAuthority
 	/// <returns>A <see cref="ValueTask{TResult}"/> that returns the outcome, or <see langword="null"/> when it was refused.</returns>
 	public async ValueTask<ReadOnlyMemory<byte>?> AskServiceAsync(string subsystem, ReadOnlyMemory<byte> operation, CancellationToken cancellationToken = default) =>
 		operation.Length <= SshAccountServiceLimits.MAXIMUM_REQUEST
-			&& await AskAsync(new SshMonitorService { Subsystem = subsystem, Operation = operation.ToArray() }, cancellationToken)
+			&& await AskDecisionAsync(new SshMonitorService { Subsystem = subsystem, Operation = operation.ToArray() }, cancellationToken)
 				.ConfigureAwait(false) is SshMonitorServiceResult reply
 				? reply.Result
 				: null;
@@ -81,7 +81,7 @@ internal sealed partial class SshRemoteAuthority
 		}
 
 		return asked.Data.Length <= SshMonitorMaximum.REQUEST_DATA
-			&& await AskAsync(asked, cancellationToken).ConfigureAwait(false) is SshMonitorDone;
+			&& await AskDecisionAsync(asked, cancellationToken).ConfigureAwait(false) is SshMonitorDone;
 	}
 
 	/// <summary>Has the monitor judge a request that makes an endpoint for a session, and make it.</summary>
@@ -102,7 +102,7 @@ internal sealed partial class SshRemoteAuthority
 		};
 
 		return asked.Data.Length <= SshMonitorMaximum.REQUEST_DATA
-			&& await AskAsync(asked, cancellationToken).ConfigureAwait(false) is SshMonitorListening listening
+			&& await AskDecisionAsync(asked, cancellationToken).ConfigureAwait(false) is SshMonitorListening listening
 				? new SshAuthorityListener(
 					listening.ListenerId,
 					forwarding.ProtocolName,

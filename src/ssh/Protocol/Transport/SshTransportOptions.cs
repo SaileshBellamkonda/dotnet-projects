@@ -80,6 +80,10 @@ public abstract class SshTransportOptions
 	/// </value>
 	public ILogger? Logger { get; set; }
 
+	/// <summary>Gets or sets what filters the text of the peer before it is logged, applied in order.</summary>
+	/// <value>None by default, so the text is logged cut and escaped. A debug message's log text is filtered too.</value>
+	public IReadOnlyList<ISshPeerTextFilter> PeerTextFilters { get; set; } = [];
+
 	/// <summary>Gets or sets what is told of each key exchange that completed, the first included, to count them.</summary>
 	/// <value>
 	/// <see langword="null"/>, the default, for nothing. It gets the algorithms in effect from then on. It is called while

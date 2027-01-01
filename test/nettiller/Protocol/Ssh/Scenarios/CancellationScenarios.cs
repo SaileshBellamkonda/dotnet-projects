@@ -56,7 +56,8 @@ internal static class CancellationScenarios
 
 		Assert.True(watch.Elapsed < TimeSpan.FromMilliseconds(300) + _bound, $"The cancelled connect took {watch.Elapsed.TotalMilliseconds:0} ms to return.");
 		Assert.Equal(1, silent.Accepted);
-		Assert.True(await StreamReading.PollAsync(() => ThreadCensus.IsSupported ? ThreadCensus.CountNamed(SshTeardown.THREAD_NAME) == 0 : true, TimeSpan.FromSeconds(10), cancellationToken), "A teardown thread was left behind by the cancelled connect.");
+		// The abandoned attempt leaves no connection behind.
+		await silent.WaitForPeersToCloseAsync(cancellationToken).WaitAsync(TimeSpan.FromSeconds(10), cancellationToken);
 	}
 
 	/// <summary>A server that never completes the handshake is reported as a timeout, within the connection timeout and a short margin.</summary>

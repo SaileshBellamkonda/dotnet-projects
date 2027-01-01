@@ -52,7 +52,7 @@ internal sealed class SshDeviceChannelHarness : IDeviceChannelProviderContractHa
 		Dictionary<DeviceChannelContractRemote, ForwardTarget> targets = new[] { DeviceChannelContractRemote.Echo, DeviceChannelContractRemote.Greet, DeviceChannelContractRemote.Hold, DeviceChannelContractRemote.Flood }
 			.ToDictionary(static remote => remote, static remote => new ForwardTarget(remote));
 		int[] ports = [.. targets.Values.Select(static target => target.Port)];
-		CarrierServer server = new(new CarrierServerOptions { ForwardAllowed = (_, port) => ports.Contains(port) });
+		CarrierServer server = await CarrierServer.StartAsync(new CarrierServerOptions { ForwardAllowed = (_, port) => ports.Contains(port) }, cancellationToken: cancellationToken);
 		try
 		{
 			SshOptions options = SshHarness.Pinned(server);
@@ -63,7 +63,7 @@ internal sealed class SshDeviceChannelHarness : IDeviceChannelProviderContractHa
 		}
 		catch
 		{
-			server.Dispose();
+			await server.DisposeAsync();
 			foreach (ForwardTarget target in targets.Values)
 			{
 				target.Dispose();
@@ -89,7 +89,7 @@ internal sealed class SshDeviceChannelHarness : IDeviceChannelProviderContractHa
 	public async ValueTask DisposeAsync()
 	{
 		await _transport.DisposeAsync();
-		_server.Dispose();
+		await _server.DisposeAsync();
 		foreach (ForwardTarget target in _targets.Values)
 		{
 			target.Dispose();

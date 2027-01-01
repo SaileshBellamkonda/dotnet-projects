@@ -183,7 +183,7 @@ internal static partial class SshLabScripts
 	}
 
 	/// <summary>Builds the script that generates a client key pair and authorizes its public half for the account.</summary>
-	/// <param name="type">The key type: <c>ed25519</c> or <c>rsa</c>.</param>
+	/// <param name="type">The key type: <c>ed25519</c>, <c>ecdsa</c> or <c>rsa</c>.</param>
 	/// <param name="passphrase">The passphrase that protects the private key, or <see langword="null"/> for none (<c>ssh-keygen</c> wants at least five characters).</param>
 	/// <param name="pem">Whether the private key is written in the traditional PEM format (<c>-----BEGIN RSA PRIVATE KEY-----</c>) and not in the OpenSSH format.</param>
 	/// <param name="name">The file name of the key inside <see cref="LAB_DIRECTORY"/>.</param>
@@ -192,7 +192,7 @@ internal static partial class SshLabScripts
 	{
 		ArgumentException.ThrowIfNullOrWhiteSpace(type);
 		ArgumentException.ThrowIfNullOrWhiteSpace(name);
-		if (type is not ("ed25519" or "rsa"))
+		if (type is not ("ed25519" or "ecdsa" or "rsa"))
 		{
 			throw new ArgumentException($"Unsupported client key type '{type}'.", nameof(type));
 		}

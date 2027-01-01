@@ -61,6 +61,7 @@ public sealed partial class DeviceAuthenticationSiteInventoryTests
 		new("SshConnectionContextFactory.cs", "\"The user name is not configured.\"", IsDeviceRefusal: false),
 		new("SshConnectionContextFactory.cs", "\"Authentication is not configured.", IsDeviceRefusal: false),
 		new("SshConnectionContextFactory.cs", "\"Failed to load the configured private key.", IsDeviceRefusal: false),
+		new("SshPrivateKeyLoader.cs", "FAILED + detail", IsDeviceRefusal: false),
 
 		// A contract scenario that plays a device which refuses the credentials.
 		new("EndpointContractScenarios.Protocols.cs", "\"The device refused the credentials.\"", IsDeviceRefusal: true),

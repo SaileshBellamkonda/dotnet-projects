@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	NetTiller.ArchiveAndCompliance
+	Archives redacted configurations in a Git store, reports drift and checks them against a rule pack, against an in-memory Cisco IOS device. Needs git on the PATH.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>NetTiller configuration archive and compliance: capture, drift against the previous and the intended configuration, and a rule pack check.</Description>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\ThirdPartyExtension\NetTiller.Sample.csproj" />
+		<ProjectReference Include="..\..\..\src\nettiller\Drivers\Cisco\NetTiller.Drivers.Cisco.csproj" />
+		<ProjectReference Include="..\..\..\src\nettiller\Management\Archive\NetTiller.Management.Archive.csproj" />
+		<ProjectReference Include="..\..\..\src\nettiller\Management\Compliance\NetTiller.Management.Compliance.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<None Update="rules.json" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+</Project>

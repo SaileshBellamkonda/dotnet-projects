@@ -107,6 +107,8 @@ public class SshProvenanceRuleTests
 	[InlineData("samples/Ssh/BouncyCastleAlgorithms/X25519KeyExchange.cs", "using Org.BouncyCastle.Crypto;")]
 	[InlineData("samples/Ssh/BouncyCastleAlgorithms/BouncyCastleAlgorithms.csproj", "<PackageReference Include=\"BouncyCastle.Cryptography\" />")]
 	[InlineData("test/ssh/Client/PluggedAlgorithmTests.cs", "// Uses the BouncyCastle sample.")]
+	[InlineData("src/ssh/Algorithms/BouncyCastle/BouncyCastleCiphers.cs", "namespace GoldBull.Ssh.Algorithms.BouncyCastle;")]
+	[InlineData("src/ssh/Algorithms/BouncyCastle/Ssh.Algorithms.BouncyCastle.csproj", "<PackageReference Include=\"BouncyCastle.Cryptography\" />")]
 	public void Find_WithBouncyCastleWhereItMayBeNamed_ShouldReportNothing(string path, string line)
 	{
 		// Act
@@ -129,6 +131,8 @@ public class SshProvenanceRuleTests
 	[InlineData("src/apps/Cli/Ssh/Program.cs", "// BouncyCastle")]
 	[InlineData(SOURCE_PATH, "/// <remarks>Like BouncyCastle and OpenSSH.</remarks>")]
 	[InlineData("samples/Ssh/BouncyCastleAlgorithms/X25519KeyExchange.cs", "// BouncyCastle, as OpenSSH.")]
+	[InlineData("src/ssh/Algorithms/BouncyCastle/BouncyCastleCiphers.cs", "// BouncyCastle, as OpenSSH.")]
+	[InlineData("src/ssh/Algorithms/BouncyCastleOther/Probe.cs", "using Org.BouncyCastle.Crypto;")]
 	public void Find_WithBouncyCastleWhereItMayNotBeNamed_ShouldReportTheLine(string path, string line)
 	{
 		// Act

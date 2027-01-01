@@ -29,7 +29,7 @@ internal enum PortCondition
 /// The device has two ports: the one under test (<see cref="PortPlatformCase.LongName"/>) in the given <see cref="PortCondition"/>, and a protected one
 /// (<see cref="PortPlatformCase.ProtectedName"/>, a management or loopback name the built-in deny list protects) that is operationally down.
 /// </remarks>
-internal sealed class PortRig : IDisposable
+internal sealed class PortRig : IAsyncDisposable
 {
 	private static readonly TimeSpan _recoveryTimeout = TimeSpan.FromSeconds(2);
 
@@ -40,7 +40,6 @@ internal sealed class PortRig : IDisposable
 		Platform = platform;
 		State = state;
 		Names = names;
-		Server = new ScriptedSshServer(SimulatedPortDevices.Ports(platform, state, names, Log, Faults), new ScriptedServerOptions { AcceptsLoginOptions = platform.AcceptsLoginOptions });
 	}
 
 	/// <summary>Gets the platform.</summary>
@@ -59,7 +58,7 @@ internal sealed class PortRig : IDisposable
 	public PortFaults Faults { get; } = new();
 
 	/// <summary>Gets the SSH server that plays the device.</summary>
-	public ScriptedSshServer Server { get; }
+	public ScriptedSshServer Server { get; private set; } = null!;
 
 	/// <summary>Gets a target for the device, naming its device type (<see langword="null"/> to make the workflow detect it).</summary>
 	/// <param name="named">Whether the target names the device type of the platform.</param>
@@ -69,8 +68,9 @@ internal sealed class PortRig : IDisposable
 	/// <summary>Creates a rig.</summary>
 	/// <param name="platform">The platform.</param>
 	/// <param name="condition">The condition the port under test starts in.</param>
-	/// <returns>The rig; the caller disposes it.</returns>
-	public static PortRig Create(PortPlatformCase platform, PortCondition condition = PortCondition.OperDown)
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+	/// <returns>A <see cref="Task{TResult}"/> that returns the rig; the caller disposes it.</returns>
+	public static async Task<PortRig> CreateAsync(PortPlatformCase platform, PortCondition condition = PortCondition.OperDown, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(platform);
 
@@ -92,7 +92,9 @@ internal sealed class PortRig : IDisposable
 				break;
 		}
 
-		return new PortRig(platform, state, names);
+		PortRig rig = new(platform, state, names);
+		rig.Server = await ScriptedSshServer.StartAsync(SimulatedPortDevices.Ports(platform, state, names, rig.Log, rig.Faults), new ScriptedServerOptions { AcceptsLoginOptions = platform.AcceptsLoginOptions }, cancellationToken: cancellationToken);
+		return rig;
 	}
 
 	/// <summary>
@@ -116,5 +118,5 @@ internal sealed class PortRig : IDisposable
 	};
 
 	/// <inheritdoc/>
-	public void Dispose() => Server.Dispose();
+	public ValueTask DisposeAsync() => Server.DisposeAsync();
 }

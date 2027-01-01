@@ -37,7 +37,7 @@ src/
 ├── berth/         # The Berth product: throwaway test containers driven through an engine's command line
 └── apps/          # Composition roots only — every project here is runnable (a hosted browser client counts)
 
-samples/           # Demo hosts (Web, Ui: an application on the UI shell), the NetTiller sample (a library of verbs) and its satellites
+samples/           # Demo hosts (Web, Ui: an application on the UI shell), NetTiller and SSH samples (console programs and libraries of verbs)
                    # NetTiller.Sample.Workflow and NetTiller.Sample.DTFx (Abstractions plus Steps or Activities) — not packaged, not part of src/ layering
 test/              # Mirrors src/ 1:1, plus test/architecture — the suite that enforces every rule in this document
 benchmark/         # Mirrors test/: benchmarks of the libraries, run by hand
@@ -270,7 +270,7 @@ Apps.* (App tier)
 ### The Sanctioned Cross-Product Exceptions
 
 No list of edges is kept. Besides `foundation/` (and the exempt `Apps.*` composition roots), the only cross-product
-edges allowed are those of `berth` into [`ssh`](#the-ssh-product) and the edges of an **engine layer** into its engine, decided by the name and the folder of the referring
+edges allowed are those of `berth` into [`ssh`](#the-ssh-product), of `NetTiller.Protocol.Ssh` to `Ssh.Client`, and the edges of an **engine layer** into its engine, decided by the name and the folder of the referring
 project (`ProductArchitectureRuleTests.SanctionedEngineTarget`, consulted by both the direct-edge rule and the transitive
 rule):
 
@@ -336,12 +336,18 @@ The `ssh` product has stricter rules than the others (`SshProductRuleTests`):
 - An `ssh` project references only `ssh` and `foundation` projects, and no other product references `ssh`. Apps are
   exempt, as everywhere, and so is `berth`, which forwards host ports to its containers with `Ssh.Client` and
   `Ssh.Tunnels.Tcp`.
+- Under `src/nettiller`, only `NetTiller.Protocol.Ssh` may declare a reference to an `ssh` project, and only to
+  `Ssh.Client`. The package and every project that references it may reach `Ssh.Client` and what `Ssh.Client` reaches,
+  and nothing more. A project under `test/nettiller` may reference any `ssh` project.
 - A `.Abstractions` project under `src/ssh/` references no `ssh` code project, only other contracts and `foundation`, and
   declares no `PackageReference` of its own, in its project file, its `build/` folder or a `Directory.Build` file below
   `src/ssh/`.
 - No project under `src/ssh/` or `test/ssh/` takes an SSH library package, and no source there uses the namespace of one.
 - No project under `src/ssh/` takes a third-party cryptography package, `BouncyCastle.Cryptography` included, and no
   source there uses its namespace. The algorithms come from .NET; samples and tests may use one.
+- The one exception is `src/ssh/Algorithms/BouncyCastle/Ssh.Algorithms.BouncyCastle.csproj`
+  (`GoldBull.Ssh.Algorithms.BouncyCastle`), which plugs BouncyCastle in: it may take `BouncyCastle.Cryptography` and its
+  sources may use the namespace. Another `ssh` project that references it takes the package too, which is refused.
 
 Inside `Ssh.Server` a connection is split into a protocol side and an authority (`Authority/`, internal types). The
 protocol side reads the network bytes. The authority holds the host keys, the session identifier, the login record and
@@ -413,7 +419,7 @@ the outer project, in `src/` and in `test/`.
 | Project | May reference | Declared packages |
 |---|---|---|
 | `NetTiller.Core` | no NetTiller project | exactly four: `Microsoft.Extensions.DependencyInjection.Abstractions`, `Microsoft.Extensions.Logging.Abstractions`, `Microsoft.Extensions.Options`, `Microsoft.Extensions.Options.ConfigurationExtensions`; no SSH library |
-| `NetTiller.Protocol.Ssh` | `NetTiller.Core` | `SSH.NET`; no other NetTiller project declares it |
+| `NetTiller.Protocol.Ssh` | `NetTiller.Core`, and `Ssh.Client` of [`ssh`](#the-ssh-product) | none |
 | `NetTiller.Protocol.Telnet` | `NetTiller.Core` | none |
 | `NetTiller.Protocol.RestConf` | `NetTiller.Core` only, so no other protocol package | none; the project file never sets `IsAotCompatible` to anything but `true`, so the trim and AOT analyzers run over it |
 | `NetTiller.Protocol.NetConf` | `NetTiller.Core` only, so no other protocol package | none; the project file never sets `IsAotCompatible` to anything but `true` |
@@ -434,7 +440,7 @@ the outer project, in `src/` and in `test/`.
 | `NetTiller.Testing` | `NetTiller.Core` only | exactly `Microsoft.Extensions.DependencyInjection.Abstractions`; no framework reference, so no test framework |
 | `NetTiller.Drivers.<Vendor>` | `NetTiller.Core` (required) and `NetTiller.Profiles` | none |
 | `NetTiller.Drivers` (umbrella) | `NetTiller.Core` (required) and vendor projects | none |
-| `samples/NetTiller.Sample` | exactly `NetTiller.Core`, `NetTiller.Profiles`, `NetTiller.Templates.TextExtract` | none |
+| `samples/NetTiller/ThirdPartyExtension` | exactly `NetTiller.Core`, `NetTiller.Profiles`, `NetTiller.Templates.TextExtract` | none |
 
 - `NetTiller.Templates.TextExtract` references `NetTiller.Core` and the foundation `TextExtract` engine, declares one
   package (`Microsoft.Extensions.DependencyInjection.Abstractions`) and embeds no template: the templates are in the
@@ -455,7 +461,7 @@ the outer project, in `src/` and in `test/`.
   the pack core, the pack's abstractions and workflow or orchestration project for that engine, the built-in step or
   activity layer, the NetTiller abstractions of the engine, the engine itself, `NetTiller.Core` and foundation projects
   (`EngineSeamRuleTests`).
-- The sample third-party package (`samples/NetTiller.Sample`) stands on the public surface of the product alone, the
+- The sample third-party package (`samples/NetTiller/ThirdPartyExtension`) stands on the public surface of the product alone, the
   surface a package outside this repository has: no other NetTiller project is in its closure, and its test project
   references only the sample and `NetTiller.TestKit` (`NetTillerStandaloneRuleTests`).
 - Under `src/`, a protocol package `NetTiller.Protocol.<X>` is referenced only by `Apps.*` composition roots and by the
@@ -485,18 +491,19 @@ the outer project, in `src/` and in `test/`.
   `NetworkStream`, `SslStream`, `QuicConnection`, `QuicStream`, `ClientWebSocket`) only inside a class whose name ends in
   `Exchange`, `Connection` or `Connector`, and it names `IDeviceOperationRunner` and calls `RunAsync`, so a typed operation
   passes the governance of the runner (`GovernedOperationRuleTests`).
-- `NetTiller.Core` declares **no** SSH.NET reference, directly or through any project it reaches: the SSH library is
-  declared by `NetTiller.Protocol.Ssh` alone. `NetTiller.Protocol.Telnet` declares **no** `PackageReference` and does not
-  reach the SSH package, so a Telnet-only deployment carries no SSH code (`NetTillerStandaloneRuleTests`).
+- No NetTiller project declares SSH.NET: `NetTiller.Protocol.Ssh` alone references `Ssh.Client`, and `NetTiller.Core`
+  reaches no SSH library. `NetTiller.Protocol.Telnet` declares **no** `PackageReference` and does not reach the SSH
+  package, so a Telnet-only deployment carries no SSH code (`NetTillerStandaloneRuleTests`).
 - A protocol package (`NetTiller.Protocol.*`) references only `NetTiller.Core`, and no standalone NetTiller project reaches a
   protocol package other than itself: the dependency between a protocol package and the core points one way, and the protocol packages do not
   depend on one another (`NetTillerStandaloneRuleTests`).
 - The shared test library `NetTiller.TestKit` references only `NetTiller.Core`, `NetTiller.Drivers`, `NetTiller.Testing`, the
-  SSH and Telnet packages (not the RESTCONF or NETCONF package) and `ContainerLab.Testing`, and declares no test-host package (`xunit.v3.mtp-v2`,
+  SSH and Telnet packages (not the RESTCONF or NETCONF package), `ContainerLab.Testing` and the SSH server of
+  [`ssh`](#the-ssh-product), from which its in-process servers are built, and declares no test-host package (`xunit.v3.mtp-v2`,
   `Microsoft.Testing.*`), so a test project that uses it, the standalone integration project included, cannot reach the
   workflow engine, the DTFx product or ASP.NET Core through it (`NetTillerStandaloneRuleTests`).
-- The SSH server library `FxSsh` is a test dependency only: it is pinned in the test dependencies of
-  `Directory.Packages.props` and no shipped project declares it (`NetTillerStandaloneRuleTests`).
+- The in-process SSH servers of the tests are built on `Ssh.Server`. No project declares the third-party server package
+  `FxSsh`, and `Directory.Packages.props` does not pin it (`NetTillerStandaloneRuleTests`).
 - Every project whose name has a `DTFx` segment (`DTFx.*` and the `*.DTFx*` projects of other products) is not
   AOT-compatible, because the Durable Task stack rides on Castle proxies and the Newtonsoft wire format. The root
   `Directory.Build.props` forces `IsAotCompatible=false` for them, so a per-project setting is redundant, and none may
@@ -553,7 +560,7 @@ sources, build files, test and sample projects or the CI workflow:
 | `CiTimeoutTests` | Every test group ends after 1 to 30 minutes and every workflow job is bounded; only the lab groups select the lab tier, on Linux only; each tier is split by lab family with no gap or overlap, and no run selects a family that CI never runs (`NeverSelectedFamilies`). |
 | `CiTestSelectionTests` | No run of the lab projects selects a class of a family that CI never runs, SSH runs exclude `Category=Pending`, no Windows run selects `Category=Docker` or `Category=ContainerLab` (a group with a Windows runtime may run `Category=Docker`, but no lab tier), and no workflow calls `dotnet test` itself. A filter that holds an option the rule does not evaluate is reported. |
 | `SealedClassRuleTests` | Every public class under `src/` is sealed, abstract, static, a record, an exception or listed with a reason in `SealedClassRules.Allowances`, and every listed class is still open. Partial classes of the Blazor component folders are not judged. |
-| `SshProductRuleTests` | [The `ssh` product rules](#the-ssh-product): references, contract projects, and no SSH or third-party cryptography library. |
+| `SshProductRuleTests` | [The `ssh` product rules](#the-ssh-product): references, contract projects, and no SSH library, and no third-party cryptography library outside the BouncyCastle project. |
 | `SshCitationRuleTests`, `SshNameRuleTests`, `SshExperimentalRuleTests`, `SshSourceRuleTests`, `SshProvenanceRuleTests`, `SshTestCaseRuleTests` | Source, naming, marking and test-case rules of the `ssh` product ([what each checks](ssh/README.md#architecture-checks)). |
 | `WorkflowAnalyzerReferenceRuleTests` | Every project under `src/` with workflow code (a `WorkflowRunContext` parameter, or a class based on `WorkflowBase` or `WorkflowDefinition`) references `Workflow.Analyzers` as a private analyzer. The workflow testing package is exempt. |
 | `TelemetryCardinalityRuleTests` | A separate, unrelated rule guarding metric-tag cardinality. Not part of the product/tier model. |

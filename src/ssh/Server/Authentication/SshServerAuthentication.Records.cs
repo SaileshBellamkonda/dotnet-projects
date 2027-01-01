@@ -175,7 +175,12 @@ internal sealed partial class SshServerAuthentication
 		}
 	}
 
-	private static async ValueTask RecordRefusedAsync(Run run, SshAuthenticatedUser user, string? reason, CancellationToken cancellationToken)
+	private static async ValueTask RecordRefusedAsync(
+		Run run,
+		SshAuthenticatedUser user,
+		string? reason,
+		string? middleware,
+		CancellationToken cancellationToken)
 	{
 		if (run.Audit is { } audit)
 		{
@@ -186,6 +191,11 @@ internal sealed partial class SshServerAuthentication
 			if (reason is not null)
 			{
 				refused = With(refused, (REASON, reason));
+			}
+
+			if (middleware is not null)
+			{
+				refused = With(refused, (SshServerRequestPipeline.MIDDLEWARE_PROPERTY, middleware));
 			}
 
 			_ = await audit.RecordAsync(refused, cancellationToken).ConfigureAwait(false);

@@ -48,6 +48,8 @@ internal sealed class SshX11ServerSession
 
 	public static void Release(ISshChannel channel) => Sessions.Remove(channel.Closed);
 
+	public static bool IsReserved(ISshChannel channel) => Sessions.TryGetValue(channel.Closed, out _);
+
 	public static SshX11ForwardedDisplay? DisplayOf(ISshChannel channel) =>
 		Sessions.TryGetValue(channel.Closed, out SshX11ServerSession? session) ? Volatile.Read(ref session._display) : null;
 

@@ -4,7 +4,9 @@
 // ----------------------------------------------------------------------------------
 
 using GoldBull.Ssh.Server.Authorization;
+using GoldBull.Ssh.Server.Middleware;
 using GoldBull.Ssh.Server.Policy;
+using GoldBull.Ssh.Sftp.Server.Middleware;
 
 using Microsoft.Extensions.Logging;
 
@@ -18,6 +20,10 @@ namespace GoldBull.Ssh.Sftp.Server;
 /// <para>
 /// The policies combine as authorization policies do: one that refuses, or fails, denies, and what none of them allows
 /// is denied too. A use that a policy holds needs the approval of the server's approver besides, once for each use.
+/// </para>
+/// <para>
+/// The middleware of the server over <see cref="SshSftpMiddlewareContext"/> are asked about a use the policies and the
+/// approver allowed, before it is recorded. They can only refuse it.
 /// </para>
 /// <para>
 /// Specification: draft-ietf-secsh-filexfer-02 section 6.2.
@@ -34,10 +40,16 @@ internal sealed class SshSftpServerAccess(
 {
 	private const int LONGEST_PATH = 4096;
 
+	// The property of a denial that names the middleware, as the server records it for its own requests.
+	private const string MIDDLEWARE_PROPERTY = "middleware";
+
 	public string UserName => user.UserName;
 
 	/// <summary>Sets whether another process judges and records what is asked here, which then does neither.</summary>
 	public bool JudgedElsewhere { private get; init; }
+
+	/// <summary>Sets where the middleware of the connection are asked; <see langword="null"/> asks none.</summary>
+	public ISshServerMiddlewareSlot? Middleware { private get; init; }
 
 	/// <summary>Makes a path of the client absolute, and refuses one that no file system is to see.</summary>
 	/// <exception cref="SshSftpException">Thrown when the path holds a null character or is too long.</exception>
@@ -107,10 +119,47 @@ internal sealed class SshSftpServerAccess(
 		}
 
 		if (!granted
-			|| (held && !(await approver.ApproveAsync(new SshApprovalRequest(asked), cancellationToken).ConfigureAwait(false)).Approved)
-			|| !await DecidedAsync(path, operation, SshAuditOutcome.Success, cancellationToken).ConfigureAwait(false))
+			|| (held && !(await approver.ApproveAsync(new SshApprovalRequest(asked), cancellationToken).ConfigureAwait(false)).Approved))
 		{
 			throw await RefusedAsync(path, operation, cancellationToken).ConfigureAwait(false);
+		}
+
+		await AllowAsync(path, operation, cancellationToken).ConfigureAwait(false);
+	}
+
+	// What follows the grant: the middleware, then the record of the decision.
+	private async ValueTask AllowAsync(string path, SshPathOperation operation, CancellationToken cancellationToken = default)
+	{
+		bool refusedByMiddleware = false;
+
+		ValueTask<bool> RecordAllowedAsync(CancellationToken cancellationToken = default) =>
+			DecidedAsync(path, operation, SshAuditOutcome.Success, cancellationToken: cancellationToken);
+
+		bool allowed = Middleware is { } middleware
+			? await middleware.PassAsync(
+				() => new SshSftpMiddlewareContext
+				{
+					ServerName = middleware.ServerName,
+					RemoteEndPoint = middleware.RemoteEndPoint,
+					LocalEndPoint = middleware.LocalEndPoint,
+					Items = middleware.Items,
+					User = user,
+					Operation = operation,
+					Path = path,
+				},
+				RecordAllowedAsync,
+				async (name, token) =>
+				{
+					refusedByMiddleware = true;
+					_ = await DecidedAsync(path, operation, SshAuditOutcome.Denied, name ?? string.Empty, token).ConfigureAwait(false);
+				},
+				cancellationToken).ConfigureAwait(false)
+			: await RecordAllowedAsync(cancellationToken).ConfigureAwait(false);
+
+		if (!allowed)
+		{
+			// A refusal of a middleware is recorded already.
+			throw refusedByMiddleware ? Denied() : await RefusedAsync(path, operation, cancellationToken).ConfigureAwait(false);
 		}
 	}
 
@@ -149,22 +198,34 @@ internal sealed class SshSftpServerAccess(
 
 	private async ValueTask<SshSftpException> RefusedAsync(string path, SshPathOperation operation, CancellationToken cancellationToken)
 	{
-		_ = await DecidedAsync(path, operation, SshAuditOutcome.Denied, cancellationToken).ConfigureAwait(false);
+		_ = await DecidedAsync(path, operation, SshAuditOutcome.Denied, cancellationToken: cancellationToken).ConfigureAwait(false);
 
 		return Denied();
 	}
 
-	private ValueTask<bool> DecidedAsync(string path, SshPathOperation operation, SshAuditOutcome outcome, CancellationToken cancellationToken) =>
-		audit.RecordAsync(
-			new SshAuditEvent
-			{
-				Type = SshAuditEventTypes.POLICY_DECISION,
-				Time = default,
-				Outcome = outcome,
-				Action = operation.ToString(),
-				Target = path,
-			},
-			cancellationToken);
+	private ValueTask<bool> DecidedAsync(
+		string path,
+		SshPathOperation operation,
+		SshAuditOutcome outcome,
+		string? middleware = null,
+		CancellationToken cancellationToken = default)
+	{
+		SshAuditEvent decided = new()
+		{
+			Type = SshAuditEventTypes.POLICY_DECISION,
+			Time = default,
+			Outcome = outcome,
+			Action = operation.ToString(),
+			Target = path,
+		};
+
+		if (middleware is not null)
+		{
+			decided = decided with { Properties = new Dictionary<string, string>(StringComparer.Ordinal) { [MIDDLEWARE_PROPERTY] = middleware } };
+		}
+
+		return audit.RecordAsync(decided, cancellationToken);
+	}
 
 	public static SshSftpException Denied() => new("Permission denied.") { Status = SshSftpStatusCode.PermissionDenied };
 }

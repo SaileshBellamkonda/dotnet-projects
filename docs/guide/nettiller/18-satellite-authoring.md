@@ -275,9 +275,9 @@ Samples:
 
 | Sample | Shows |
 |---|---|
-| `samples/NetTiller.Sample` | The pack core ([the sample](02c-third-party-package-and-standalone-guarantee.md#a-third-party-package-the-sample)). |
-| `samples/NetTiller.Sample.Workflow` (`Abstractions`, `Steps`) | The `Sample/Echo` version `V1` step contract and `AddNetTillerSampleSteps`. |
-| `samples/NetTiller.Sample.DTFx` (`Abstractions`, `Activities`) | The `Sample/Echo` version `V1` activity contract and `AddNetTillerSampleActivities`. |
+| `samples/NetTiller/ThirdPartyExtension` | The pack core ([the sample](02c-third-party-package-and-standalone-guarantee.md#a-third-party-package-the-sample)). |
+| `samples/NetTiller/Workflow/ThirdPartyExtension` (`Abstractions`, `Steps`) | The `Sample/Echo` version `V1` step contract and `AddNetTillerSampleSteps`. |
+| `samples/NetTiller/DTFx/ThirdPartyExtension` (`Abstractions`, `Activities`) | The `Sample/Echo` version `V1` activity contract and `AddNetTillerSampleActivities`. |
 
 Both satellites use the pack `Sample` and the owner `GoldBull.NetTiller.Sample`, require the sample transport, and
 build their body from `ResolveTarget`, `CreateFailure`, `RunAsync` (`ChangesDevice = false`) and `BoundOutput`.

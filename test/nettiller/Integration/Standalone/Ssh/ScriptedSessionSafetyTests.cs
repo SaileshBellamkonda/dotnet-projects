@@ -29,7 +29,7 @@ public sealed class ScriptedSessionSafetyTests
 	#region Dispose deadlock: the server closes the channel as the client disposes
 
 	/// <summary>
-	/// Verifies the fix of the SSH.NET dispose deadlock. The server closes the channel at the very instant it echoes <c>exit</c> (zero delay), so the client's
+	/// Verifies that a close racing the close of the server never hangs and never leaks a slot. The server closes the channel at the very instant it echoes <c>exit</c> (zero delay), so the client's
 	/// stream dispose and the channel close race, thirty times in a row. Whatever the race does (a clean close or an abandoned one after
 	/// <c>SessionCloseTimeout</c>), the per-device slot must be released every time: the next operation on the same device runs, and no server connection stays open.
 	/// The number of abandoned closes is written to the test output; it may be zero.
@@ -38,14 +38,14 @@ public sealed class ScriptedSessionSafetyTests
 	public async Task SendCommandAsync_WhenTheServerClosesAtZeroDelay_AlwaysReleasesTheDeviceSlot()
 	{
 		// Arrange
-		using ScriptedRig rig = ScriptedRig.Start(
+		await using ScriptedRig rig = await ScriptedRig.StartAsync(
 			DEVICE_TYPE,
 			new ScriptedServerOptions { CloseDelay = TimeSpan.Zero },
 			configure: options =>
 			{
 				options.SessionCloseTimeout = TimeSpan.FromSeconds(1);
 				options.SessionAcquireTimeout = TimeSpan.FromSeconds(5);
-			});
+			}, cancellationToken: TestContext.Current.CancellationToken);
 		CancellationToken testToken = TestContext.Current.CancellationToken;
 		Stopwatch stopwatch = Stopwatch.StartNew();
 
@@ -81,14 +81,14 @@ public sealed class ScriptedSessionSafetyTests
 		{
 			for (int index = 0; index < DEVICES; index++)
 			{
-				rigs.Add(ScriptedRig.Start(
+				rigs.Add(await ScriptedRig.StartAsync(
 					DEVICE_TYPE,
 					new ScriptedServerOptions { CloseDelay = TimeSpan.Zero },
 					configure: options =>
 					{
 						options.SessionCloseTimeout = TimeSpan.FromSeconds(1);
 						options.SessionAcquireTimeout = TimeSpan.FromSeconds(5);
-					}));
+					}, cancellationToken: TestContext.Current.CancellationToken));
 			}
 
 			CancellationToken testToken = TestContext.Current.CancellationToken;
@@ -115,7 +115,7 @@ public sealed class ScriptedSessionSafetyTests
 		{
 			foreach (ScriptedRig rig in rigs)
 			{
-				rig.Dispose();
+				await rig.DisposeAsync();
 			}
 		}
 	}
@@ -132,7 +132,7 @@ public sealed class ScriptedSessionSafetyTests
 	public async Task SendCommandAsync_WhenCancelledInTheMiddleOfACommand_ReleasesTheDeviceSlot()
 	{
 		// Arrange
-		using ScriptedRig rig = ScriptedRig.Start(DEVICE_TYPE, _stallingServer, configure: options => options.SessionAcquireTimeout = TimeSpan.FromSeconds(5));
+		await using ScriptedRig rig = await ScriptedRig.StartAsync(DEVICE_TYPE, _stallingServer, configure: options => options.SessionAcquireTimeout = TimeSpan.FromSeconds(5), cancellationToken: TestContext.Current.CancellationToken);
 		using CancellationTokenSource cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
 		cancellation.CancelAfter(TimeSpan.FromSeconds(1));
 		Stopwatch stopwatch = Stopwatch.StartNew();
@@ -174,14 +174,14 @@ public sealed class ScriptedSessionSafetyTests
 				return Volatile.Read(ref busy) == 1;
 			},
 		};
-		using ScriptedRig rig = ScriptedRig.Start(
+		await using ScriptedRig rig = await ScriptedRig.StartAsync(
 			DEVICE_TYPE,
 			hungShell,
 			configure: options =>
 			{
 				options.ReadTimeout = TimeSpan.FromSeconds(40);
 				options.SessionAcquireTimeout = TimeSpan.FromSeconds(5);
-			});
+			}, cancellationToken: TestContext.Current.CancellationToken);
 		CancellationToken testToken = TestContext.Current.CancellationToken;
 		using CancellationTokenSource cancellation = CancellationTokenSource.CreateLinkedTokenSource(testToken);
 		cancellation.CancelAfter(TimeSpan.FromSeconds(1));
@@ -215,7 +215,7 @@ public sealed class ScriptedSessionSafetyTests
 	public async Task SendCommandAsync_WhenTheCommandNeverFinishes_ThrowsDeviceReadTimeoutExceptionAndReleasesTheSlot()
 	{
 		// Arrange
-		using ScriptedRig rig = ScriptedRig.Start(DEVICE_TYPE, _stallingServer, configure: options => options.SessionAcquireTimeout = TimeSpan.FromSeconds(5));
+		await using ScriptedRig rig = await ScriptedRig.StartAsync(DEVICE_TYPE, _stallingServer, configure: options => options.SessionAcquireTimeout = TimeSpan.FromSeconds(5), cancellationToken: TestContext.Current.CancellationToken);
 		CancellationToken testToken = TestContext.Current.CancellationToken;
 
 		Stopwatch stopwatch = Stopwatch.StartNew();
@@ -244,10 +244,10 @@ public sealed class ScriptedSessionSafetyTests
 	public async Task SendCommandAsync_WhenTheDeviceDoesNotEvenEchoTheCommand_FailsWithinTheReadTimeoutAndReleasesTheSlot()
 	{
 		// Arrange
-		using ScriptedRig rig = ScriptedRig.Start(
+		await using ScriptedRig rig = await ScriptedRig.StartAsync(
 			DEVICE_TYPE,
 			new ScriptedServerOptions { Stall = _stallingServer.Stall, EchoStalledLines = false },
-			configure: options => options.SessionAcquireTimeout = TimeSpan.FromSeconds(5));
+			configure: options => options.SessionAcquireTimeout = TimeSpan.FromSeconds(5), cancellationToken: TestContext.Current.CancellationToken);
 		CancellationToken testToken = TestContext.Current.CancellationToken;
 		Stopwatch stopwatch = Stopwatch.StartNew();
 
@@ -275,7 +275,7 @@ public sealed class ScriptedSessionSafetyTests
 	public async Task SendCommandAsync_WhileAnotherOperationHoldsTheSession_ThrowsDeviceBusyExceptionAfterTheAcquireTimeout()
 	{
 		// Arrange
-		using ScriptedRig rig = ScriptedRig.Start(DEVICE_TYPE, configure: options => options.SessionAcquireTimeout = TimeSpan.FromSeconds(1));
+		await using ScriptedRig rig = await ScriptedRig.StartAsync(DEVICE_TYPE, configure: options => options.SessionAcquireTimeout = TimeSpan.FromSeconds(1), cancellationToken: TestContext.Current.CancellationToken);
 		CancellationToken testToken = TestContext.Current.CancellationToken;
 		TaskCompletionSource holding = new(TaskCreationOptions.RunContinuationsAsynchronously);
 		TaskCompletionSource release = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -315,7 +315,7 @@ public sealed class ScriptedSessionSafetyTests
 	{
 		// Arrange
 		const string WRONG = "definitely-not-the-password";
-		using ScriptedRig rig = ScriptedRig.Start(DEVICE_TYPE, configure: options => options.Password = WRONG);
+		await using ScriptedRig rig = await ScriptedRig.StartAsync(DEVICE_TYPE, configure: options => options.Password = WRONG, cancellationToken: TestContext.Current.CancellationToken);
 
 		// Act
 		DeviceAuthenticationException failure = await Assert.ThrowsAsync<DeviceAuthenticationException>(
@@ -336,7 +336,7 @@ public sealed class ScriptedSessionSafetyTests
 	{
 		// Arrange
 		string wrongPin = new('A', 43);
-		using ScriptedRig mismatched = ScriptedRig.Start(DEVICE_TYPE);
+		await using ScriptedRig mismatched = await ScriptedRig.StartAsync(DEVICE_TYPE, cancellationToken: TestContext.Current.CancellationToken);
 		using ScriptedClient wrongPinned = ScriptedClient.Create(mismatched.Server, DEVICE_TYPE, configureSsh: ssh =>
 		{
 			ssh.HostKeyFingerprints.Clear();
@@ -369,7 +369,7 @@ public sealed class ScriptedSessionSafetyTests
 	{
 		// Arrange
 		DeviceScenario scenario = DeviceScenarios.For(DEVICE_TYPE);
-		using ScriptedSshServer server = scenario.StartServer(null, null);
+		await using ScriptedSshServer server = await scenario.StartServerAsync(null, null, cancellationToken: TestContext.Current.CancellationToken);
 		using ScriptedClient host = ScriptedClient.Create(
 			server,
 			"lab_os",

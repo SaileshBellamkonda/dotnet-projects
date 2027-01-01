@@ -126,7 +126,7 @@ public sealed class LabOrchestrationTests(SshLabFixture fixture) : IClassFixture
 			await lab.ApplySshdConfigAsync(["LogLevel INFO"], testToken);
 			await using DtfxHost oldPin = await StartAsync(lab, testToken);
 			await lab.RotateHostKeysAsync(cancellationToken: testToken);
-			string rotated = await lab.ReadHostKeyFingerprintAsync("ed25519", testToken);
+			string rotated = await lab.ReadHostKeyFingerprintAsync("ecdsa", testToken);
 			int loginsBefore = await lab.CountLogAsync("Accepted|Failed", testToken);
 
 			// Act

@@ -3,178 +3,184 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-using System.Net.Sockets;
-using System.Threading.Channels;
-
-using FxSsh;
-using FxSsh.Services;
+using LibraryChannel = GoldBull.Ssh.Channels.ISshChannel;
 
 namespace GoldBull.NetTiller.Protocol.Ssh;
 
 internal sealed partial class CarrierServer
 {
-	private void StartShell(SessionChannel channel)
+	private const int BLOCK_BYTES = 16 * 1024;
+
+	private Task StartShell(LibraryChannel channel)
 	{
 		if (_options.RawShell)
 		{
-			ShellPeer peer = new(channel);
+			ShellPeer peer = new(channel, _stopping);
 			Volatile.Write(ref _shell, peer);
-			channel.DataReceived += (_, data) => peer.OnData(data);
-			return;
+			return Task.Run(() => peer.ReadAsync(_stopping), CancellationToken.None);
 		}
 
-		StringBuilder line = new();
-		channel.DataReceived += (_, data) =>
-		{
-			foreach (byte b in data.Span)
-			{
-				if (b is (byte)'\n' or (byte)'\r')
-				{
-					if (line.Length > 0)
-					{
-						string command = line.ToString();
-						line.Clear();
-						RunShellCommand(channel, command);
-					}
-				}
-				else
-				{
-					_ = line.Append((char)b);
-				}
-			}
-		};
-
-		TrySend(channel, _options.ShellBanner + PROMPT);
+		return Task.Run(() => RunShellAsync(channel, _stopping), CancellationToken.None);
 	}
 
-	private void RunShellCommand(SessionChannel channel, string command)
+	// The commands run one after the other on the reader: a client of these scenarios sends the next one when it has the answer.
+	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "The end of the channel or of the connection ends the shell, however it shows.")]
+	private async Task RunShellAsync(LibraryChannel channel, CancellationToken cancellationToken = default)
+	{
+		StringBuilder line = new();
+		byte[] buffer = new byte[BLOCK_BYTES];
+		try
+		{
+			_ = await ServerChannel.TryWriteAsync(channel, _options.ShellBanner + PROMPT, cancellationToken);
+			int read;
+			while ((read = await channel.Stream.ReadAsync(buffer, cancellationToken)) > 0)
+			{
+				foreach (byte b in buffer.AsMemory(0, read).ToArray())
+				{
+					if (b is not ((byte)'\n' or (byte)'\r'))
+					{
+						_ = line.Append((char)b);
+					}
+					else if (line.Length > 0)
+					{
+						string command = line.ToString();
+						_ = line.Clear();
+						await RunShellCommandAsync(channel, command, cancellationToken);
+					}
+				}
+			}
+		}
+		catch (Exception ex) when (ex is not OutOfMemoryException)
+		{
+			_ = ex;
+		}
+	}
+
+	private static async Task RunShellCommandAsync(LibraryChannel channel, string command, CancellationToken cancellationToken = default)
 	{
 		string[] words = command.Split(' ', StringSplitOptions.RemoveEmptyEntries);
 		switch (words[0])
 		{
 			case "exit":
 				// The instant the client's disposal races with: no pause between the line and the close.
-				TryClose(channel, 0);
+				await ServerChannel.TryCloseAsync(channel, 0, CancellationToken.None);
 				break;
 			case "numbered" when words.Length == 2:
-				_ = Task.Run(() => SendNumbered(channel, int.Parse(words[1], CultureInfo.InvariantCulture)), _shutdown.Token);
+				await SendNumberedAsync(channel, int.Parse(words[1], CultureInfo.InvariantCulture), cancellationToken);
 				break;
 			case "utf8split":
-				_ = Task.Run(() => SendSplitUtf8(channel), _shutdown.Token);
+				await SendSplitUtf8Async(channel, cancellationToken);
 				break;
 			case "silent" when words.Length == 2:
-				_ = Task.Run(() => SendAfterSilence(channel, int.Parse(words[1], CultureInfo.InvariantCulture)), _shutdown.Token);
+				await Task.Delay(TimeSpan.FromSeconds(int.Parse(words[1], CultureInfo.InvariantCulture)), cancellationToken);
+				_ = await ServerChannel.TryWriteAsync(channel, "silent done\r\n" + PROMPT, cancellationToken);
 				break;
 			case "flood" when words.Length == 2:
-				_ = Task.Run(() => Flood(channel, long.Parse(words[1], CultureInfo.InvariantCulture), (byte)'y', closeAfterwards: false), _shutdown.Token);
+				await FloodAsync(channel, long.Parse(words[1], CultureInfo.InvariantCulture), (byte)'y', closeAfterwards: false, cancellationToken);
 				break;
 			default:
-				TrySend(channel, command + "\r\n" + PROMPT);
+				_ = await ServerChannel.TryWriteAsync(channel, command + "\r\n" + PROMPT, cancellationToken);
 				break;
 		}
 	}
 
-	private static void SendNumbered(SessionChannel channel, int count)
+	private static async Task SendNumberedAsync(LibraryChannel channel, int count, CancellationToken cancellationToken = default)
 	{
 		StringBuilder batch = new();
 		for (int i = 1; i <= count; i++)
 		{
 			_ = batch.Append(CultureInfo.InvariantCulture, $"line {i:D7}\r\n");
-			if (batch.Length >= MAX_DATA_PACKET_BYTES - 64 || i == count)
+			if (batch.Length >= BLOCK_BYTES - 64 || i == count)
 			{
-				TrySend(channel, batch.ToString());
+				if (!await ServerChannel.TryWriteAsync(channel, batch.ToString(), cancellationToken))
+				{
+					return;
+				}
+
 				_ = batch.Clear();
 			}
 		}
 
-		TrySend(channel, "numbered done\r\n" + PROMPT);
+		_ = await ServerChannel.TryWriteAsync(channel, "numbered done\r\n" + PROMPT, cancellationToken);
 	}
 
-	private static void SendSplitUtf8(SessionChannel channel)
+	private static async Task SendSplitUtf8Async(LibraryChannel channel, CancellationToken cancellationToken = default)
 	{
-		// One byte per packet: a two-byte, a three-byte and a four-byte character each cross a packet boundary.
+		// One byte per write, so one per packet: a two-byte, a three-byte and a four-byte character each cross a packet boundary.
 		foreach (byte b in Encoding.UTF8.GetBytes("café € \U0001F600"))
 		{
-			TrySend(channel, (byte[])[b]);
+			_ = await ServerChannel.TryWriteAsync(channel, (byte[])[b], cancellationToken);
 		}
 
-		TrySend(channel, "\r\n" + PROMPT);
+		_ = await ServerChannel.TryWriteAsync(channel, "\r\n" + PROMPT, cancellationToken);
 	}
 
-	private void SendAfterSilence(SessionChannel channel, int seconds)
+	private static async Task FloodAsync(LibraryChannel channel, long total, byte fill, bool closeAfterwards, CancellationToken cancellationToken = default)
 	{
-		try
-		{
-			Task.Delay(TimeSpan.FromSeconds(seconds), _shutdown.Token).GetAwaiter().GetResult();
-		}
-		catch (OperationCanceledException)
-		{
-			return;
-		}
-
-		TrySend(channel, "silent done\r\n" + PROMPT);
-	}
-
-	private static void Flood(SessionChannel channel, long total, byte fill, bool closeAfterwards)
-	{
-		byte[] packet = new byte[MAX_DATA_PACKET_BYTES];
-		Array.Fill(packet, fill);
+		byte[] block = new byte[BLOCK_BYTES];
+		Array.Fill(block, fill);
 		long remaining = total;
 		while (remaining > 0)
 		{
-			int count = (int)Math.Min(remaining, packet.Length);
-			TrySend(channel, packet.AsMemory(0, count));
+			int count = (int)Math.Min(remaining, block.Length);
+			if (!await ServerChannel.TryWriteAsync(channel, block.AsMemory(0, count), cancellationToken))
+			{
+				return;
+			}
+
 			remaining -= count;
 		}
 
 		if (closeAfterwards)
 		{
-			TryClose(channel, 0);
+			await ServerChannel.TryCloseAsync(channel, 0, CancellationToken.None);
 		}
 	}
 
 	/// <summary>
 	/// The raw interactive shell as a peer of the transport contract: it sends bytes to the client, ends the shell, records what the client wrote, and can stop consuming it.
 	/// </summary>
-	internal sealed class ShellPeer(SessionChannel channel)
+	[SuppressMessage("Design", "CA1001:Types that own disposable fields should be disposable", Justification = "A semaphore whose wait handle is never asked for holds nothing to dispose.")]
+	internal sealed class ShellPeer(LibraryChannel channel, CancellationToken stopping)
 	{
-		private readonly object _sync = new();
+		private readonly Lock _sync = new();
 
 		private readonly List<byte> _received = [];
 
-		private bool _paused;
+		// The writes of the peer and the writes it scheduled take their turn: a channel has one writer at a time.
+		private readonly SemaphoreSlim _writing = new(1, 1);
 
-		/// <summary>Sends bytes to the client in packets the server library accepts.</summary>
+		private TaskCompletionSource? _paused;
+
+		/// <summary>Sends bytes to the client.</summary>
 		/// <param name="data">The bytes.</param>
-		/// <returns><see langword="true"/> when every packet was handed to the connection; <see langword="false"/> when the client is gone, in which case the rest is dropped.</returns>
-		[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Once the client has closed the connection the server library fails with whatever its disposed socket throws (a connection exception, a null reference); a peer that is cut off ignores it.")]
-		internal bool Send(ReadOnlySpan<byte> data)
+		/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+		/// <returns><see langword="true"/> when they were handed to the connection; <see langword="false"/> when the client is gone, in which case the rest is dropped.</returns>
+		internal async Task<bool> SendAsync(ReadOnlyMemory<byte> data, CancellationToken cancellationToken = default)
 		{
-			for (int offset = 0; offset < data.Length; offset += MAX_DATA_PACKET_BYTES)
+			using CancellationTokenSource linked = CancellationTokenSource.CreateLinkedTokenSource(stopping, cancellationToken);
+			await _writing.WaitAsync(linked.Token).ConfigureAwait(false);
+			try
 			{
-				try
-				{
-					channel.SendData(data.Slice(offset, Math.Min(MAX_DATA_PACKET_BYTES, data.Length - offset)).ToArray());
-				}
-				catch (Exception ex) when (ex is not OutOfMemoryException)
-				{
-					_ = ex;
-					return false;
-				}
+				return await ServerChannel.TryWriteAsync(channel, data, linked.Token).ConfigureAwait(false);
 			}
-
-			return true;
+			finally
+			{
+				_ = _writing.Release();
+			}
 		}
 
 		/// <summary>Ends the shell the way a logout does: an end of file and a close with status zero.</summary>
-		internal void Close() => TryClose(channel, 0);
+		/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+		/// <returns>A task that completes when the close was sent or cannot be.</returns>
+		internal Task CloseAsync(CancellationToken cancellationToken = default) => ServerChannel.TryCloseAsync(channel, 0, cancellationToken);
 
-		/// <summary>Stops consuming what the client writes: the server library stops reading the channel, so the window of the client fills.</summary>
+		/// <summary>Stops consuming what the client writes, so the window of the client fills.</summary>
 		internal void PauseReading()
 		{
 			lock (_sync)
 			{
-				_paused = true;
+				_paused ??= new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 			}
 		}
 
@@ -183,8 +189,8 @@ internal sealed partial class CarrierServer
 		{
 			lock (_sync)
 			{
-				_paused = false;
-				Monitor.PulseAll(_sync);
+				_ = _paused?.TrySetResult();
+				_paused = null;
 			}
 		}
 
@@ -198,18 +204,34 @@ internal sealed partial class CarrierServer
 			}
 		}
 
-		/// <summary>Records the data of the client; blocks the server library while reading is paused.</summary>
-		/// <param name="data">The data.</param>
-		internal void OnData(ReadOnlyMemory<byte> data)
+		/// <summary>Records the data of the client until the end of its input; a paused reader keeps the block it has and takes no further one.</summary>
+		/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+		/// <returns>A task that completes at the end of the input or of the connection.</returns>
+		[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "The end of the channel or of the connection ends the reading, however it shows.")]
+		internal async Task ReadAsync(CancellationToken cancellationToken = default)
 		{
-			lock (_sync)
+			byte[] buffer = new byte[BLOCK_BYTES];
+			try
 			{
-				while (_paused)
+				int read;
+				while ((read = await channel.Stream.ReadAsync(buffer, cancellationToken).ConfigureAwait(false)) > 0)
 				{
-					_ = Monitor.Wait(_sync);
-				}
+					Task resumed;
+					lock (_sync)
+					{
+						resumed = _paused?.Task ?? Task.CompletedTask;
+					}
 
-				_received.AddRange(data.Span);
+					await resumed.WaitAsync(cancellationToken).ConfigureAwait(false);
+					lock (_sync)
+					{
+						_received.AddRange(buffer.AsSpan(0, read));
+					}
+				}
+			}
+			catch (Exception ex) when (ex is not OutOfMemoryException)
+			{
+				_ = ex;
 			}
 		}
 	}

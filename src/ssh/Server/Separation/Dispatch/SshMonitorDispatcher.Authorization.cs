@@ -3,7 +3,10 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using GoldBull.Ssh.Server.Authority;
 using GoldBull.Ssh.Server.Authorization;
+using GoldBull.Ssh.Server.Hosting;
+using GoldBull.Ssh.Server.Middleware;
 using GoldBull.Ssh.Server.Separation.Protocol;
 
 namespace GoldBull.Ssh.Server.Separation.Dispatch;
@@ -50,15 +53,17 @@ internal sealed partial class SshMonitorDispatcher
 			request.Correlation,
 			async () =>
 			{
+				// What makes an endpoint for a session is judged as the forwarding it asks for.
+				if (session is not null && request.Kind == SshMonitorAuthorizeKind.ChannelRequest && request.ChannelType == SshChannelTypes.SESSION
+					&& host.Settings.RunsAsAccount
+					&& host.Settings.AccountForwardings.FirstOrDefault(item => item.RequestName == request.RequestName) is { } forwarding)
+				{
+					return await ForwardRequestAsync(host, session, forwarding, request, cancellationToken).ConfigureAwait(false);
+				}
+
 				if (!await IsAllowedAsync(host, request, session, cancellationToken).ConfigureAwait(false))
 				{
 					return (Refused(SshMonitorRefusal.Denied), null);
-				}
-
-				if (session is not null && request.Kind == SshMonitorAuthorizeKind.ChannelRequest && host.Settings.RunsAsAccount
-					&& host.Settings.AccountForwardings.FirstOrDefault(item => item.RequestName == request.RequestName) is { } forwarding)
-				{
-					return await ForwardSessionAsync(host, session, forwarding, request.Data, cancellationToken).ConfigureAwait(false);
 				}
 
 				// What was allowed runs in the network process, where the monitor sees none of its traffic.
@@ -69,6 +74,48 @@ internal sealed partial class SshMonitorDispatcher
 			cancellationToken).ConfigureAwait(false);
 
 		return true;
+	}
+
+	private async Task<(SshMonitorMessage Reply, Action? Sent)> ForwardRequestAsync(
+		SshServerConnection host,
+		SshMonitorChannel session,
+		ISshAccountForwarding forwarding,
+		SshMonitorAuthorize request,
+		CancellationToken cancellationToken = default)
+	{
+		if (!host.Settings.ChannelRequestHandlers.Any(
+			handler => handler.ChannelType == request.ChannelType && handler.RequestName == request.RequestName))
+		{
+			return (Refused(SshMonitorRefusal.Denied), null);
+		}
+
+		// A drain or a termination waits for it, as for every request that is judged.
+		using IDisposable work = host.Work.Enter();
+		SshAuthorizationRequest asked = SshAuthorizationTarget.Request(
+			host.User, session, new SshRequest(request.RequestName, request.Data, WantReply: true));
+
+		// As in one process: where middleware may refuse the forwarding, the allowance of its request waits for them.
+		SshPendingAllowance allowance = new(token => SshServerRequestPipeline.RecordAllowedAsync(host, asked, token));
+
+		if (!await SshServerRequestPipeline.JudgesAsync(host, asked, host.Approvals.While(session.Closed), cancellationToken).ConfigureAwait(false)
+			|| (!SshServerRequestPipeline.Observes<SshForwardingMiddlewareContext>(host)
+				&& !await allowance.RecordAsync(cancellationToken).ConfigureAwait(false)))
+		{
+			return (Refused(SshMonitorRefusal.Denied), null);
+		}
+
+		(SshMonitorMessage Reply, Action? Sent) answer = await ForwardSessionAsync(
+			host,
+			session,
+			forwarding,
+			request.Data,
+			new SshForwardingAsk(SshAuthorizationKind.ChannelRequest, request.RequestName, allowance),
+			cancellationToken).ConfigureAwait(false);
+
+		// What did not come as far as the slot was allowed all the same.
+		_ = await allowance.RecordAsync(cancellationToken).ConfigureAwait(false);
+
+		return answer;
 	}
 
 	private async ValueTask<bool> IsAllowedAsync(

@@ -70,6 +70,10 @@ public interface ISshConnection : IAsyncDisposable
 	ValueTask<ISshChannel> OpenChannelAsync(string channelType, SshChannelOptions? options = null, CancellationToken cancellationToken = default);
 
 	/// <summary>Sends a global request.</summary>
+	/// <remarks>
+	/// A connection of a client records a request that asks the server to listen as it records a forwarding of its own,
+	/// and does not send one it cannot record.
+	/// </remarks>
 	/// <param name="request">The request.</param>
 	/// <param name="cancellationToken">
 	/// A <see cref="CancellationToken"/> to observe while waiting for the task to complete. Cancelling stops the wait;

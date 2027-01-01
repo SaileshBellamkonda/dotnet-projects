@@ -87,7 +87,7 @@ mpint examples, worked out from TRN-5 to TRN-7:
 |---|---|---|---|
 | TRN-13 | MUST | The client opens the connection. The transport runs over a stream that passes every byte value unchanged. | RFC 4253 section 4 |
 | TRN-14 | MUST | Both sides send `SSH-protoversion-softwareversion[ SP comments]` followed by CR LF. | RFC 4253 section 4.2 |
-| TRN-15 | MUST | `protoversion` is `2.0`. | RFC 4253 section 4.2 |
+| TRN-15 | MUST | `protoversion` is `2.0`; a client also takes a server's `1.99` as `2.0` (TRN-G3). | RFC 4253 sections 4.2 and 5.1 |
 | TRN-16 | MUST | The line is at most 255 bytes, CR LF included. | RFC 4253 section 4.2 |
 | TRN-17 | MUST NOT | The line contains no null byte. | RFC 4253 section 4.2 |
 | TRN-18 | MUST | `protoversion` and `softwareversion` are printable US-ASCII without whitespace or `-`. | RFC 4253 section 4.2 |
@@ -323,8 +323,8 @@ Each gap is a silent or ambiguous clause. The chosen reading is ours and binds t
 | Id | Source | Readings | Choice and reason |
 |---|---|---|---|
 | TRN-G1 | RFC 4253 section 4.2 | No limit on lines before the identification, or their length. | Cap both, 1024 lines and 8192 bytes per line, configurable. Bounds memory before authentication. |
-| TRN-G2 | RFC 4253 sections 4.2 and 5.1 | A bare LF is rejected, or tolerated for old peers. | Require CR LF. The tolerance exists for 1.x compatibility, which is out of scope. |
-| TRN-G3 | RFC 4253 sections 5 and 5.1 | `1.99` must be read as 2.0, or section 5 applies only to implementations with 1.x support. | Treat `1.99` as unsupported (reason 8). SSH-1 compatibility is out of scope. |
+| TRN-G2 | RFC 4253 sections 4.2 and 5.1 | A bare LF is rejected, or tolerated for old peers. | Require CR LF. One exception: a client takes a bare LF after a server's `1.99` identification, because section 5.1 tells such a server to send no CR. |
+| TRN-G3 | RFC 4253 sections 5 and 5.1 | `1.99` must be read as 2.0, or section 5 applies only to implementations with 1.x support. | A client reads a server's `1.99` as 2.0, as section 5.1 requires of every 2.0 client, and hashes the line as received. A server refuses a client's `1.99` (reason 8): section 5.1 describes it for servers only. SSH-1 itself stays out of scope. |
 | TRN-G4 | RFC 4253 section 4.2 | What a receiver does with `-` in `softwareversion` or other rule breaks. | Accept printable US-ASCII, reject null and control bytes and overlong lines. The character rule binds the sender. |
 | TRN-G5 | RFC 4253 section 6.1 | "Reasonable" length is not defined. | Default maximum 256 KiB, configurable, never below 35000; check before allocating. |
 | TRN-G6 | RFC 4253 section 6 | No behaviour for bad padding, bad alignment or a length below the minimum. | Before keys are on, and for a length that can be checked without decrypting, PROTOCOL_ERROR. Every failure found after decrypting (tag, MAC, padding, the packet's inner lengths, an encrypted packet length) ends the connection with one indistinct MAC_ERROR. Not revealing which check failed is GoldBull design; the source does not ask for it. |
@@ -348,7 +348,7 @@ Each gap is a silent or ambiguous clause. The chosen reading is ours and binds t
 | TRN-G24 | draft-ietf-sshm-strict-kex-03 section 3.2 | No reason code for a strict violation. | PROTOCOL_ERROR. |
 | TRN-G25 | draft-ietf-sshm-strict-kex-03 section 3.2 | Methods the draft does not list. | Permit exactly the messages the method declares. |
 | TRN-G26 | RFC 8308 section 3.2 | "A reasonable number" of messages has no bound, and the message need not come first. | Our client sends it as its next packet, which is stricter than the source; our server accepts it later. |
-| TRN-G27 | RFC 4251 section 5 | TRN-7 forbids unneeded mpint bytes and says nothing to a reader that meets them. | Reject them. |
+| TRN-G27 | RFC 4251 section 5 | TRN-7 forbids unneeded mpint bytes and says nothing to a reader that meets them. | Reject them, except redundant leading 0x00 bytes on `r` and `s` of an ECDSA signature being verified, which are skipped: peers send them with a correct signature. |
 | TRN-G28 | RFC 4253 section 4.2 | Whether the line cap of TRN-G1 counts CR LF. | It does. |
 | TRN-G29 | RFC 4253 section 6.1 | What the maximum of TRN-G5 counts, and the reason code over it. | The whole packet with its MAC or tag; PROTOCOL_ERROR, or MAC_ERROR when the length is known only after decrypting (TRN-G6). |
 | TRN-G30 | RFC 4253 sections 7.1 and 11.1 | No reason code is named for no common algorithm, an indicator name chosen as the method, or mismatched AEAD_AES choices. | KEY_EXCHANGE_FAILED. |

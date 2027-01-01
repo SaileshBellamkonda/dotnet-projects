@@ -17,9 +17,9 @@ public sealed class ExecSetupFailureTests
 	public async Task OpenExec_OnAClientThatWasDisconnected_IsAConnectionFailure_AndGivesTheSlotBack()
 	{
 		// Arrange
-		using CarrierServer server = new();
+		await using CarrierServer server = await CarrierServer.StartAsync(cancellationToken: Ct);
 		await using SshShellTransport transport = await SshHarness.ConnectAsync(server, Ct);
-		transport.Connection.Client.Disconnect();
+		await transport.Connection.Client.DisconnectAsync(cancellationToken: Ct);
 
 		// A disconnect that the caller asked for raises nothing the transport reacts to. If the connection were closing by now, the provider would refuse the open before the exec setup ran and
 		// this test would prove nothing.

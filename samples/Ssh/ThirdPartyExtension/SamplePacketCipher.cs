@@ -16,10 +16,11 @@ namespace GoldBull.Ssh.ThirdPartyExtension;
 /// Specification: none (GoldBull design).
 /// </para>
 /// </remarks>
+[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Constants of this repository are upper case.")]
 internal sealed class SamplePacketCipher : ISshPacketEncryptor, ISshPacketDecryptor
 {
-	private const int LengthFieldSize = 4;
-	private const int NonceSize = 12;
+	private const int LENGTH_FIELD_SIZE = 4;
+	private const int NONCE_SIZE = 12;
 
 	private readonly AesGcm _aes;
 	private readonly byte[] _iv;
@@ -36,11 +37,11 @@ internal sealed class SamplePacketCipher : ISshPacketEncryptor, ISshPacketDecryp
 	/// <inheritdoc/>
 	public void Encrypt(uint sequenceNumber, Span<byte> packet, Span<byte> tag)
 	{
-		Span<byte> nonce = stackalloc byte[NonceSize];
+		Span<byte> nonce = stackalloc byte[NONCE_SIZE];
 		WriteNonce(sequenceNumber, nonce);
 
-		Span<byte> body = packet[LengthFieldSize..];
-		_aes.Encrypt(nonce, body, body, tag, packet[..LengthFieldSize]);
+		Span<byte> body = packet[LENGTH_FIELD_SIZE..];
+		_aes.Encrypt(nonce, body, body, tag, packet[..LENGTH_FIELD_SIZE]);
 	}
 
 	/// <inheritdoc/>
@@ -49,13 +50,13 @@ internal sealed class SamplePacketCipher : ISshPacketEncryptor, ISshPacketDecryp
 	/// <inheritdoc/>
 	public bool TryDecrypt(uint sequenceNumber, Span<byte> packet, ReadOnlySpan<byte> tag)
 	{
-		Span<byte> nonce = stackalloc byte[NonceSize];
+		Span<byte> nonce = stackalloc byte[NONCE_SIZE];
 		WriteNonce(sequenceNumber, nonce);
 
-		Span<byte> body = packet[LengthFieldSize..];
+		Span<byte> body = packet[LENGTH_FIELD_SIZE..];
 		try
 		{
-			_aes.Decrypt(nonce, body, tag, body, packet[..LengthFieldSize]);
+			_aes.Decrypt(nonce, body, tag, body, packet[..LENGTH_FIELD_SIZE]);
 			return true;
 		}
 		catch (AuthenticationTagMismatchException)

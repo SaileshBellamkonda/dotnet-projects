@@ -31,6 +31,9 @@ public static class SampleNames
 	/// <summary>The name the sample audit sink is added under.</summary>
 	public const string AUDIT_SINK = "sample-audit";
 
+	/// <summary>The name the sample middleware is added under.</summary>
+	public const string COMMAND_MIDDLEWARE = "sample-command-check";
+
 	/// <summary>The contract version of the libraries that the sample was built for.</summary>
 	internal const int BUILT_FOR_CONTRACT = 1;
 }

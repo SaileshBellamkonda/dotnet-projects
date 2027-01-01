@@ -30,6 +30,7 @@ internal sealed class SmokeClient : IAsyncDisposable, ISshHostKeyVerifier, ISshP
 
 		builder.ConfigureForwarding(static forwarding => forwarding.AddTcpForwarding(SmokeServer.OWNER));
 		builder.ConfigureChannels(static channels => channels.AddSftpClient(SmokeServer.OWNER, static options => options.Enabled = true));
+		MiddlewareSteps.Register(builder, server.Trace);
 		_provider = services.BuildServiceProvider();
 	}
 

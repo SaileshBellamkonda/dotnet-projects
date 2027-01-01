@@ -14,7 +14,7 @@ namespace GoldBull.NetTiller.Protocol.Ssh;
 [SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The base class disposes the harness of each scenario.")]
 public sealed class SshExecEndpointContractTests : EndpointContractTests
 {
-	protected override ValueTask<IEndpointContractHarness> CreateHarnessAsync() => ValueTask.FromResult<IEndpointContractHarness>(SshExecEndpointContractHarness.Create());
+	protected override async ValueTask<IEndpointContractHarness> CreateHarnessAsync() => await SshExecEndpointContractHarness.CreateAsync(cancellationToken: TestContext.Current.CancellationToken);
 
 	/// <summary>
 	/// Verifies that the endpoint that runs here over SSH names no type of the SSH package.

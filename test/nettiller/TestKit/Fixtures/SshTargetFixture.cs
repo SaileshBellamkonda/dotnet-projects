@@ -69,7 +69,7 @@ public sealed partial class SshTargetFixture : IAsyncLifetime
 
 	private const string CONTAINER_USER = "nt";
 
-	private const string HOST_KEY_FILE = "/config/ssh_host_keys/ssh_host_ed25519_key.pub";
+	private const string HOST_KEY_FILE = "/config/ssh_host_keys/ssh_host_ecdsa_key.pub";
 
 	private const string READY_MESSAGE = "\\[ls\\.io-init\\] done\\.";
 

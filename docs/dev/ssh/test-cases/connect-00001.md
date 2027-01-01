@@ -43,3 +43,10 @@ Clause ids are requirements and gaps of the specification digest, indexed from [
 - Preconditions: A server that accepts and never speaks; a controlled clock and the default handshake timeout.
 - Input: Connect.
 - Expected: The connect fails once 30 seconds have passed, as a disconnected connection.
+
+## TC-CONNECT-007 Server identification
+
+- Clause: TRN-14 (RFC 4253 section 4.2); GoldBull design: a caller can read the line the server sent
+- Preconditions: A server that identifies itself as `SSH-2.0-TestServer_1 lab build`.
+- Input: A connect with a trusted host key and a password.
+- Expected: The connection gives that line, without CR LF.

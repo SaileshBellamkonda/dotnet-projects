@@ -28,6 +28,13 @@ await using SshTcpForwarding forwarding = await connection.ForwardLocalTcpAsync(
 
 Listening on a port below 1024 needs the server's `PrivilegedPortUsers` to name the user.
 
+## Approval, audit and middleware
+
+Agent and X11 forwarding are judged by the forwarding policies of the server, as TCP forwarding is: a rule can hold one
+for approval, and the decision is recorded. A channel request handler of your own that listens for a session implements
+`ISshServerForwardingRequestHandler`, so that the server judges it; it asks no policy itself.
+[Middleware](extensibility.md#middleware) can refuse a forwarding on either side.
+
 ## Jump hosts
 
 `ConnectThroughAsync` reaches a target through one jump host after another. Each later connection runs inside a

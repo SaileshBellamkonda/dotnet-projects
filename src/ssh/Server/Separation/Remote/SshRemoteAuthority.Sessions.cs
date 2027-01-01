@@ -32,7 +32,7 @@ internal sealed partial class SshRemoteAuthority
 	/// <exception cref="SshChannelOpenException">Thrown when the monitor refuses it.</exception>
 	public async ValueTask PrepareSessionAsync(CancellationToken cancellationToken = default)
 	{
-		if (await AskAsync(new SshMonitorOpenSession(), cancellationToken).ConfigureAwait(false) is not SshMonitorOpened opened)
+		if (await AskDecisionAsync(new SshMonitorOpenSession(), cancellationToken).ConfigureAwait(false) is not SshMonitorOpened opened)
 		{
 			throw new SshChannelOpenException("Authorization refused the channel.")
 			{
@@ -92,7 +92,7 @@ internal sealed partial class SshRemoteAuthority
 				WantReply = request.WantReply,
 				Data = request.Data.ToArray(),
 			};
-			bool done = await AskAsync(asked, cancellationToken).ConfigureAwait(false) is SshMonitorDone;
+			bool done = await AskDecisionAsync(asked, cancellationToken).ConfigureAwait(false) is SshMonitorDone;
 
 			if (done && !session.Started
 				&& request.Name is SshSessionRequestNames.EXEC or SshSessionRequestNames.SHELL or SshSessionRequestNames.SUBSYSTEM)

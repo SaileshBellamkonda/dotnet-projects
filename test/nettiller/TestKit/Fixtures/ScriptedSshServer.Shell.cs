@@ -7,22 +7,43 @@ using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Threading.Channels;
 
-using FxSsh;
-using FxSsh.Algorithms;
-using FxSsh.Services;
+using LibraryChannel = GoldBull.Ssh.Channels.ISshChannel;
 
 namespace GoldBull.NetTiller.TestKit.Fixtures;
 
 internal sealed partial class ScriptedSshServer
 {
+	private Shell CreateShell(LibraryChannel channel, Connection connection)
+	{
+		ScriptedFault? fault = connection.Fault;
+		bool FaultOnLine(string line)
+		{
+			if (fault is not { Stage: ScriptedFaultStage.ShellLine } || (fault.LinePrefix is not null && !line.StartsWith(fault.LinePrefix, StringComparison.Ordinal)))
+			{
+				return false;
+			}
+
+			Disconnect(channel.Connection, fault, connection.Position);
+			return true;
+		}
+
+		return new Shell(channel, connection.Ended.Task, _transportFactory ?? AttachDevice(), _options, _errors.Enqueue, _stalledLines.Enqueue, _mismatches.Enqueue, FaultOnLine, _shutdown.Token);
+	}
+
+	// Makes the simulated device of a new shell and remembers it, before the shell starts, so that a test that reads Devices as soon as the shell opened finds it.
+	private Func<ManualTimeProvider, IDeviceTransport> AttachDevice()
+	{
+		ScriptedDevice device = _deviceFactory!();
+		_devices.Enqueue(device);
+		return device.Attach;
+	}
+
 	/// <summary>
 	/// The pump of one shell: client bytes to lines to the simulator, and the simulator's output back to the client.
 	/// </summary>
 	private sealed class Shell
 	{
-		private readonly SessionChannel _channel;
-
-		private readonly ChannelDataTap _tap;
+		private readonly LibraryChannel _channel;
 
 		private readonly Task _sessionEnded;
 
@@ -44,17 +65,16 @@ internal sealed partial class ScriptedSshServer
 
 		private readonly StringBuilder _typed = new();
 
-		// Set when the client closed the channel or its session ended (NetTiller closes the connection client first and sends no channel close): whatever the pump still has to say (the echo
+		// Set when the channel closed or the connection ended (NetTiller closes the connection client first and sends no channel close): whatever the pump still has to say (the echo
 		// of the logout it processes last) has nobody to hear it.
 		private volatile bool _clientClosed;
 
-		internal Shell(SessionChannel channel, ChannelDataTap tap, Task sessionEnded, Func<ManualTimeProvider, IDeviceTransport> attach, ScriptedServerOptions options, Action<string> report, Action<string> stalled, Action<string> mismatched, Func<string, bool> faultOnLine, CancellationToken shutdown)
+		internal Shell(LibraryChannel channel, Task sessionEnded, Func<ManualTimeProvider, IDeviceTransport> attach, ScriptedServerOptions options, Action<string> report, Action<string> stalled, Action<string> mismatched, Func<string, bool> faultOnLine, CancellationToken shutdown)
 		{
 			_stalled = stalled;
 			_mismatched = mismatched;
 			_faultOnLine = faultOnLine;
 			_channel = channel;
-			_tap = tap;
 			_sessionEnded = sessionEnded;
 			_attach = attach;
 			_options = options;
@@ -64,27 +84,15 @@ internal sealed partial class ScriptedSshServer
 
 		internal Task Start()
 		{
-			_tap.Subscribe(_channel.ServerChannelId, OnData);
-			_channel.CloseReceived += (_, _) =>
-			{
-				_clientClosed = true;
-				_ = _inbox.Writer.TryComplete();
-
-				// A server answers the close of the client with its own (RFC 4254 section 5.3); FxSsh does not, and SSH.NET then waits for its ChannelCloseTimeout (one second).
-				TryClose();
-			};
-			_channel.EofReceived += (_, _) => _ = _inbox.Writer.TryComplete();
-			_ = _sessionEnded.ContinueWith(static (_, state) => ((Shell)state!).OnSessionEnded(), this, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+			_ = _channel.Closed.ContinueWith(static (_, state) => ((Shell)state!)._clientClosed = true, this, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+			_ = _sessionEnded.ContinueWith(static (_, state) => ((Shell)state!)._clientClosed = true, this, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
 			return Task.Run(RunAsync, CancellationToken.None);
 		}
 
-		private void OnSessionEnded()
-		{
-			_clientClosed = true;
-			_ = _inbox.Writer.TryComplete();
-		}
+		/// <summary>Ends the lines of the shell once everything the client sent was taken.</summary>
+		internal void EndOfInput() => _ = _inbox.Writer.TryComplete();
 
-		private void OnData(ReadOnlyMemory<byte> data)
+		internal void OnData(ReadOnlyMemory<byte> data)
 		{
 			// SSH may split or coalesce writes: collect until a line terminator (a lone CR is what a terminal sends for Enter).
 			_ = _typed.Append(Encoding.UTF8.GetString(data.Span));
@@ -126,7 +134,7 @@ internal sealed partial class ScriptedSshServer
 						_stalled(line.TrimEnd('\n'));
 						if (_options.EchoStalledLines)
 						{
-							_channel.SendData(Encoding.UTF8.GetBytes(line.TrimEnd('\n') + "\r\n"));
+							await SendAsync(Encoding.UTF8.GetBytes(line.TrimEnd('\n') + "\r\n"), _shutdown);
 						}
 
 						continue;
@@ -140,7 +148,7 @@ internal sealed partial class ScriptedSshServer
 					{
 						// A replayed device that does not expect the line: the diff stays at the server, the channel ends, and nothing of the diff reaches the client.
 						_mismatched(mismatch.Message);
-						TryClose();
+						await TryCloseAsync(_channel, 0);
 						return;
 					}
 
@@ -168,7 +176,7 @@ internal sealed partial class ScriptedSshServer
 					_report("Shell pump failed: " + SocketFailureText(ex));
 				}
 
-				TryClose();
+				await TryCloseAsync(_channel, 0);
 			}
 		}
 
@@ -179,7 +187,7 @@ internal sealed partial class ScriptedSshServer
 				return true;
 			}
 
-			// FxSsh drops the socket of a session before it raises Disconnected, so a pump that fails in between is judged when the session has ended.
+			// A pump that fails on a connection that is going down is judged when the connection has ended.
 			try
 			{
 				await _sessionEnded.WaitAsync(_sessionEndGrace, _shutdown).ConfigureAwait(false);
@@ -204,7 +212,7 @@ internal sealed partial class ScriptedSshServer
 				if (text.Length > 0)
 				{
 					Trace(">> " + text);
-					SendInPackets(Encoding.UTF8.GetBytes(text));
+					await SendAsync(Encoding.UTF8.GetBytes(text), _shutdown);
 					continue;
 				}
 
@@ -218,12 +226,12 @@ internal sealed partial class ScriptedSshServer
 			}
 		}
 
-		/// <summary>Sends bytes to the client in channel-data packets no larger than <see cref="MAX_DATA_PACKET_BYTES"/>, in order.</summary>
-		private void SendInPackets(byte[] data)
+		// Waits while the client takes nothing; the library cuts the bytes into packets.
+		private async Task SendAsync(byte[] data, CancellationToken cancellationToken = default)
 		{
-			for (int offset = 0; offset < data.Length && !_clientClosed; offset += MAX_DATA_PACKET_BYTES)
+			if (!_clientClosed)
 			{
-				_channel.SendData(data.AsSpan(offset, Math.Min(MAX_DATA_PACKET_BYTES, data.Length - offset)).ToArray());
+				await _channel.Stream.WriteAsync(data, cancellationToken);
 			}
 		}
 
@@ -235,7 +243,7 @@ internal sealed partial class ScriptedSshServer
 				await Task.Delay(_options.CloseDelay, _shutdown);
 			}
 
-			TryClose();
+			await TryCloseAsync(_channel, 0);
 		}
 
 		private static void Trace(string message)
@@ -247,21 +255,6 @@ internal sealed partial class ScriptedSshServer
 				{
 					File.AppendAllText(_tracePath, string.Create(CultureInfo.InvariantCulture, $"[{DateTime.UtcNow:HH:mm:ss.fff}] {text}{Environment.NewLine}"));
 				}
-			}
-		}
-
-		[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Closing a channel that the client (or the server) already closed can fail in FxSsh in ways that carry no information; the close is best effort and must never raise into FxSsh's message loop.")]
-		private void TryClose()
-		{
-			try
-			{
-				_channel.SendEof();
-				_channel.SendClose(0);
-			}
-			catch (Exception ex) when (ex is not OutOfMemoryException)
-			{
-				// The channel is already closed, or the client already went away.
-				_ = ex;
 			}
 		}
 	}

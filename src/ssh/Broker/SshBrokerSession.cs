@@ -470,7 +470,10 @@ internal sealed class SshBrokerSession : IAsyncDisposable
 			return;
 		}
 
-		SshAuditOutcome outcome = shared is null ? SshAuditOutcome.Failure : SshAuditOutcome.Success;
+		// A target a middleware of the broker's client refused is denied; what only went wrong has failed.
+		SshAuditOutcome outcome = shared is not null ? SshAuditOutcome.Success
+			: failure == SshBrokerProtocol.TARGET_REFUSED ? SshAuditOutcome.Denied
+			: SshAuditOutcome.Failure;
 
 		try
 		{
@@ -628,6 +631,18 @@ internal sealed class SshBrokerSession : IAsyncDisposable
 		catch (SshChannelOpenException refused)
 		{
 			failure = refused.FailureReason;
+
+			// The event that allowed it came before the middleware of the broker's client was asked.
+			if (refused.InnerException is SshClientMiddlewareRefusedException)
+			{
+				_ = await _services.Audit.DeniedAsync(
+					shared.Target,
+					_process,
+					destination is null ? SshAuditEventTypes.CHANNEL : SshAuditEventTypes.FORWARDING,
+					destination is null ? null : type,
+					destination ?? type,
+					CancellationToken.None).ConfigureAwait(false);
+			}
 		}
 		catch (Exception)
 		{

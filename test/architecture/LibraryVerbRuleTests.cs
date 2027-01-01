@@ -53,7 +53,7 @@ public class LibraryVerbRuleTests
 			"src/nettiller/Governance/Workflow/Steps/NetTiller.Governance.Workflow.Steps.csproj",
 			"src/nettiller/Governance/NetTiller.Governance.csproj",
 			"src/foundation/Http/Http.csproj",
-			"samples/NetTiller.Sample/NetTiller.Sample.csproj",
+			"samples/NetTiller/ThirdPartyExtension/NetTiller.Sample.csproj",
 		];
 
 		// Act
@@ -84,7 +84,7 @@ public class LibraryVerbRuleTests
 			"src/nettiller/Governance/Rules.cs",
 			"src/nettiller/Governance/NetTiller.Governance.csproj",
 			"src/foundation/Http/Http.csproj",
-			"samples/NetTiller.Sample/NetTiller.Sample.csproj",
+			"samples/NetTiller/ThirdPartyExtension/NetTiller.Sample.csproj",
 		];
 
 		// Act

@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using GoldBull.Ssh.Sftp.Client.Middleware;
+
 namespace GoldBull.Ssh.Sftp.Client;
 
 /// <summary>Copies a folder of the server into a local one.</summary>
@@ -230,7 +232,20 @@ internal sealed class SshSftpFolderDownload
 		}
 	}
 
-	private async Task CopyFileAsync(string source, string target, CancellationToken cancellationToken)
+	// Asked about once, before anything of the file is read from the server or written here.
+	private async Task CopyFileAsync(string source, string target, CancellationToken cancellationToken) =>
+		_ = await _client.TransferAsync(
+			SshSftpClientOperation.OpenForReading,
+			source,
+			async token =>
+			{
+				await CopyContentAsync(source, target, token).ConfigureAwait(false);
+
+				return true;
+			},
+			cancellationToken).ConfigureAwait(false);
+
+	private async Task CopyContentAsync(string source, string target, CancellationToken cancellationToken = default)
 	{
 		string partial = Path.Combine(Path.GetDirectoryName(target)!, SshSftpLocalPaths.PartialName(Path.GetFileName(target)));
 		SshSftpLocalPaths.RefuseLink(target, source);

@@ -127,12 +127,15 @@ git ls-files --eol -m | rg 'w/(mixed|lf)'                                       
 foundation/      → foundation/ only
 any project      → foundation/                 ✅
 within a product → any tier                    ✅  but a DTFx-named project never reaches a Workflow-named one, or back
-across products  → ❌  except berth → ssh (above), and the engine edge: a nettiller/servicenow/opsrotaplus project with a Workflow name
+across products  → ❌  except berth → ssh and NetTiller.Protocol.Ssh → Ssh.Client (below), and the engine edge: a nettiller/servicenow/opsrotaplus project with a Workflow name
                    segment below a Workflow folder → Workflow; a nettiller/servicenow project with a DTFx segment
                    below a DTFx folder → DTFx.Core; never both
                    (that Workflow layer may also run Workflow.Analyzers, as an analyzer-only reference)
-ssh/               → ssh/ and foundation/ only; never referenced by another product (Apps.* and berth exempt); no SSH
-                     library; no third-party cryptography package under src/ssh/
+ssh/               → ssh/ and foundation/ only; never referenced by another product (Apps.* and berth exempt); under
+                     src/nettiller only NetTiller.Protocol.Ssh declares a reference, and only to Ssh.Client (consumers
+                     reach what Ssh.Client reaches); test/nettiller may reference any ssh project; no SSH library; no
+                     third-party cryptography package under src/ssh/, except BouncyCastle.Cryptography in
+                     Ssh.Algorithms.BouncyCastle
 protocol packages  ❌  under src/, except from Apps.* and from NetTiller.Protocol.<X>.Workflow.Steps /
                    .DTFx.Activities (their own NetTiller.Protocol.<X> only)
 Apps.*           → anything                    ✅  composition roots wire DI across products

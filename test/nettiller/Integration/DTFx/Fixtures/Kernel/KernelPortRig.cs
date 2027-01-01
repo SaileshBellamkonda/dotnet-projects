@@ -11,7 +11,7 @@ namespace GoldBull.Integration.NetTiller.DTFx;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The vendor CLI is the in-process FxSsh scripted server on 127.0.0.1, so NetTiller needs no published port; the port under test is the device end of <see cref="Link"/> (<c>ethK</c> on the device
+/// The vendor CLI is the in-process scripted SSH server on 127.0.0.1, so NetTiller needs no published port; the port under test is the device end of <see cref="Link"/> (<c>ethK</c> on the device
 /// node), reached through the platform's own name for it (<see cref="PortName"/>: <c>GigabitEthernet0/1</c>, or <c>ethK</c> itself for Linux and VyOS, which print Linux names). A condition is
 /// arranged in the kernel before the rig is returned and checked by reading the kernel back: <see cref="PortCondition.OperDown"/> is the peer end taken down, a genuine loss of carrier.
 /// The rig has no err-disabled condition (the kernel has none) and no <see cref="PortRig.State"/> to flip: a test that wants the port to recover or drop acts on the peer, through <see cref="Link"/>.
@@ -20,7 +20,7 @@ namespace GoldBull.Integration.NetTiller.DTFx;
 /// What a scenario asserts about the end of a run is read from the kernel by an independent command (<see cref="ReadDeviceAsync"/>, <see cref="ReadPeerAsync"/>), never from this rig's cached state.
 /// </para>
 /// </remarks>
-internal sealed class KernelPortRig : IDisposable
+internal sealed class KernelPortRig : IAsyncDisposable
 {
 	// The recovery window of a run that is expected to recover: the poll ends as soon as the port is up, so a long window costs nothing, and an exec that is slow under load cannot expire it.
 	private static readonly TimeSpan _recoveryTimeout = TimeSpan.FromSeconds(30);
@@ -34,7 +34,6 @@ internal sealed class KernelPortRig : IDisposable
 		State = state;
 		Names = names;
 		PortName = portName;
-		Server = new ScriptedSshServer(SimulatedPortDevices.Ports(platform, state, names, Log, Faults));
 	}
 
 	/// <summary>Gets the platform.</summary>
@@ -59,7 +58,7 @@ internal sealed class KernelPortRig : IDisposable
 	public PortFaults Faults { get; } = new();
 
 	/// <summary>Gets the SSH server that plays the device.</summary>
-	public ScriptedSshServer Server { get; }
+	public ScriptedSshServer Server { get; private set; } = null!;
 
 	/// <summary>Creates a rig: takes the next link of the lab, arranges the condition of the port in the kernel, and starts the device.</summary>
 	/// <param name="lab">The lab.</param>
@@ -87,7 +86,9 @@ internal sealed class KernelPortRig : IDisposable
 
 		await ArrangeAsync(link, condition, cancellationToken);
 		ContainerLabInterfaceState state = new(lab.Exec, lab.DeviceNode, snapshotLifetime: snapshotLifetime);
-		return new KernelPortRig(platform, link, state, names, portName);
+		KernelPortRig rig = new(platform, link, state, names, portName);
+		rig.Server = await ScriptedSshServer.StartAsync(SimulatedPortDevices.Ports(platform, state, names, rig.Log, rig.Faults), cancellationToken: cancellationToken);
+		return rig;
 	}
 
 	/// <summary>Gets a target for the device, naming its device type (<see langword="null"/> to make the orchestration detect it).</summary>
@@ -146,7 +147,7 @@ internal sealed class KernelPortRig : IDisposable
 	}
 
 	/// <inheritdoc/>
-	public void Dispose() => Server.Dispose();
+	public ValueTask DisposeAsync() => Server.DisposeAsync();
 
 	private static async Task ArrangeAsync(LinkWithPeer link, PortCondition condition, CancellationToken cancellationToken)
 	{

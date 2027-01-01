@@ -129,11 +129,11 @@ comes from the resolved credentials, not from these options.
 | `HostKeyVerification` | `Strict` | `Strict` requires a pinned fingerprint and refuses an unpinned endpoint *before a socket is opened*; `AcceptAny` accepts any key and logs a warning with the fingerprint (bootstrap and throw-away labs only). |
 | `HostKeyFingerprints` | empty | Trusted SHA-256 fingerprints (43 unpadded base64 characters, optional `SHA256:` prefix and padding) keyed by endpoint. See below. |
 | `JumpHost` | `null` | `SshJumpHostOptions` (`Host`, `Port` = 22, `Username`, `Password`, `PrivateKey`, `PrivateKeyPath`, `PrivateKeyPassphrase`): one bastion hop through which the device connection is tunnelled. Its host key is pinned like a device's; the device behind it is verified against the pin of the device, never against the loopback address of the tunnel. |
-| `KeepAliveInterval` | 10 s | Traffic that keeps firewall and address-translation state alive; `TimeSpan.Zero` disables. It does not detect a dead peer (it needs no reply): only read timeouts detect a frozen device. The probes a server sends itself (OpenSSH `ClientAliveInterval`) are always answered. |
+| `KeepAliveInterval` | 10 s | Traffic that keeps firewall and address-translation state alive (a global request that asks for no reply); `TimeSpan.Zero` disables. It does not detect a dead peer: only read timeouts detect a frozen device. The probes a server sends itself (OpenSSH `ClientAliveInterval`) are always answered. |
 | `AllowKeyboardInteractive` | `true` | Answer the first keyboard-interactive prompt of the exchange with the password, whatever its text; any further prompt (a password change, a one-time code) is not answered and fails the attempt as `DeviceAuthenticationException` ([section 9](09-security-model.md#9-security-model)). |
 | `MaxConcurrentChannels` | `4` | Channels the connection may have open at once, the shell included (1 to 100; the shell, a file transfer and a forwarded port by default). A channel beyond the budget is refused at once with a `DeviceBusyException`; a server that allows fewer sessions than this value (`MaxSessions` of OpenSSH) refuses the channel itself, which is reported the same way. |
 | `DefaultPort` | `null` | The port of a device reached over SSH when neither the target nor `NetTillerOptions.Port` names one; `null` means `SshOptions.DEFAULT_PORT` (22). 1 to 65535. Binds from `NetTiller:Ssh:DefaultPort` or the section of a keyed domain. The descriptor of the protocol reads it once, when it is first resolved. |
-| `ConfigureConnectionInfo` | `null` | Callback that adjusts the SSH.NET `ConnectionInfo` last (algorithms, proxy). Code only; not bindable from configuration. The library offers modern algorithms first and keeps the legacy ones that classic network operating systems require; remove the ones a fleet does not need, or add one it does not offer. The hook must not block. |
+| `ConfigureConnectionIdentity` | `null` | Callback that changes what a connection is opened with (`SshConnectionIdentity`), for the device and for the jump host: a proxy as `CarrierConnector`, one expected host key, other authentication methods. The host-key pins always decide, and a device behind a jump host is always reached through it. Code only; not bindable from configuration. The hook must not block. Algorithms are added with `UpdateSshClient` ([SSH client](#ssh-client-and-algorithms)). |
 
 The public constants of the class are `SshOptions.PROTOCOL_KEY` (`"ssh"`, the key under which the domain records its
 session protocol), `DEFAULT_PORT` (22), `DEFAULT_MAX_CONCURRENT_CHANNELS` (4), `MAX_ALLOWED_CONCURRENT_CHANNELS` (100)
@@ -169,6 +169,63 @@ dotnet run -- "--NetTiller:Ssh:HostKeyFingerprints:10.0.0.5@2222=SHA256:<43 base
 
 To discover a fingerprint, connect once with `AcceptAny` (or run `ssh-keyscan`) and use `TestConnectionAsync`, which
 reports the presented `HostKeyFingerprintSha256`; a rejected key also reports it.
+
+#### SSH client and algorithms
+
+The transport runs on the [SSH client](../ssh/client.md) of the `GoldBull.Ssh` packages, and each credential domain has a
+client of its own. The client offers [the algorithms the SSH libraries build in](../ssh/index.md#algorithms). No option
+turns older ones on. An application references a package and registers it for the domain with `UpdateSshClient`:
+
+```csharp
+services.AddNetTiller("NetTiller")
+    .UseSshProtocol("NetTiller:Ssh")
+    .UpdateSshClient(ssh => ssh.ConfigureAlgorithms(algorithms => algorithms.AddLegacyAlgorithms("MyApplication")));
+```
+
+| The device needs | Package and verb |
+|---|---|
+| `ssh-rsa` (RSA with SHA-1), CBC ciphers or `hmac-sha1` | `GoldBull.Ssh.Algorithms.Legacy`, `AddLegacyAlgorithms` |
+| Finite-field Diffie-Hellman with SHA-2, curve25519 or Ed25519 | `GoldBull.Ssh.Algorithms.BouncyCastle`, `AddBouncyCastleAlgorithms` |
+| Diffie-Hellman with SHA-1 | `GoldBull.Ssh.Algorithms.BouncyCastle`, `AddBouncyCastleSha1KeyExchanges` |
+
+MikroTik RouterOS needs the BouncyCastle package. The default settings of 7.23.8 offer curve25519 and finite-field
+Diffie-Hellman for the key exchange, and no ECDH on a NIST curve, so no connection is made without
+`AddBouncyCastleAlgorithms`. Its host key, ciphers and MACs need nothing added.
+
+A connection that finds no common algorithm fails with `DeviceConnectionException`; its message names the category that
+did not match and these packages. See [Extending SSH](../ssh/extensibility.md#algorithms-from-another-library).
+
+#### Private keys
+
+A private key is read as PKCS#8 (`BEGIN PRIVATE KEY`, or `BEGIN ENCRYPTED PRIVATE KEY` with AES-256-CBC and PBKDF2 with
+HMAC-SHA-256), or as unencrypted PKCS#1 (`BEGIN RSA PRIVATE KEY`) or SEC1 (`BEGIN EC PRIVATE KEY`). Not read: the OpenSSH
+format (`BEGIN OPENSSH PRIVATE KEY`, which `ssh-keygen` writes by default) and passphrase-protected PEM of the old
+OpenSSL layout (with a `Proc-Type` line). To convert an RSA or ECDSA key, work on a copy, because `ssh-keygen -p`
+rewrites the file:
+
+```bash
+ssh-keygen -p -m PEM -N "" -f id_key
+openssl pkcs8 -topk8 -v2 aes-256-cbc -v2prf hmacWithSHA256 -in id_key -out id_key.p8
+```
+
+The first command writes an unencrypted PEM key, and asks for the old passphrase if the key has one. The second protects
+it again with a passphrase of your choice; delete the unencrypted copy afterwards. An Ed25519 key needs the BouncyCastle
+package and a PKCS#8 file, or a new ECDSA or RSA key.
+
+#### Upgrading from the SSH.NET transport
+
+The transport used SSH.NET before. An application that upgrades checks these points:
+
+- `SshOptions.ConfigureConnectionInfo` is removed. Register algorithms with `UpdateSshClient`, and change a single
+  connection (a proxy, for example) with `ConfigureConnectionIdentity`.
+- Keys in the OpenSSH format or in passphrase-protected PEM of the old layout are refused: [convert them](#private-keys).
+- SHA-1, CBC, finite-field Diffie-Hellman, curve25519 and Ed25519 need a [package](#ssh-client-and-algorithms).
+- The client prefers an ECDSA host key over an RSA one. A pin of the RSA or Ed25519 key of a device that also has an
+  ECDSA key no longer matches: pin the ECDSA key, or list both fingerprints in the entry.
+- A forwarded connection can be half-closed, and a target that the server refuses fails when the channel is opened. No
+  listening port is used on this machine.
+- The client holds a server to the protocol more closely. A server that answers a request on a channel it has already
+  closed loses the whole connection.
 
 ### TelnetOptions
 

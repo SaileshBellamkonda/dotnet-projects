@@ -5,7 +5,7 @@
 
 using System.Reflection;
 
-using Renci.SshNet;
+using GoldBull.Ssh.Client.Connections;
 
 namespace GoldBull.Integration.NetTiller.ContainerLab.Fixtures;
 
@@ -390,9 +390,9 @@ public sealed class NetTillerWorkerHostTests
 			return jumpHost;
 		}
 
-		if (type == typeof(Action<ConnectionInfo>))
+		if (type == typeof(Func<SshConnectionIdentity, SshConnectionIdentity>))
 		{
-			return new Action<ConnectionInfo>(static _ => { });
+			return new Func<SshConnectionIdentity, SshConnectionIdentity>(static identity => identity);
 		}
 
 		Assert.Fail($"{owner.Name}.{property.Name} has the type {property.PropertyType}, which this test cannot fill; teach it (and NetTillerWorkerHost) about it.");
