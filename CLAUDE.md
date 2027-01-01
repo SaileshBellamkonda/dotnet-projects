@@ -13,6 +13,7 @@ src/
 ├── foundation/   # dependency sink: feature-agnostic utilities (Http, Json, PostgreSQL, TextExtract, Utils, ...)
 ├── workflow/     # workflow engine, REST API/client, step libraries, storage, Blazor screens
 ├── dtfx/         # Durable Task Framework stack (core library, generic activities)
+├── dashboards/   # dashboards users build and share: engine, PostgreSQL store, UI module over IDataSource
 ├── opsrotaplus/  # on-call rota domain, PostgreSQL store, notification-vendor adapters
 ├── logmgmt/      # gRPC hosting, PostgreSQL store, Serilog sink
 ├── servicenow/   # standalone REST client + workflow and Durable Task layers
@@ -136,6 +137,7 @@ ssh/               → ssh/ and foundation/ only; never referenced by another pr
                      reach what Ssh.Client reaches); test/nettiller may reference any ssh project; no SSH library; no
                      third-party cryptography package under src/ssh/, except BouncyCastle.Cryptography in
                      Ssh.Algorithms.BouncyCastle
+dashboards/        → foundation/ only (and itself); a product offers data through DataSources.Abstractions
 protocol packages  ❌  under src/, except from Apps.* and from NetTiller.Protocol.<X>.Workflow.Steps /
                    .DTFx.Activities (their own NetTiller.Protocol.<X> only)
 Apps.*           → anything                    ✅  composition roots wire DI across products
