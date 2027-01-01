@@ -23,11 +23,11 @@ internal static class Cli
 
 	private const string USAGE = """
 		Usage:
-		  oncall                                              who is on call in each assignment group
-		  alerts                                              the alerts that are not resolved
-		  open <group-id> <dedup-key> <severity> <title>      opens an alert; severity is Low, Medium, High or Critical
-		  ack <alert-id>                                      acknowledges an alert
-		  resolve <alert-id>                                  resolves an alert
+			oncall                                              who is on call in each assignment group
+			alerts                                              the alerts that are not resolved
+			open <group-id> <dedup-key> <severity> <title>      opens an alert; severity is Low, Medium, High or Critical
+			ack <alert-id>                                      acknowledges an alert
+			resolve <alert-id>                                  resolves an alert
 		""";
 
 	/// <summary>Runs one command.</summary>
