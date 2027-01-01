@@ -22,7 +22,7 @@ internal sealed class EndpointPoolOptionsValidator : IValidateOptions<EndpointPo
 		{
 			if (!ProtocolKeys.IsValid(ProtocolKeys.Fold(entry.Key)))
 			{
-				failures.Add($"{prefix}Endpoints:Capacity['{entry.Key}'] does not name a protocol: a key is 1 to 32 ASCII letters, digits or hyphens that start with a letter.");
+				failures.Add($"{prefix}Endpoints:Capacity['{entry.Key}'] does not name a protocol or a pool group: a key is 1 to 32 ASCII letters, digits or hyphens that start with a letter.");
 			}
 			else if (entry.Value < 1)
 			{

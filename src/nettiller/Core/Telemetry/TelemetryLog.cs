@@ -54,6 +54,14 @@ internal static partial class TelemetryLog
 	[LoggerMessage(NetTillerLogEvents.Operation.FAILED, LogLevel.Debug, "Operation {Operation} on {Host}:{Port} failed. DeviceType={DeviceType}, Outcome={Outcome}, FailureKind={FailureKind}, Retriable={Retriable}, StateImpact={StateImpact}, ExceptionType={ExceptionType}, ElapsedMs={ElapsedMs}. {Reason}", EventName = "OperationFailed")]
 	internal static partial void OperationFailed(ILogger logger, string operation, string host, int port, string deviceType, string outcome, NetTillerFailureKind failureKind, bool retriable, DeviceStateImpact stateImpact, string exceptionType, double elapsedMs, string reason);
 
+	/// <summary>Logs, once at the end of a stream, that it dropped events because they were not read fast enough (the consumer reads the count on the stream, and owns reporting it).</summary>
+	/// <param name="logger">The logger.</param>
+	/// <param name="operation">The name of the operation of the stream.</param>
+	/// <param name="deviceType">The device type (bounded).</param>
+	/// <param name="droppedCount">How many events were dropped.</param>
+	[LoggerMessage(NetTillerLogEvents.Operation.STREAM_EVENTS_DROPPED, LogLevel.Debug, "A stream dropped events because they were not read fast enough. Operation={Operation}, DeviceType={DeviceType}, DroppedCount={DroppedCount}.", EventName = "StreamEventsDropped")]
+	internal static partial void StreamEventsDropped(ILogger logger, string operation, string deviceType, long droppedCount);
+
 	/// <summary>Logs that the transcript of a session could not be written and was disabled for that session.</summary>
 	/// <param name="logger">The logger.</param>
 	/// <param name="sessionId">The identifier of the session.</param>

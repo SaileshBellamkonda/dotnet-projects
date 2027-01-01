@@ -57,7 +57,7 @@ internal static class EndpointLeaseKey
 	/// <param name="pools">The endpoint options of the credential domain.</param>
 	/// <param name="descriptor">The protocol of the endpoint.</param>
 	/// <param name="group">The group of the pool.</param>
-	/// <returns>The session cap for the session pool, else the capacity that the options set for the protocol, else the one of the descriptor.</returns>
+	/// <returns>The session cap for the session pool, else the capacity that the options set for the group, else the one they set for the protocol, else the one of the descriptor.</returns>
 	internal static int CapacityOf(NetTillerOptions options, EndpointPoolOptions pools, DeviceEndpointDescriptor descriptor, string group)
 	{
 		if (string.Equals(group, EndpointLeaseGroups.Session, StringComparison.Ordinal))
@@ -65,6 +65,6 @@ internal static class EndpointLeaseKey
 			return options.MaxConcurrentSessionsPerDevice;
 		}
 
-		return pools.Capacity.TryGetValue(descriptor.Key, out int capacity) ? capacity : descriptor.DefaultCapacity;
+		return pools.Capacity.TryGetValue(group, out int capacity) || pools.Capacity.TryGetValue(descriptor.Key, out capacity) ? capacity : descriptor.DefaultCapacity;
 	}
 }

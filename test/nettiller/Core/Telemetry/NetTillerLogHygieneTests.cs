@@ -145,6 +145,7 @@ public sealed partial class NetTillerLogHygieneTests
 		["Operation.STARTED"] = 9000,
 		["Operation.COMPLETED"] = 9001,
 		["Operation.FAILED"] = 9002,
+		["Operation.STREAM_EVENTS_DROPPED"] = 9003,
 		["Transcript.UNAVAILABLE"] = 9100,
 		["Transcript.LIMIT_REACHED"] = 9101,
 		["Transcript.FILE_CREATED"] = 9102,
@@ -367,7 +368,7 @@ public sealed partial class NetTillerLogHygieneTests
 		List<LogMessage> lifecycle = [.. Messages().Where(static message => message.EventId is >= 9000 and <= 9099)];
 
 		// Act and Assert
-		Assert.Equal(3, lifecycle.Count);
+		Assert.Equal(4, lifecycle.Count);
 		Assert.All(lifecycle, static message => Assert.Equal(LogLevel.Debug, message.Level));
 	}
 

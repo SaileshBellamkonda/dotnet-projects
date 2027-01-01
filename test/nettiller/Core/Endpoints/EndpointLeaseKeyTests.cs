@@ -85,6 +85,26 @@ public sealed class EndpointLeaseKeyTests
 	}
 
 	/// <summary>
+	/// Verifies that a pool takes the capacity set for its group before the one set for its protocol, and that the session pool takes neither.
+	/// </summary>
+	[Fact]
+	public void CapacityOf_ReadsTheCapacityOfTheGroupFirst()
+	{
+		// Arrange
+		NetTillerOptions options = new() { MaxConcurrentSessionsPerDevice = 2 };
+		EndpointPoolOptions pools = new();
+		pools.Capacity["echo"] = 5;
+		pools.Capacity["Stream"] = 7;
+		pools.Capacity[EndpointLeaseGroups.Session] = 9;
+
+		// Act and Assert
+		Assert.Equal(7, EndpointLeaseKey.CapacityOf(options, pools, Descriptor(), "stream"));
+		Assert.Equal(5, EndpointLeaseKey.CapacityOf(options, pools, Descriptor(), "echo"));
+		Assert.Equal(5, EndpointLeaseKey.CapacityOf(options, pools, Descriptor(), "other"));
+		Assert.Equal(2, EndpointLeaseKey.CapacityOf(options, pools, Descriptor(), EndpointLeaseGroups.Session));
+	}
+
+	/// <summary>
 	/// Verifies that the session pool keeps the session cap, and that another pool takes the capacity set for the protocol, else the one of its descriptor.
 	/// </summary>
 	[Fact]

@@ -97,7 +97,15 @@ internal sealed partial class DeviceOperationRunner
 				await stream.DisposeAsync().ConfigureAwait(false);
 			}
 
-			if (await _eventsEnded.Task.ConfigureAwait(false) is { } failure)
+			Exception? failure = await _eventsEnded.Task.ConfigureAwait(false);
+
+			// The source has stopped, so the count is final.
+			if (stream.DroppedCount is > 0 and long dropped)
+			{
+				TelemetryLog.StreamEventsDropped(scope.Logger, scope.Context.OperationName!, NetTillerTagValues.DeviceType(scope.Context.DeviceType), dropped);
+			}
+
+			if (failure is not null)
 			{
 				ExceptionDispatchInfo.Throw(failure);
 			}

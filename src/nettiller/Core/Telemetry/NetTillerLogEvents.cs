@@ -190,6 +190,9 @@ internal static class NetTillerLogEvents
 
 		/// <summary>An operation failed.</summary>
 		internal const int FAILED = 9002;
+
+		/// <summary>A stream ended after it had dropped events.</summary>
+		internal const int STREAM_EVENTS_DROPPED = 9003;
 	}
 
 	/// <summary>The event ids of the session transcript.</summary>
