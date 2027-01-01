@@ -13,4 +13,5 @@ namespace GoldBull.AgentDotNet.Evaluation;
 [JsonSerializable(typeof(FaultSet))]
 [JsonSerializable(typeof(TruthSet))]
 [JsonSerializable(typeof(SelectionReport))]
+[JsonSerializable(typeof(AgentRun))]
 internal sealed partial class EvaluationJsonContext : JsonSerializerContext;
