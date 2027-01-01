@@ -38,6 +38,9 @@ public sealed class OwnershipAnalyzerTests
 	[InlineData("public void Run([TakesOwnership] Stream stream) { if (stream is null) { return; } _ = stream.Length; }")]
 	[InlineData("public void Run([TakesOwnership] Stream? stream) { stream?.ReadByte(); }")]
 	[InlineData("public void Run() { void Local([TakesOwnership] Stream stream) => Look(stream); Local(Plain()); }")]
+	[InlineData("public void Run([TakesOwnership] Stream stream) { Stream local = stream; local.ReadByte(); }")]
+	[InlineData("public void Run([TakesOwnership] Stream stream) { Stream local; local = stream; Look(local); }")]
+	[InlineData("public void Run([TakesOwnership] Stream stream) { stream.ConfigureAwait(false); }")]
 	public async Task Analyze_DroppedParameter_IsReported(string member)
 	{
 		IReadOnlyList<Finding> findings = await AnalyzeAsync(member);
@@ -60,6 +63,7 @@ public sealed class OwnershipAnalyzerTests
 	[InlineData("public void Run() { CreateVirtual().ReadByte(); }", "CreateVirtual()")]
 	[InlineData("public void Run() { Action later = () => CreateBuffer(); later(); }", "CreateBuffer()")]
 	[InlineData("public void Run() { CreateMemory(); }", "CreateMemory()")]
+	[InlineData("public void Run() { Make().ConfigureAwait(false); }", "Make()")]
 	public async Task Analyze_DroppedResult_IsReported(string member, string code)
 	{
 		IReadOnlyList<Finding> findings = await AnalyzeAsync(member);
@@ -93,6 +97,11 @@ public sealed class OwnershipAnalyzerTests
 	[InlineData("public async Task Run() { using MemoryStream stream = await MakeAsync(); }")]
 	[InlineData("public Task<MemoryStream> Run() => MakeAsync();")]
 	[InlineData("public void Run() { Plain().ReadByte(); }")]
+	[InlineData("public async Task Run([TakesOwnership] Stream stream) { await using (stream.ConfigureAwait(false)) { stream.ReadByte(); } }")]
+	[InlineData("public async Task Run([TakesOwnership] Stream stream) { await using System.Runtime.CompilerServices.ConfiguredAsyncDisposable own = stream.ConfigureAwait(false); }")]
+	[InlineData("public async Task Run() { var stream = await MakeAsync(); await using (stream.ConfigureAwait(false)) { } }")]
+	[InlineData("public void Run([TakesOwnership] Stream stream) { Stream local = stream; local.Dispose(); }")]
+	[InlineData("public void Run([TakesOwnership] Stream stream) { _kept = null; Stream local; local = stream; _kept = local; }")]
 	public async Task Analyze_KeptOwnership_IsQuiet(string member) =>
 		Assert.Empty(await AnalyzeAsync(member));
 

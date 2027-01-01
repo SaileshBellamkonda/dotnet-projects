@@ -21,6 +21,8 @@ public sealed class ScopeTokenAnalyzerTests
 	[InlineData("public Task Run(TaskScope scope) => scope.Start(async token => await Task.Yield());", "async token => await Task.Yield()")]
 	[InlineData("public Task Run(TaskScope scope) => scope.Start(delegate { return Task.CompletedTask; });", "delegate { return Task.CompletedTask; }")]
 	[InlineData("public Task Run(TaskScope scope, TaskScope other) => scope.Start(token => Task.Delay(1, other.CancellationToken));", "token => Task.Delay(1, other.CancellationToken)")]
+	[InlineData("public Task Run(TaskScope scope, TaskScope other) { System.Threading.CancellationToken held = other.CancellationToken; return scope.Start(_ => Task.Delay(1, held)); }", "_ => Task.Delay(1, held)")]
+	[InlineData("public Task Run(TaskScope scope) { System.Threading.CancellationToken held = default; return scope.Start(_ => Task.Delay(1, held)); }", "_ => Task.Delay(1, held)")]
 	public async Task Analyze_TaskThatIgnoresTheToken_IsReported(string member, string code)
 	{
 		IReadOnlyList<Finding> findings = await AnalyzeAsync(member);
@@ -36,6 +38,8 @@ public sealed class ScopeTokenAnalyzerTests
 	[InlineData("public Task Run(TaskScope scope) => scope.Start(token => Task.Run(() => Task.Delay(1, token)));")]
 	[InlineData("public Task Run(TaskScope scope) => scope.Start(_ => Task.Delay(1, scope.CancellationToken));")]
 	[InlineData("public Task Run(TaskScope scope) => scope.Start(Child);")]
+	[InlineData("public Task Run(TaskScope scope) { System.Threading.CancellationToken held = scope.CancellationToken; return scope.Start(_ => Task.Delay(1, held)); }")]
+	[InlineData("public Task Run(TaskScope scope) { System.Threading.CancellationToken held; held = scope.CancellationToken; return scope.Start(_ => Task.Delay(1, held)); }")]
 	[InlineData("public Task Run() => TaskScope.RunAsync(scope => Task.CompletedTask);")]
 	public async Task Analyze_TaskThatCanBeCancelled_IsQuiet(string member) =>
 		Assert.Empty(await AnalyzeAsync(member));

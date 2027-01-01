@@ -12,7 +12,7 @@ namespace GoldBull.AgentDotNet.Analyzers;
 /// so cancelling the scope does not reach the task.
 /// </summary>
 /// <remarks>
-/// A method group is not checked.
+/// A method group is not checked. A local that is given the token of the scope anywhere counts as that token.
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 internal sealed class ScopeTokenAnalyzer : DiagnosticAnalyzer
@@ -57,9 +57,32 @@ internal sealed class ScopeTokenAnalyzer : DiagnosticAnalyzer
 	private static bool UsesToken(IAnonymousFunctionOperation lambda, IOperation? scope) => lambda.Descendants().Any(operation => operation switch
 	{
 		IParameterReferenceOperation reference => lambda.Symbol.Parameters.Contains(reference.Parameter, SymbolEqualityComparer.Default),
-		IPropertyReferenceOperation { Property.Name: "CancellationToken", Instance: { } instance } => IsSame(instance, scope),
-		_ => false,
+		ILocalReferenceOperation reference => HoldsScopeToken(lambda, reference.Local, scope),
+		_ => IsScopeToken(operation, scope),
 	});
+
+	private static bool HoldsScopeToken(IOperation lambda, ILocalSymbol local, IOperation? scope)
+	{
+		IOperation root = lambda;
+
+		while (root.Parent is { } parent)
+		{
+			root = parent;
+		}
+
+		return root.Descendants().Any(operation => operation switch
+		{
+			IVariableDeclaratorOperation declarator => SymbolEqualityComparer.Default.Equals(declarator.Symbol, local)
+				&& declarator.GetVariableInitializer() is { Value: var value }
+				&& IsScopeToken(value, scope),
+			ISimpleAssignmentOperation { Target: ILocalReferenceOperation target } assignment => SymbolEqualityComparer.Default.Equals(target.Local, local)
+				&& IsScopeToken(assignment.Value, scope),
+			_ => false,
+		});
+	}
+
+	private static bool IsScopeToken(IOperation operation, IOperation? scope)
+		=> operation is IPropertyReferenceOperation { Property.Name: "CancellationToken", Instance: { } instance } && IsSame(instance, scope);
 
 	private static bool IsSame(IOperation first, IOperation? second) => (first, second) switch
 	{

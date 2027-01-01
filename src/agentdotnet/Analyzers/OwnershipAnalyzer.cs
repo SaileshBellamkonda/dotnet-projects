@@ -79,7 +79,7 @@ internal sealed class OwnershipAnalyzer : DiagnosticAnalyzer
 				.SelectMany(static block => block.Descendants())
 				.Any(operation => operation is IParameterReferenceOperation reference
 					&& SymbolEqualityComparer.Default.Equals(reference.Parameter, parameter)
-					&& Follow(reference).Kept);
+					&& IsKept(reference));
 
 			if (!isKept)
 			{
@@ -97,28 +97,33 @@ internal sealed class OwnershipAnalyzer : DiagnosticAnalyzer
 			return;
 		}
 
-		(bool isKept, ILocalSymbol? local) = Follow(call);
-
-		// A value put in a local is followed to the uses of that local; one use that keeps it is enough.
-		if (local is not null)
-		{
-			IOperation root = call;
-
-			while (root.Parent is { } parent)
-			{
-				root = parent;
-			}
-
-			isKept = root.Descendants().Any(operation => operation is ILocalReferenceOperation reference
-				&& SymbolEqualityComparer.Default.Equals(reference.Local, local)
-				&& Follow(reference) is var use
-				&& (use.Kept || use.Local is not null));
-		}
-
-		if (!isKept && !IsReportedByCa2000(call, context.Compilation))
+		if (!IsKept(call) && !IsReportedByCa2000(call, context.Compilation))
 		{
 			Report(context.ReportDiagnostic, call.Syntax.GetLocation(), "the result of '" + call.TargetMethod.Name + "'");
 		}
+	}
+
+	// A value put in a local is followed to the uses of that local; one use that keeps it is enough.
+	private static bool IsKept(IOperation value)
+	{
+		(bool isKept, ILocalSymbol? local) = Follow(value);
+
+		if (local is null)
+		{
+			return isKept;
+		}
+
+		IOperation root = value;
+
+		while (root.Parent is { } parent)
+		{
+			root = parent;
+		}
+
+		return root.Descendants().Any(operation => operation is ILocalReferenceOperation reference
+			&& SymbolEqualityComparer.Default.Equals(reference.Local, local)
+			&& Follow(reference) is var use
+			&& (use.Kept || use.Local is not null));
 	}
 
 	private static void Report(Action<Diagnostic> report, Location location, string subject)
@@ -159,9 +164,16 @@ internal sealed class OwnershipAnalyzer : DiagnosticAnalyzer
 		IConversionOperation or ICoalesceOperation or IAwaitOperation => true,
 		IConditionalOperation conditional => conditional.Condition != child,
 		IConditionalAccessOperation access => access.WhenNotNull == child,
-		IInvocationOperation { TargetMethod.Name: "ConfigureAwait" } invocation => invocation.Instance == child,
+		IInvocationOperation { TargetMethod.Name: "ConfigureAwait" } invocation
+			=> invocation.Instance == child || (child is IArgumentOperation argument && IsConfiguredSource(argument)),
+		IArgumentOperation argument => IsConfiguredSource(argument),
 		_ => false,
 	};
+
+	// On an IAsyncDisposable, ConfigureAwait is an extension method, which takes the value as its first argument.
+	private static bool IsConfiguredSource(IArgumentOperation argument)
+		=> argument is { Parameter.Ordinal: 0, Parent: IInvocationOperation { TargetMethod: { Name: "ConfigureAwait", ContainingType: var type } } }
+			&& TypeNames.Is(type, "System.Threading.Tasks", "TaskAsyncEnumerableExtensions");
 
 	private static (bool Kept, ILocalSymbol? Local) FollowAssignment(ISimpleAssignmentOperation assignment, IOperation value)
 	{

@@ -13,7 +13,8 @@ namespace GoldBull.AgentDotNet.Analyzers;
 /// </summary>
 /// <remarks>
 /// A scope passed to a method is not followed, and neither is a delegate kept in a local first. A delegate inside a task
-/// of a scope may capture it: the scope awaits that task.
+/// of a scope may capture it: the scope awaits that task. So may a delegate of a <c>Task.Run</c> that is awaited where it
+/// is called, unless the run hands out a scope, a delegate or an <see cref="object"/>.
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 internal sealed class ScopeEscapeAnalyzer : DiagnosticAnalyzer
@@ -97,10 +98,25 @@ internal sealed class ScopeEscapeAnalyzer : DiagnosticAnalyzer
 		ICoalesceAssignmentOperation assignment => assignment.Value == value && IsStorage(assignment.Target),
 		IEventAssignmentOperation assignment => assignment.HandlerValue == value && assignment.Adds,
 		IFieldInitializerOperation or IPropertyInitializerOperation or IArrayInitializerOperation or IReturnOperation => true,
-		IArgumentOperation { Parent: IInvocationOperation { TargetMethod: { Name: "Run", ContainingType: var type } } }
-			=> TypeNames.Is(type, "System.Threading.Tasks", "Task"),
+		IArgumentOperation { Parent: IInvocationOperation { TargetMethod: { Name: "Run", ContainingType: var type } } run }
+			=> TypeNames.Is(type, "System.Threading.Tasks", "Task") && !EndsWhereItRuns(run),
 		_ => false,
 	};
+
+	// An awaited run is over before the caller goes on, so only its result can take the scope further.
+	private static bool EndsWhereItRuns(IInvocationOperation run)
+	{
+		IOperation current = run;
+
+		if (current.Parent is IInvocationOperation { TargetMethod.Name: "ConfigureAwait" } configured && configured.Instance == current)
+		{
+			current = configured;
+		}
+
+		return current.Parent is IAwaitOperation
+			&& !run.TargetMethod.TypeArguments.Any(static type =>
+				TaskScopes.IsScope(type) || type.TypeKind == TypeKind.Delegate || type.SpecialType == SpecialType.System_Object);
+	}
 
 	private static bool IsStorage(IOperation target)
 		=> target is IFieldReferenceOperation or IPropertyReferenceOperation or IArrayElementReferenceOperation;

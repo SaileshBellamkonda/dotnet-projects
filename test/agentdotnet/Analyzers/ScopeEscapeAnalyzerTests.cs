@@ -41,6 +41,9 @@ public sealed class ScopeEscapeAnalyzerTests
 	[InlineData("public Func<Task> Run(TaskScope scope) => () => scope.Start(Child);", "() => scope.Start(Child)")]
 	[InlineData("public Func<TaskScope> Run(TaskScope scope) => () => scope;", "() => scope")]
 	[InlineData("public Task Run(TaskScope scope) => Task.Run(() => scope.Start(Child));", "() => scope.Start(Child)")]
+	[InlineData("public void Run(TaskScope scope) { Task run = Task.Run(() => scope.Start(Child)); }", "() => scope.Start(Child)")]
+	[InlineData("public async Task Run(TaskScope scope) { _kept = await Task.Run(() => scope); }", "() => scope")]
+	[InlineData("public void Run(TaskScope scope) { _later = async () => await Task.Run(() => scope.Start(Child)); }", "async () => await Task.Run(() => scope.Start(Child))")]
 	[InlineData("public void Run(TaskScope scope) { _starter = scope.Start; }", "scope.Start")]
 	[InlineData("public void Run(TaskScope scope) { void Local() => scope.Start(Child); _action = Local; }", "Local")]
 	public async Task Analyze_EscapingScope_IsReported(string member, string code)
@@ -61,6 +64,8 @@ public sealed class ScopeEscapeAnalyzerTests
 	[InlineData("public Task Run(TaskScope scope) => scope.Start(token => scope.Start(Child));")]
 	[InlineData("public Task Run(TaskScope scope) => scope.Start(token => Task.Run(() => Take(scope)));")]
 	[InlineData("public Task Run(TaskScope scope) => Task.Run(() => Take(1));")]
+	[InlineData("public Task Run() => TaskScope.RunAsync(async scope => await Task.Run(() => scope.Start(Child)));")]
+	[InlineData("public async Task Run(TaskScope scope) { await Task.Run(() => Take(scope)).ConfigureAwait(false); }")]
 	[InlineData("public Task Run() => Task.Run(() => TaskScope.RunAsync(scope => scope.Start(Child)));")]
 	[InlineData("public void Run() { _later = () => TaskScope.RunAsync(scope => scope.Start(Child)); }")]
 	public async Task Analyze_ScopeUsedInItsBlock_IsQuiet(string member) =>
