@@ -37,10 +37,11 @@ public sealed class LoggingSearchSchemaTests(LogMgmtPostgreSqlContainerFixture f
 		+ "SELECT '11111111-2222-3333-4444-555555555555', now(), 'Information', repeat(md5(g::text), 32) "
 		+ "FROM generate_series(1, 40000) AS g";
 
+	// Rows in the current and the previous month only: 28 days back never reaches further, and no older partition exists.
 	private const string FILL_SMALL =
 		"INSERT INTO logging.logs (application_id, timestamp, level, message, exception) "
 		+ "SELECT '11111111-2222-3333-4444-555555555555', now() - make_interval(days => g), 'Error', 'disk full', 'IOException' "
-		+ "FROM generate_series(0, 40) AS g";
+		+ "FROM generate_series(0, 28) AS g";
 
 	private readonly List<ScratchDatabase> _databases = [];
 
