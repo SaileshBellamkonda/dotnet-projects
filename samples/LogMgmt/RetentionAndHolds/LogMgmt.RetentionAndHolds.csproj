@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	LogMgmt.RetentionAndHolds
+	Monthly retention of stored log entries: months are dropped, a legal hold keeps one of them, and releasing the hold lets
+	retention drop it too.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<PackageReference Include="Npgsql.DependencyInjection" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<FrameworkReference Include="Microsoft.AspNetCore.App" />
+		<ProjectReference Include="..\..\..\src\logmgmt\PostgreSQL\LogMgmt.PostgreSQL.csproj" />
+		<ProjectReference Include="..\Database\LogMgmt.Samples.Database.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)LogMgmt.RetentionAndHolds.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+</Project>

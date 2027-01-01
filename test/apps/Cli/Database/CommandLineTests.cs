@@ -26,7 +26,7 @@ public sealed class CommandLineTests
 
 		Assert.Equal(0, run.ExitCode);
 		Assert.Empty(run.Error);
-		foreach (string expected in new[] { "status", "plan", "apply", "--schema", "--path", "--connection", "--replay", "(replay)", ToolProcess.CONNECTION_VARIABLE, "process list" })
+		foreach (string expected in new[] { "status", "plan", "apply", "--schema", "--path", "--connection", "--replay", "(replay)", "index-logs", "--dry-run", "verify-logs", "--public-key", "--published", ToolProcess.CONNECTION_VARIABLE, "process list" })
 		{
 			Assert.Contains(expected, run.Output, StringComparison.Ordinal);
 		}
@@ -37,6 +37,9 @@ public sealed class CommandLineTests
 	[InlineData("deploy", "unknown command")]
 	[InlineData("status --verbose", "unknown option '--verbose'")]
 	[InlineData("status --replay", "'--replay' belongs to plan and apply")]
+	[InlineData("apply --dry-run", "'--dry-run' belongs to index-logs")]
+	[InlineData("index-logs --schema logging", "'--schema' does not belong to index-logs")]
+	[InlineData("index-logs --replay", "'--replay' does not belong to index-logs")]
 	[InlineData("status extra", "surplus argument")]
 	[InlineData("status --schema", "'--schema' needs a value")]
 	[InlineData("status --path --connection x", "'--path' needs a value")]

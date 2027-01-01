@@ -9,6 +9,7 @@
 	</ItemGroup>
 	<ItemGroup>
 		<ProjectReference Include="..\..\..\src\foundation\Logging\Abstractions\Logging.Abstractions.csproj" />
+		<ProjectReference Include="..\..\..\src\logmgmt\Api\LogMgmt.Api.csproj" />
 		<ProjectReference Include="..\..\..\src\logmgmt\Grpc\LogMgmt.Grpc.csproj" />
 		<ProjectReference Include="..\..\..\src\logmgmt\PostgreSQL\LogMgmt.PostgreSQL.csproj" />
 		<ProjectReference Include="..\..\..\src\logmgmt\Serilog\LogMgmt.Serilog.csproj" />

@@ -281,9 +281,12 @@
   </Folder>
   <Folder Name="/src/logmgmt/">
     <Project Path="src/logmgmt/Abstractions/LogMgmt.Abstractions.csproj" />
+    <Project Path="src/logmgmt/Api/Client/LogMgmt.Api.Client.csproj" />
+    <Project Path="src/logmgmt/Api/LogMgmt.Api.csproj" />
     <Project Path="src/logmgmt/Grpc/LogMgmt.Grpc.csproj" />
     <Project Path="src/logmgmt/PostgreSQL/LogMgmt.PostgreSQL.csproj" />
     <Project Path="src/logmgmt/Serilog/LogMgmt.Serilog.csproj" />
+    <Project Path="src/logmgmt/Ui/LogMgmt.Ui.csproj" />
   </Folder>
   <Folder Name="/src/opsrotaplus/">
     <Project Path="src/opsrotaplus/Abstractions/OpsRotaPlus.Abstractions.csproj" />
@@ -424,6 +427,16 @@
   <Folder Name="/samples/NetTiller/Workflow/">
     <Project Path="samples/NetTiller/Workflow/ThirdPartyExtension/Abstractions/NetTiller.Sample.Workflow.Abstractions.csproj" />
     <Project Path="samples/NetTiller/Workflow/ThirdPartyExtension/Steps/NetTiller.Sample.Workflow.Steps.csproj" />
+  </Folder>
+  <Folder Name="/samples/LogMgmt/">
+    <Project Path="samples/LogMgmt/Database/LogMgmt.Samples.Database.csproj" />
+    <Project Path="samples/LogMgmt/IngestService/LogMgmt.IngestService.csproj" />
+    <Project Path="samples/LogMgmt/SerilogWorker/LogMgmt.SerilogWorker.csproj" />
+    <Project Path="samples/LogMgmt/SearchPortal/LogMgmt.SearchPortal.csproj" />
+    <Project Path="samples/LogMgmt/ExportForwarder/LogMgmt.ExportForwarder.csproj" />
+    <Project Path="samples/LogMgmt/RetentionAndHolds/LogMgmt.RetentionAndHolds.csproj" />
+    <Project Path="samples/LogMgmt/TamperEvidence/LogMgmt.TamperEvidence.csproj" />
+    <Project Path="samples/LogMgmt/CustomStore/LogMgmt.CustomStore.csproj" />
   </Folder>
   <Folder Name="/samples/Ssh/">
     <Project Path="samples/Ssh/AuditAndRecording/Ssh.AuditAndRecording.csproj" />
@@ -599,9 +612,12 @@
     <Project Path="test/foundation/Ui/TestIdentityProvider/Ui.TestIdentityProvider.csproj" />
   </Folder>
   <Folder Name="/test/logmgmt/">
+    <Project Path="test/logmgmt/Api/Client/LogMgmt.Api.Client.Tests.csproj" />
+    <Project Path="test/logmgmt/Api/LogMgmt.Api.Tests.csproj" />
     <Project Path="test/logmgmt/Grpc/LogMgmt.Grpc.Tests.csproj" />
     <Project Path="test/logmgmt/PostgreSQL/LogMgmt.PostgreSQL.Tests.csproj" />
     <Project Path="test/logmgmt/Serilog/LogMgmt.Serilog.Tests.csproj" />
+    <Project Path="test/logmgmt/Ui/LogMgmt.Ui.Tests.csproj" />
   </Folder>
   <Folder Name="/test/nettiller/">
     <Project Path="test/nettiller/Core/NetTiller.Core.Tests.csproj" />
@@ -720,6 +736,16 @@
   <Folder Name="/test/samples/DTFx/">
     <Project Path="test/samples/DTFx/Agents/General/Agent.DTFx.General.Tests.csproj" />
     <Project Path="test/samples/DTFx/Agents/Test/Agent.DTFx.Test.Tests.csproj" />
+  </Folder>
+  <Folder Name="/test/samples/LogMgmt/">
+    <Project Path="test/samples/LogMgmt/Database/LogMgmt.Samples.Database.Tests.csproj" />
+    <Project Path="test/samples/LogMgmt/IngestService/LogMgmt.IngestService.Tests.csproj" />
+    <Project Path="test/samples/LogMgmt/SerilogWorker/LogMgmt.SerilogWorker.Tests.csproj" />
+    <Project Path="test/samples/LogMgmt/SearchPortal/LogMgmt.SearchPortal.Tests.csproj" />
+    <Project Path="test/samples/LogMgmt/ExportForwarder/LogMgmt.ExportForwarder.Tests.csproj" />
+    <Project Path="test/samples/LogMgmt/RetentionAndHolds/LogMgmt.RetentionAndHolds.Tests.csproj" />
+    <Project Path="test/samples/LogMgmt/TamperEvidence/LogMgmt.TamperEvidence.Tests.csproj" />
+    <Project Path="test/samples/LogMgmt/CustomStore/LogMgmt.CustomStore.Tests.csproj" />
   </Folder>
   <Folder Name="/test/samples/Ui/">
     <Project Path="test/samples/Ui/CustomHost/Ui.CustomHost.Selenium.Tests.csproj" />

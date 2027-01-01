@@ -8,12 +8,14 @@ using System.Text;
 
 using Grpc.Core;
 
+using Microsoft.AspNetCore.Authentication;
+
 using Log = GoldBull.Core.Logging.Log;
 
 namespace GoldBull.Web.GrpcTest;
 
 /// <summary>
-/// Entry point for the gRPC audit logging service.
+/// Entry point for the gRPC audit logging service, which also serves the search of what it stored.
 /// </summary>
 internal sealed class Program
 {
@@ -64,6 +66,13 @@ internal sealed class Program
 
 			services.AddLogManagementPostgreSqlInfrastructure();
 
+			// Search: the stores, a sample authentication and authorizer, and the API.
+			services.AddLogManagementPostgreSqlQuery();
+			services.AddAuthentication(SampleSearchKeyAuthentication.SCHEME)
+				.AddScheme<AuthenticationSchemeOptions, SampleSearchKeyAuthentication>(SampleSearchKeyAuthentication.SCHEME, _ => { });
+			services.AddScoped<ILogQueryAuthorizer, SampleLogQueryAuthorizer>();
+			services.AddLogMgmtApi(new LogMgmtApiOptions(), mgmtWebGrpcBuilder.Environment);
+
 			// Authorization: the interceptor asks the authorizer for each call, and the service stores every entry under the application id the authorizer returns.
 			// Without these two lines the service accepts every caller; a host on a trusted network can set GrpcLogApiOptions.AllowAnonymous instead.
 			services.AddLogCallAuthorization<ApiKeyLogCallAuthorizer>();
@@ -101,6 +110,9 @@ internal sealed class Program
 			mgmtWebApplication = mgmtWebGrpcBuilder.Build();
 
 			mgmtWebApplication.UseRouting();
+			mgmtWebApplication.UseAuthentication();
+			mgmtWebApplication.UseAuthorization();
+			mgmtWebApplication.MapLogMgmtApi();
 			mgmtWebApplication.MapGrpcService<GrpcLogApi>();
 			mgmtWebApplication.MapGet("/", context =>
 			{

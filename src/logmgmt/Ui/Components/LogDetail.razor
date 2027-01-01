@@ -1,0 +1,85 @@
+@* Everything of an entry is rendered as text, never as markup: whoever writes logs chooses its content. *@
+
+<Sheet Open="true" OpenChanged="OpenChangedAsync">
+	<SheetContent Class="lm-drawer">
+		<SheetHeader>
+			<SheetTitle>Log entry</SheetTitle>
+		</SheetHeader>
+		<div data-testid="lm-detail">
+			<dl class="lm-fields">
+				<dt>Time (UTC)</dt>
+				<dd>@Format(_shown.Timestamp)</dd>
+				<dt>Level</dt>
+				<dd>@_shown.Level</dd>
+				<dt>Application id</dt>
+				<dd class="lm-text">@_shown.ApplicationId</dd>
+				<dt>Entry id</dt>
+				<dd class="lm-text">@_shown.Id</dd>
+				@if (_shown.TraceId is not null)
+				{
+					<dt>Trace id</dt>
+					<dd class="lm-text">@_shown.TraceId</dd>
+				}
+				@if (_shown.SpanId is not null)
+				{
+					<dt>Span id</dt>
+					<dd class="lm-text">@_shown.SpanId</dd>
+				}
+			</dl>
+
+			<h3>Message</h3>
+			<p class="lm-text" data-testid="lm-detail-message">@_shown.Message</p>
+
+			@if (_shown.Exception is not null)
+			{
+				<h3>Exception</h3>
+				<pre class="lm-text" data-testid="lm-detail-exception">@_shown.Exception</pre>
+			}
+
+			@if (_shown.Properties.Count > 0)
+			{
+				<h3>Properties</h3>
+				<dl class="lm-fields">
+					@foreach (KeyValuePair<string, string> property in _shown.Properties.OrderBy(static property => property.Key, StringComparer.Ordinal))
+					{
+						<dt class="lm-text" data-testid="lm-detail-property-key">@property.Key</dt>
+						<dd class="lm-text" data-testid="lm-detail-property-value">@property.Value</dd>
+					}
+				</dl>
+			}
+
+			@if (_traceId is not null)
+			{
+				<section data-testid="lm-trace">
+					<h3>Entries of the trace in the searched range</h3>
+					<ul>
+						@foreach (LogEntryResponse entry in _trace.OrderBy(static entry => entry.Timestamp).ThenBy(static entry => entry.Id))
+						{
+							<li @key="entry.Id">
+								<button type="button" class="lm-row" aria-current="@(entry.Id == _shown.Id ? "true" : null)" data-testid="lm-trace-entry" @onclick="() => _shown = entry">
+									<span class="lm-time">@Format(entry.Timestamp)</span>
+									<span class="lm-level">@entry.Level</span>
+									<span class="lm-message" data-testid="lm-trace-message">@entry.Message</span>
+								</button>
+							</li>
+						}
+					</ul>
+
+					@if (_busy)
+					{
+						<StateView Kind="ViewStateKind.Loading" Message="Reading the trace…" />
+					}
+					else if (_failure is not null)
+					{
+						<StateView Kind="ViewStateKind.Error" Message="@_failure" OnRetry="LoadAsync" />
+					}
+					else if (_cursor is not null)
+					{
+						<Button Variant="Button.ButtonVariant.Outline" OnClick="LoadAsync" data-testid="lm-trace-more">Load more</Button>
+					}
+				</section>
+			}
+		</div>
+		<Button Variant="Button.ButtonVariant.Ghost" OnClick="() => OnClose.InvokeAsync()" data-testid="lm-detail-close">Close</Button>
+	</SheetContent>
+</Sheet>

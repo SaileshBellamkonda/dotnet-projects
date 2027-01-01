@@ -763,9 +763,27 @@
           "project": "test/samples/DTFx/Agents/Test/Agent.DTFx.Test.Tests.csproj"
         },
         {
+          "name": "logmgmt-api",
+          "title": "LogMgmt.Api.Tests",
+          "project": "test/logmgmt/Api/LogMgmt.Api.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "logmgmt-api-client",
+          "title": "LogMgmt.Api.Client.Tests",
+          "project": "test/logmgmt/Api/Client/LogMgmt.Api.Client.Tests.csproj",
+          "coverage": true
+        },
+        {
           "name": "logmgmt-grpc",
           "title": "LogMgmt.Grpc.Tests",
           "project": "test/logmgmt/Grpc/LogMgmt.Grpc.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "logmgmt-ui",
+          "title": "LogMgmt.Ui.Tests",
+          "project": "test/logmgmt/Ui/LogMgmt.Ui.Tests.csproj",
           "coverage": true
         },
         {
@@ -777,7 +795,48 @@
         {
           "name": "logmgmt-postgresql",
           "title": "LogMgmt.PostgreSQL.Tests",
-          "project": "test/logmgmt/PostgreSQL/LogMgmt.PostgreSQL.Tests.csproj"
+          "project": "test/logmgmt/PostgreSQL/LogMgmt.PostgreSQL.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "logmgmt-samples-database",
+          "title": "LogMgmt.Samples.Database.Tests",
+          "project": "test/samples/LogMgmt/Database/LogMgmt.Samples.Database.Tests.csproj"
+        },
+        {
+          "name": "logmgmt-samples-ingestservice",
+          "title": "LogMgmt.IngestService.Tests",
+          "project": "test/samples/LogMgmt/IngestService/LogMgmt.IngestService.Tests.csproj"
+        },
+        {
+          "name": "logmgmt-samples-serilogworker",
+          "title": "LogMgmt.SerilogWorker.Tests",
+          "project": "test/samples/LogMgmt/SerilogWorker/LogMgmt.SerilogWorker.Tests.csproj"
+        },
+        {
+          "name": "logmgmt-samples-searchportal",
+          "title": "LogMgmt.SearchPortal.Tests",
+          "project": "test/samples/LogMgmt/SearchPortal/LogMgmt.SearchPortal.Tests.csproj"
+        },
+        {
+          "name": "logmgmt-samples-exportforwarder",
+          "title": "LogMgmt.ExportForwarder.Tests",
+          "project": "test/samples/LogMgmt/ExportForwarder/LogMgmt.ExportForwarder.Tests.csproj"
+        },
+        {
+          "name": "logmgmt-samples-retentionandholds",
+          "title": "LogMgmt.RetentionAndHolds.Tests",
+          "project": "test/samples/LogMgmt/RetentionAndHolds/LogMgmt.RetentionAndHolds.Tests.csproj"
+        },
+        {
+          "name": "logmgmt-samples-tamperevidence",
+          "title": "LogMgmt.TamperEvidence.Tests",
+          "project": "test/samples/LogMgmt/TamperEvidence/LogMgmt.TamperEvidence.Tests.csproj"
+        },
+        {
+          "name": "logmgmt-samples-customstore",
+          "title": "LogMgmt.CustomStore.Tests",
+          "project": "test/samples/LogMgmt/CustomStore/LogMgmt.CustomStore.Tests.csproj"
         },
         {
           "name": "servicenow-api-client",

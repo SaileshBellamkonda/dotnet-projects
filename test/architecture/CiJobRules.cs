@@ -141,6 +141,7 @@ internal static class CiJobRules
 		("test/dtfx/", _smallProductGroups),
 		("test/dashboards/", _smallProductGroups),
 		("test/opsrotaplus/", ["opsrotaplus"]),
+		("test/samples/LogMgmt/", _smallProductGroups),
 		("test/logmgmt/", _smallProductGroups),
 		("test/servicenow/", _smallProductGroups),
 		(CiTestSelectionRules.SSH_TEST_FOLDER, _sshGroups),

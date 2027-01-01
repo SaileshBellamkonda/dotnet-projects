@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	LogMgmt.IngestService
+	The smallest log service: gRPC ingestion into PostgreSQL, for applications that show an API key.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<PackageReference Include="Grpc.AspNetCore" />
+		<!-- Supplies AddNpgsqlDataSource; the Npgsql package alone carries no DI extensions. -->
+		<PackageReference Include="Npgsql.DependencyInjection" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<FrameworkReference Include="Microsoft.AspNetCore.App" />
+		<ProjectReference Include="..\..\..\src\logmgmt\Grpc\LogMgmt.Grpc.csproj" />
+		<ProjectReference Include="..\..\..\src\logmgmt\PostgreSQL\LogMgmt.PostgreSQL.csproj" />
+		<ProjectReference Include="..\Database\LogMgmt.Samples.Database.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)LogMgmt.IngestService.Tests$(AssemblyNameSuffix)" />
+		<!-- The Serilog worker sample runs this service in its own process. -->
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)LogMgmt.SerilogWorker$(AssemblyNameSuffix)" />
+	</ItemGroup>
+</Project>

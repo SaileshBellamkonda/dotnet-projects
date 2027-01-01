@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	test/logmgmt/Ui/Directory.Build.props
+	The LogMgmt folder gives every project the namespace of the product; the screens keep their own.
+-->
+<Project>
+	<Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+	<PropertyGroup>
+		<MSBuildProjectNameForNamespace>LogMgmt.Ui</MSBuildProjectNameForNamespace>
+	</PropertyGroup>
+</Project>

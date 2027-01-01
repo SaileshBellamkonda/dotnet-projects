@@ -1,0 +1,21 @@
+@* The rows are one line each, so that the virtualized list knows their height. Log text is only ever rendered as text. *@
+<div class="lm-results" data-testid="lm-results">
+	<Virtualize Items="Entries" Context="entry" ItemSize="36">
+		<button type="button" class="lm-row" @key="entry.Id" data-testid="lm-entry" @onclick="() => OnSelect.InvokeAsync(entry)">
+			<span class="lm-time">@entry.Timestamp.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss.fff", System.Globalization.CultureInfo.InvariantCulture)</span>
+			<span class="lm-level">@entry.Level</span>
+			<span class="lm-message" data-testid="lm-entry-message">@entry.Message</span>
+		</button>
+	</Virtualize>
+</div>
+
+@code {
+	/// <summary>Gets or sets the entries, newest first.</summary>
+	[Parameter]
+	[EditorRequired]
+	public ICollection<LogEntryResponse> Entries { get; set; } = [];
+
+	/// <summary>Gets or sets what choosing an entry does.</summary>
+	[Parameter]
+	public EventCallback<LogEntryResponse> OnSelect { get; set; }
+}
