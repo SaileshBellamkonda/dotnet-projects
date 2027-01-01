@@ -185,15 +185,16 @@
 		<PackageVersion Include="InfluxDB.Client" Version="5.1.0" />
 		<PackageVersion Include="JetBrains.Annotations" Version="2026.2.0" />
 		<!--
-			CodeTools and Lode.Generators are Roslyn source generators and Workflow.Analyzers a Roslyn analyzer, and all load into whatever
+			CodeTools and Lode.Generators are Roslyn source generators, Workflow.Analyzers and AgentDotNet.Analyzers are Roslyn
+			analyzers, and all load into whatever
 			compiler runs the build. One compiled against a newer Microsoft.CodeAnalysis than the host compiler does not load
 			(CS9057), and every method a generator writes then fails with CS8795. They therefore compile against the 4.4
 			API, the same floor Microsoft's own logging generator ships under analyzers/dotnet/roslyn4.4. Every other project
-			(Architecture.Tests, the CodeTools.Tests, Lode.Generators.Tests and Workflow.Analyzers.Tests harnesses) parses and compiles in-process and
-			is free to use the current package.
+			(Architecture.Tests and the CodeTools.Tests, Lode.Generators.Tests, Workflow.Analyzers.Tests and
+			AgentDotNet.Analyzers.Tests harnesses) parses and compiles in-process and is free to use the current package.
 		-->
-		<PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="4.4.0" Condition=" '$(MSBuildProjectName)' == 'CodeTools' Or '$(MSBuildProjectName)' == 'Workflow.Analyzers' Or '$(MSBuildProjectName)' == 'Lode.Generators' " />
-		<PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.13.0" Condition=" '$(MSBuildProjectName)' != 'CodeTools' And '$(MSBuildProjectName)' != 'Workflow.Analyzers' And '$(MSBuildProjectName)' != 'Lode.Generators' " />
+		<PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="4.4.0" Condition=" '$(MSBuildProjectName)' == 'CodeTools' Or '$(MSBuildProjectName)' == 'Workflow.Analyzers' Or '$(MSBuildProjectName)' == 'Lode.Generators' Or '$(MSBuildProjectName)' == 'AgentDotNet.Analyzers' " />
+		<PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.13.0" Condition=" '$(MSBuildProjectName)' != 'CodeTools' And '$(MSBuildProjectName)' != 'Workflow.Analyzers' And '$(MSBuildProjectName)' != 'Lode.Generators' And '$(MSBuildProjectName)' != 'AgentDotNet.Analyzers' " />
 		<!-- The SourceLink bundled in SDK 10.0.x rejects the 64-character commit hash of a SHA-256 repository (build/BeforeMicrosoftNETSdkTargets.props references this package for every project). -->
 		<PackageVersion Include="Microsoft.SourceLink.GitHub" Version="11.0.101" />
 		<PackageVersion Include="Roslynator.Analyzers" Version="$(NuGet_Roslynator_Version)" />

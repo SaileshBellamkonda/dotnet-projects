@@ -118,8 +118,8 @@
 		</PackageReference>
 	</ItemGroup>
 
-	<!-- Add common usings for all projects -->
-	<ItemGroup Label="Usings" Condition=" '$(MSBuildProjectName)' != 'CodeTools' And '$(MSBuildProjectName)' != 'Workflow.Analyzers' And '$(MSBuildProjectName)' != 'Lode.Generators' ">
+	<!-- Add common usings for all projects. AgentDotNet.Annotations goes without: its netstandard2.0 build lacks some of the namespaces. -->
+	<ItemGroup Label="Usings" Condition=" '$(MSBuildProjectName)' != 'CodeTools' And '$(MSBuildProjectName)' != 'Workflow.Analyzers' And '$(MSBuildProjectName)' != 'Lode.Generators' And '$(MSBuildProjectName)' != 'AgentDotNet.Analyzers' And '$(MSBuildProjectName)' != 'AgentDotNet.Annotations' ">
 		<Using Include="System.Collections.Concurrent" />
 		<Using Include="System.Collections.Frozen" />
 		<!-- Not in Berth projects: System.ComponentModel.IContainer clashes with their own IContainer. -->
