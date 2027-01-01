@@ -701,6 +701,7 @@
     {
       "id": "dtfx-logmgmt-servicenow",
       "archive": "dtfx-logmgmt-servicenow",
+      "windowsBuild": true,
       "os": [
         "linux",
         "windows"
