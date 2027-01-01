@@ -8,6 +8,14 @@
     <Platform Name="x86" />
   </Configurations>
   <Folder Name="/src/" />
+  <Folder Name="/src/agentdotnet/">
+    <Project Path="src/agentdotnet/Abstractions/AgentDotNet.Abstractions.csproj" />
+    <Project Path="src/agentdotnet/Concurrency/AgentDotNet.Concurrency.csproj" />
+    <Project Path="src/agentdotnet/Execution/AgentDotNet.Execution.csproj" />
+    <Project Path="src/agentdotnet/Mcp/AgentDotNet.Mcp.csproj" />
+    <Project Path="src/agentdotnet/Verification/AgentDotNet.Verification.csproj" />
+    <Project Path="src/agentdotnet/Workspace/AgentDotNet.Workspace.csproj" />
+  </Folder>
   <Folder Name="/src/apps/" />
   <Folder Name="/src/apps/Cli/">
     <Project Path="src/apps/Cli/Database/Apps.Cli.Database.csproj" />
@@ -443,6 +451,14 @@
     <Project Path="samples/Web/WorkflowWorker/Web.WorkflowWorker.csproj" />
   </Folder>
   <Folder Name="/test/" />
+  <Folder Name="/test/agentdotnet/">
+    <Project Path="test/agentdotnet/Abstractions/AgentDotNet.Abstractions.Tests.csproj" />
+    <Project Path="test/agentdotnet/Concurrency/AgentDotNet.Concurrency.Tests.csproj" />
+    <Project Path="test/agentdotnet/Execution/AgentDotNet.Execution.Tests.csproj" />
+    <Project Path="test/agentdotnet/Mcp/AgentDotNet.Mcp.Tests.csproj" />
+    <Project Path="test/agentdotnet/Verification/AgentDotNet.Verification.Tests.csproj" />
+    <Project Path="test/agentdotnet/Workspace/AgentDotNet.Workspace.Tests.csproj" />
+  </Folder>
   <Folder Name="/test/apps/" />
   <Folder Name="/test/apps/Cli/">
     <Project Path="test/apps/Cli/Database/Apps.Cli.Database.Tests.csproj" />

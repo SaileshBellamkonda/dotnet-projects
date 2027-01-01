@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<!-- Coyote rewrites assemblies and relies on reflection. -->
+	<PropertyGroup>
+		<Description>Provides helpers for systematic concurrency testing of .NET code with Coyote, for use from test projects.</Description>
+		<IsAotCompatible>false</IsAotCompatible>
+	</PropertyGroup>
+</Project>

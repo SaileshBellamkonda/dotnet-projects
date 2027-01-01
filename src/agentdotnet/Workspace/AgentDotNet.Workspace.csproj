@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<!-- Solution loading uses MSBuildWorkspace, which loads assemblies and uses reflection at run time. -->
+	<PropertyGroup>
+		<Description>Loads a C# solution and answers questions about its symbols, references and the impact of a change.</Description>
+		<IsAotCompatible>false</IsAotCompatible>
+	</PropertyGroup>
+</Project>

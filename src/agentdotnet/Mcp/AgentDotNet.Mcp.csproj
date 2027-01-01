@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<!-- References Execution and Workspace, which are not AOT compatible. -->
+	<PropertyGroup>
+		<Description>Exposes the AgentDotNet build, test and code analysis services as Model Context Protocol tools.</Description>
+		<IsAotCompatible>false</IsAotCompatible>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\Execution\AgentDotNet.Execution.csproj" />
+		<ProjectReference Include="..\Workspace\AgentDotNet.Workspace.csproj" />
+	</ItemGroup>
+</Project>

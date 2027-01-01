@@ -123,10 +123,13 @@ internal static class CiJobRules
 	// Three products whose tests are too short for a job each.
 	private static readonly string[] _smallProductGroups = ["dtfx-logmgmt-servicenow"];
 
+	private static readonly string[] _agentDotNetGroups = ["agentdotnet"];
+
 	// Longest prefix first where one is below another.
 	private static readonly (string Prefix, string[] Groups)[] _folders =
 	[
 		("test/architecture/", ["architecture"]),
+		("test/agentdotnet/", _agentDotNetGroups),
 		("test/foundation/WinNative/", ["winnative"]),
 		("test/foundation/", _foundationGroups),
 		("test/apps/Cli/", _foundationGroups),

@@ -108,6 +108,9 @@
     ],
     "dtfx-logmgmt-servicenow": [
       "testLibraries"
+    ],
+    "agentdotnet": [
+      "testLibraries"
     ]
   },
   "groups": [
@@ -662,6 +665,48 @@
           "title": "Workflow.Store.Http.Tests",
           "project": "test/workflow/Store/Http/Workflow.Store.Http.Tests.csproj",
           "coverage": true
+        }
+      ]
+    },
+    {
+      "id": "agentdotnet",
+      "archive": "agentdotnet",
+      "os": [
+        "linux",
+        "windows"
+      ],
+      "timeout": 6,
+      "windowsJobTimeout": 8,
+      "runs": [
+        {
+          "name": "agentdotnet-abstractions",
+          "title": "AgentDotNet.Abstractions.Tests",
+          "project": "test/agentdotnet/Abstractions/AgentDotNet.Abstractions.Tests.csproj"
+        },
+        {
+          "name": "agentdotnet-concurrency",
+          "title": "AgentDotNet.Concurrency.Tests",
+          "project": "test/agentdotnet/Concurrency/AgentDotNet.Concurrency.Tests.csproj"
+        },
+        {
+          "name": "agentdotnet-execution",
+          "title": "AgentDotNet.Execution.Tests",
+          "project": "test/agentdotnet/Execution/AgentDotNet.Execution.Tests.csproj"
+        },
+        {
+          "name": "agentdotnet-mcp",
+          "title": "AgentDotNet.Mcp.Tests",
+          "project": "test/agentdotnet/Mcp/AgentDotNet.Mcp.Tests.csproj"
+        },
+        {
+          "name": "agentdotnet-verification",
+          "title": "AgentDotNet.Verification.Tests",
+          "project": "test/agentdotnet/Verification/AgentDotNet.Verification.Tests.csproj"
+        },
+        {
+          "name": "agentdotnet-workspace",
+          "title": "AgentDotNet.Workspace.Tests",
+          "project": "test/agentdotnet/Workspace/AgentDotNet.Workspace.Tests.csproj"
         }
       ]
     },

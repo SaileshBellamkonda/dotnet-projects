@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>Provides structured concurrency for .NET: a task scope that cancels, awaits and reports the failures of the tasks it owns.</Description>
+	</PropertyGroup>
+</Project>

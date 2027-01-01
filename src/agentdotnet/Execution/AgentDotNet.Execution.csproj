@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<!-- Project evaluation uses the MSBuild APIs, which load assemblies and use reflection at run time. -->
+	<PropertyGroup>
+		<Description>Runs builds and tests for AgentDotNet and reports compact diagnostics and the tests a change affects.</Description>
+		<IsAotCompatible>false</IsAotCompatible>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\Abstractions\AgentDotNet.Abstractions.csproj" />
+	</ItemGroup>
+</Project>

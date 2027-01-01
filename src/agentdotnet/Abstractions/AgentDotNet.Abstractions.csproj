@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>Defines the diagnostic, test selection and result contracts of AgentDotNet, a feedback tool for AI coding agents and developers working on C# solutions.</Description>
+	</PropertyGroup>
+</Project>
