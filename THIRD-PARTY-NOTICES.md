@@ -2165,7 +2165,8 @@ from the MIT License to it, and its license file, which gives both texts, is in 
 
 The concurrency testing of AgentDotNet uses the NuGet package Microsoft.Coyote.Test
 (https://github.com/microsoft/coyote), under the MIT License, whose text the package carries. It is a NuGet dependency,
-and none of its files is copied into a package of this repository.
+and none of its files is copied into a package of this repository. Its test project also runs the `microsoft.coyote.cli`
+tool from the same project and under the same license, restored from NuGet; it is not redistributed.
 
 ## CsCheck (repository only, not packaged)
 

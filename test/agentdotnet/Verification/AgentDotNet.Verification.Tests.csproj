@@ -1,6 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project Sdk="Microsoft.NET.Sdk">
+	<!-- Coyote resolves every reference of the rewritten assembly from the output folder. -->
+	<PropertyGroup>
+		<CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+	</PropertyGroup>
+
 	<ItemGroup>
 		<ProjectReference Include="..\..\..\src\agentdotnet\Verification\AgentDotNet.Verification.csproj" />
 	</ItemGroup>
+
+	<!-- The scenarios live in this assembly, so it is the one Coyote rewrites. The tool restore covers a fresh CI checkout. -->
+	<Target Name="RewriteForCoyote" AfterTargets="Build" Condition=" '$(DesignTimeBuild)' != 'true' and '$(TargetFramework)' != '' ">
+		<Exec Command="dotnet tool restore" WorkingDirectory="$(MSBuildThisFileDirectory)" />
+		<Exec Command="dotnet coyote rewrite &quot;$(TargetPath)&quot;" WorkingDirectory="$(MSBuildThisFileDirectory)" EnvironmentVariables="COYOTE_CLI_TELEMETRY_OPTOUT=1" />
+	</Target>
 </Project>

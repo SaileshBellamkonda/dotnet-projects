@@ -5,4 +5,8 @@
 		<Description>Provides helpers for systematic concurrency testing of .NET code with Coyote, for use from test projects.</Description>
 		<IsAotCompatible>false</IsAotCompatible>
 	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Microsoft.Coyote.Test" />
+	</ItemGroup>
 </Project>
