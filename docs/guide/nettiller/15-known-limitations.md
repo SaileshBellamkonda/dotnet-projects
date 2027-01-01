@@ -316,8 +316,9 @@ A reader who needs more than this table can run the Docker tier against an SSH h
 
 - **Everything is per service provider.** The health counters, the pool and the lease coordinator belong to the
   provider that built them and are not shared, so a second process has its own, and the `nettiller-leases` check sees
-  only its own provider. No metric is tagged by device or by credential domain: the tag allow-list is `device.type`
-  and `outcome` (and `operation` on the instruments of the workflow steps)
+  only its own provider. No metric is tagged by device or by credential domain: the tag keys are `device.type` and
+  `outcome`, `network.protocol.name` and `goldbull.nettiller.operation.access` on instruments of the operation runner,
+  and `operation` on the instruments of the workflow steps and the Durable Task activities
   ([section 10.1](10a-instruments-and-logging.md#101-core-instruments)).
 - **A transcript that cannot be kept fails the session.** A transcript is a record, so a session does not go on
   without one: an unusable directory fails every call of the domain until it is fixed or `SessionLogDirectory` is

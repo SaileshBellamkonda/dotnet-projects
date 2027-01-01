@@ -194,8 +194,8 @@ A `ProtocolHealth` holds `Protocol`, `ActiveEndpoints` (endpoint leases that cal
 included and refusals by a command policy left out), `Failures` (of those operations, canceled ones included),
 `ConnectFailures` (failed connect steps),
 `LastSuccess` and `LastFailure`, all since the process started, and `CallsWithin` and `FailedCallsWithin`, the calls of
-the window that the protocol check judges. The protocols beyond the first 32 count together under `other`. No shipped
-package registers an endpoint protocol yet.
+the window that the protocol check judges. The protocols beyond the first 32 count together under `other`. The RESTCONF,
+NETCONF, gNMI and SNMP packages register an endpoint protocol; the gNMI and SNMP packages have no working client yet.
 
 **What health does not cover.** The state of an optional package is not graded: the hash-chained audit can report
 `IAuditChainStatus.IsFaulted` or dropped records while every check, the feature catalog check included, stays healthy,
