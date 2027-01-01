@@ -18,6 +18,7 @@ public sealed class ReleaseTrackingTests
 		.. new FireAndForgetAnalyzer().SupportedDiagnostics,
 		.. new ScopeEscapeAnalyzer().SupportedDiagnostics,
 		.. new ScopeTokenAnalyzer().SupportedDiagnostics,
+		.. new OwnershipAnalyzer().SupportedDiagnostics,
 	];
 
 	[Fact]

@@ -14,6 +14,9 @@ returns belongs to its scope and is not reported.
 Two more rules cover `TaskScope` itself: a scope that is stored or returned, also inside a delegate (GBAG102), and a
 lambda given to `TaskScope.Start` that ignores its cancellation token (GBAG104).
 
+GBAG103 reports dropped ownership: a `[TakesOwnership]` parameter, or a `[return: TransfersOwnership]` result, that is
+not disposed, stored, returned or handed on. It adds to CA2000, CA2213 and CA2016 and does not replace them.
+
 ## Install
 
 ```bash
@@ -24,4 +27,4 @@ dotnet add package GoldBull.AgentDotNet.Annotations
 The analyzer is a development dependency; keep `PrivateAssets="all"` on its `PackageReference`.
 
 The guide page, with the rules and how to suppress a finding:
-[Effect analyzer](https://saileshbellamkonda.github.io/dotnet-projects/agentdotnet/analyzers.html).
+[Analyzers](https://saileshbellamkonda.github.io/dotnet-projects/agentdotnet/analyzers.html).

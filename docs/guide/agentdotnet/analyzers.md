@@ -1,10 +1,22 @@
-# Effect analyzer
+# Analyzers
 
-You can declare what a member or a type is allowed to touch, such as a database or the clock.
-`GoldBull.AgentDotNet.Analyzers` reports code in it that directly uses something the declaration does not list, while you
-write it and when you build. The package is in development.
+`GoldBull.AgentDotNet.Analyzers` reports problems while you write code and when you build. The package is in development.
 
-The check is opt-in and covers direct use only. It looks at the code that carries a declaration and does not follow
+| Rule | Reports | Applies to |
+|---|---|---|
+| [GBAG001](#gbag001-undeclared-effect) | an effect that a declaration does not list | code that declares effects |
+| [GBAG101](#gbag101-fire-and-forget-task) | a task that is neither awaited nor handed on | all code |
+| [GBAG102](#gbag102-escaping-task-scope) | a `TaskScope` that can be used after its block | code that uses `TaskScope` |
+| [GBAG103](#gbag103-dropped-ownership) | a disposable whose declared ownership is dropped | code that declares ownership |
+| [GBAG104](#gbag104-ignored-scope-token) | a task of a scope that ignores cancellation | code that uses `TaskScope` |
+
+A build without findings does not prove that code is free of these problems: each rule looks for the cases described
+below.
+
+You can declare what a member or a type is allowed to touch, such as a database or the clock. The analyzer reports code
+in it that directly uses something the declaration does not list.
+
+The effect check is opt-in and covers direct use only. It looks at the code that carries a declaration and does not follow
 calls, so a build without findings proves nothing about what the code does.
 
 ## Install
@@ -69,9 +81,103 @@ A warning. Combine the kinds a member needs with `|`.
 - `nameof` mentions a member without using it.
 - The list is what is recognised, not every way to reach outside.
 
+## TaskScope
+
+`TaskScope`, in the `GoldBull.AgentDotNet.Concurrency` package, runs several tasks as one block: `RunAsync` returns only
+when every task the scope started has ended.
+
+```bash
+dotnet add package GoldBull.AgentDotNet.Concurrency
+```
+
+```csharp
+await TaskScope.RunAsync(
+    scope =>
+    {
+        _ = scope.Start(token => LoadOrdersAsync(token));
+        _ = scope.Start(token => LoadPricesAsync(token));
+        return Task.CompletedTask;
+    },
+    new TaskScopeOptions { Deadline = TimeSpan.FromSeconds(30) },
+    cancellationToken);
+```
+
+- The first failure cancels the token of the other tasks. One failure is rethrown; several become an
+  `AggregateException`.
+- A caller that cancels gets an `OperationCanceledException`, and a passed deadline a `TimeoutException`.
+- Cancellation is cooperative. A task that ignores the token is still awaited, also past the deadline.
+
+## GBAG101: fire-and-forget task
+
+A warning. A `Task` or `ValueTask` that nothing awaits loses its failure.
+
+```csharp
+_ = SendAsync();               // GBAG101
+Task pending = SendAsync();    // GBAG101 when 'pending' is never read
+await SendAsync();             // fine
+```
+
+A statement that the compiler already reports with CS4014 is not reported again. A task that `TaskScope.Start` returns
+belongs to its scope. A local that is read anywhere counts as handed on.
+
+## GBAG102: escaping task scope
+
+A warning. A scope that is stored or returned, by itself or inside a delegate, can be used after the block that awaits
+its tasks. So can one captured by a delegate given to `Task.Run`.
+
+```csharp
+_scope = scope;                          // GBAG102
+_retry = () => scope.Start(SendAsync);   // GBAG102
+Prepare(scope);                          // fine
+```
+
+A scope passed to a method is not followed, and neither is a delegate that is kept in a local first.
+
+## GBAG103: dropped ownership
+
+A warning. Two attributes of `GoldBull.AgentDotNet.Annotations` say who disposes a value:
+
+```csharp
+public static void Save([TakesOwnership] Stream content)   // GBAG103 unless 'content' is disposed or handed on
+{
+    // ...
+}
+
+[return: TransfersOwnership]
+public static MemoryStream Buffer() => new();              // a caller that drops the result gets GBAG103
+```
+
+Handed on means stored, returned or passed to another `[TakesOwnership]` parameter. A value given to a constructor or
+added to a collection counts as stored. One such use anywhere is enough: paths through the code are not followed.
+
+The rule adds to three .NET rules and does not repeat them. CA2000 reports many disposables that are never disposed,
+CA2213 disposable fields, and CA2016 a cancellation token that is not passed on. By default CA2000 and CA2213 are off and
+CA2016 is only a suggestion, so turn them on:
+
+```ini
+[*.cs]
+dotnet_diagnostic.CA2000.severity = warning
+dotnet_diagnostic.CA2213.severity = warning
+dotnet_diagnostic.CA2016.severity = warning
+```
+
+Without CA2000, a dropped result of a method whose name contains `Create` or `Open` can go unreported, because GBAG103
+leaves it to that rule.
+
+## GBAG104: ignored scope token
+
+A warning. A lambda given to `TaskScope.Start` that never uses its token cannot be cancelled by the scope.
+
+```csharp
+_ = scope.Start(_ => Task.Delay(1000));              // GBAG104
+_ = scope.Start(token => Task.Delay(1000, token));   // fine
+```
+
+A lambda that reads `CancellationToken` of the same scope is fine too. A method given by name is not checked.
+
 ## Change or suppress a finding
 
-Fix the declaration or the code where you can. To change the severity for a folder or project, use `.editorconfig`:
+Fix the declaration or the code where you can. The settings below work for every `GBAG` rule. To change the severity for a folder or project, use `.editorconfig`:
 
 ```ini
 [*.cs]

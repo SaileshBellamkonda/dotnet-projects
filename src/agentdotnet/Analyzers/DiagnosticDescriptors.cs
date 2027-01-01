@@ -44,6 +44,14 @@ internal static class DiagnosticDescriptors
 		"Ignored scope token",
 		"This task does not use its cancellation token, so cancelling the scope does not reach it");
 
+	/// <summary>
+	/// GBAG103: declared ownership of a disposable value is dropped.
+	/// </summary>
+	public static readonly DiagnosticDescriptor DroppedOwnership = Create(
+		"GBAG103",
+		"Dropped ownership",
+		"The ownership of {0} is dropped: it is not disposed, stored, returned or passed to a [TakesOwnership] parameter");
+
 	private static DiagnosticDescriptor Create(string id, string title, string messageFormat)
 		=> new(id, title, messageFormat, CATEGORY, DiagnosticSeverity.Warning, isEnabledByDefault: true);
 }

@@ -6,4 +6,5 @@ Rule ID | Category | Severity | Notes
 GBAG001 | GoldBull.AgentDotNet | Warning | Undeclared effect
 GBAG101 | GoldBull.AgentDotNet | Warning | Fire-and-forget task
 GBAG102 | GoldBull.AgentDotNet | Warning | Escaping task scope
+GBAG103 | GoldBull.AgentDotNet | Warning | Dropped ownership
 GBAG104 | GoldBull.AgentDotNet | Warning | Ignored scope token
