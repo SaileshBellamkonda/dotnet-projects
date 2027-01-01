@@ -96,6 +96,20 @@ public sealed class VerifyServiceTests : IAsyncLifetime
 	}
 
 	[Fact]
+	public async Task RunAsync_ChangedProjectOutsideTheSolution_IsUnknownAndNamed()
+	{
+		_repository.WriteFile("public class Changed { }", "Tests", "Changed.cs");
+		_repository.WriteFile("""<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup></Project>""", "Other", "Other.csproj");
+
+		VerifyReport report = await RunAsync(Request(0, SampleTrx.Create(SampleTrx.Passed("A"))) with { ProjectPath = null });
+
+		Assert.Equal(CheckOutcome.Unknown, report.Outcome);
+		Assert.Equal(VerifyEvidence.Unverified, report.Evidence);
+		Assert.Contains("Not in the solution, so not checked: Other/Other.csproj.", report.Detail, StringComparison.Ordinal);
+		Assert.Equal(CheckOutcome.Clean, Assert.Single(report.Projects).Outcome);
+	}
+
+	[Fact]
 	public async Task RunAsync_SeedTestAndCap_ReachTheTestProcess()
 	{
 		VerifyRequest request = Request(0, SampleTrx.Create(SampleTrx.Passed("A")));

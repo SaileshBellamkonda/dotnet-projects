@@ -12,8 +12,13 @@ namespace GoldBull.Apps.Cli.AgentDotNet.Commands;
 /// <summary>
 /// The arguments and options of the <c>mcp</c> command, which takes those of <c>check</c> that hold for a whole session.
 /// </summary>
-internal sealed class McpSettings : CheckSettings
+internal sealed class McpSettings : RunSettings
 {
+	[CommandOption("--max-diagnostics <COUNT>")]
+	[Description("How many groups of diagnostics to report.")]
+	[DefaultValue(20)]
+	public int MaxDiagnostics { get; init; }
+
 	[CommandOption("--exclude-trait <TRAIT>")]
 	[Description("A name=value trait whose tests are left out and reported as not run. Repeat it for each one.")]
 	public string[]? ExcludedTraits { get; init; }
@@ -21,9 +26,9 @@ internal sealed class McpSettings : CheckSettings
 	/// <inheritdoc/>
 	public override Spectre.Console.ValidationResult Validate()
 	{
-		if (BaseRef is not null || Json)
+		if (MaxDiagnostics < 1)
 		{
-			return Spectre.Console.ValidationResult.Error("--base and --json do not apply: the client passes the base ref to a tool, and the results are JSON.");
+			return Spectre.Console.ValidationResult.Error("A count must be at least 1.");
 		}
 
 		try

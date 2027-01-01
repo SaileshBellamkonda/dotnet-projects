@@ -12,8 +12,12 @@ namespace GoldBull.Apps.Cli.AgentDotNet.Commands;
 /// <summary>
 /// The arguments and options of the <c>verify</c> command, which takes those of <c>check</c> too.
 /// </summary>
-internal sealed class VerifySettings : CheckSettings
+internal sealed class VerifySettings : ChangeSettings
 {
+	[CommandOption("--json")]
+	[Description("Write the result as JSON.")]
+	public bool Json { get; init; }
+
 	[CommandOption("--project <PATH>")]
 	[Description("The only test project to run. Without it, the test projects that the change reaches.")]
 	public string? Project { get; init; }

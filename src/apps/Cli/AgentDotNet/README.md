@@ -2,12 +2,14 @@
 
 The `agentdotnet` .NET tool, which gives AI coding agents and developers compact build and test feedback on a C# solution.
 
-The tool is in development. It needs the .NET SDK and git, and has these commands:
+The tool is in development. It needs the .NET SDK and git. The
+[AgentDotNet guide](https://saileshbellamkonda.github.io/dotnet-projects/agentdotnet/index.html) has the set-up and the
+command reference. The commands:
 
 ```text
 agentdotnet check [SOLUTION] [--base <ref>] [--json]
 agentdotnet test --affected [SOLUTION] [--base <ref>] [--json] [--list]
-agentdotnet verify [SOLUTION] [--project <csproj>] [--test <name>] [--seed <seed>] [--trace <file>] [--json]
+agentdotnet verify [SOLUTION] [--base <ref>] [--project <csproj>] [--test <name>] [--seed <seed>] [--trace <file>] [--json]
 agentdotnet impact <symbol> [SOLUTION] [--id <id>] [--json]
 agentdotnet mcp [SOLUTION]
 agentdotnet init [SOLUTION] --project <csproj> [--annotations] [--claude-hooks] [--claude-skill] [--force]
@@ -39,7 +41,7 @@ reason of its selection. It takes the options of `check` and these:
 | `--exclude-trait <name=value>` | Leave out the tests with the trait and report them as not run (xUnit v3); repeatable |
 
 `verify` runs the affected test projects, or the one of `--project`, and reports each failed CsCheck property and Coyote
-scenario with a command that replays it. It takes the options of `check` and these:
+scenario with a command that replays it. It takes the options of `check` but `--max-diagnostics`, and these:
 
 | Option | Meaning |
 |--------|---------|
@@ -89,7 +91,7 @@ work as for `check`.
 
 `hook stop` is what the Stop hook runs: it reads the hook input from standard input and runs `check`, never a test, once.
 Findings keep Claude working; a check that is clean says nothing; one that is unknown or not run is reported without
-blocking. It takes the options of `check`.
+blocking. It takes the options of `check` but `--json`.
 
 A check is clean only when every affected project was loaded and built and left a current log without a finding. A
 changed file that belongs to no project is listed but not checked, and a changed project file outside the solution makes

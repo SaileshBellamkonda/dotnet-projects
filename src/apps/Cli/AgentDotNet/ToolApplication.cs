@@ -78,7 +78,7 @@ internal static class ToolApplication
 				hook.SetDescription("Commands that an agent runs as its hooks.");
 				hook.AddCommand<HookCommand>("stop").WithDescription("Checks once when Claude Code stops, and blocks on findings.");
 			});
-			config.AddCommand<McpCommand>("mcp").WithDescription("Serves check and affected tests to an MCP client on standard input and output.");
+			config.AddCommand<McpCommand>("mcp").WithDescription("Serves check, affected_tests, verify and impact to an MCP client on standard input and output.");
 		});
 
 		return await builder.Build().RunAsync(cancellationToken).ConfigureAwait(false);

@@ -37,6 +37,23 @@ public sealed class ToolApplicationTests
 		Assert.Empty(output);
 	}
 
+	// An option that a command would ignore is not accepted, so that help lists only what has an effect.
+	[Theory]
+	[InlineData("verify --max-diagnostics 5", ToolExitCodes.USAGE_ERROR)]
+	[InlineData("mcp --base main", ToolExitCodes.USAGE_ERROR)]
+	[InlineData("mcp --json", ToolExitCodes.USAGE_ERROR)]
+	[InlineData("hook stop --json", ToolExitCodes.NOT_RUN)]
+	public async Task RunAsync_OptionThatTheCommandDoesNotUse_IsRefused(string commandLine, int expected)
+	{
+		ArgumentNullException.ThrowIfNull(commandLine);
+
+		(int exitCode, string output, string error) = await RunToolAsync(commandLine.Split(' '));
+
+		Assert.Equal(expected, exitCode);
+		Assert.NotEmpty(error);
+		Assert.Empty(output);
+	}
+
 	[Theory]
 	[InlineData(typeof(OperationCanceledException), 130)]
 	[InlineData(typeof(InvalidOperationException), 4)]
@@ -61,14 +78,14 @@ public sealed class ToolApplicationTests
 		Assert.DoesNotContain("Zx9-invented", error.ToString(), StringComparison.Ordinal);
 	}
 
-	private static async Task<(int ExitCode, string Output, string Error)> RunToolAsync(string argument)
+	private static async Task<(int ExitCode, string Output, string Error)> RunToolAsync(params string[] arguments)
 	{
 		StringWriter output = new();
 		await using ConfiguredAsyncDisposable outputScope = output.ConfigureAwait(false);
 		StringWriter error = new();
 		await using ConfiguredAsyncDisposable errorScope = error.ConfigureAwait(false);
 
-		int exitCode = await ToolApplication.RunAsync([argument], output, error, TestContext.Current.CancellationToken).ConfigureAwait(false);
+		int exitCode = await ToolApplication.RunAsync(arguments, output, error, TestContext.Current.CancellationToken).ConfigureAwait(false);
 
 		return (exitCode, output.ToString(), error.ToString());
 	}

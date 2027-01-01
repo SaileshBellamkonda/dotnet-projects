@@ -33,7 +33,8 @@ run over unknown, and unknown over clean. [`impact`](#impact), [`init`](#init), 
 
 ## Common options
 
-`check`, `test`, `verify` and `hook stop` take these. [`mcp`](#mcp) takes most of them.
+`check` and `test` take all of these. `verify` takes all but `--max-diagnostics`, and `hook stop` all but `--json`.
+[`mcp`](#mcp) takes most of them.
 
 | Option | Meaning |
 |--------|---------|
@@ -45,8 +46,6 @@ run over unknown, and unknown over clean. [`impact`](#impact), [`init`](#init), 
 | `-c`, `--configuration <name>` | The build configuration (`Debug`) |
 | `--directory <path>` | The folder to start from (the current folder) |
 | `--state-folder <path>` | Where build records, logs and test results are kept |
-
-`verify` accepts `--max-diagnostics` but does not use it.
 
 ## The change
 
@@ -156,14 +155,14 @@ as `test` selects them. Every test of a project runs.
 | `--seed <seed>` | Replay a CsCheck seed; needs `--project` and `--test` |
 | `--trace <file>` | Replay a Coyote trace inside the work tree; needs `--project` and `--test` |
 
-The command also takes the [common options](#common-options). Each result is labelled `tested`, or `unverified` when it is
+The command also takes the [common options](#common-options) without `--max-diagnostics`. Each result is labelled `tested`, or `unverified` when it is
 unknown or not run.
 
 - When no test project is affected, `verify` ends as not run, where `test` ends as clean.
 - An incomplete exploration is unknown. So is a trace that no test replayed.
 - A replay is judged by whether the test fails, not by an equal seed. A `SampleParallel` failure may not reproduce, so a
   replay that passes does not show a fix.
-- A project file outside the solution is not reported by `verify`. `check` and `test` report it.
+- Without `--project`, a changed project file that the solution does not hold makes the result unknown, as in `test`.
 - A replay command names neither `--prefix` nor `--max-parallelism`. Add them again where they are needed.
 
 The raw replay form is `dotnet test --project <path> -e CsCheck_Seed=<seed> --filter-method <name>`. Some .NET 10 SDKs
@@ -262,8 +261,7 @@ when nothing had to change, and 4 when it only listed the projects or could not 
 ## hook stop
 
 The command of the [Claude Code Stop hook](agent-instructions.md#the-claude-code-stop-hook). It reads the hook input from
-standard input and answers in the JSON of Claude Code. It takes the [common options](#common-options); `--json` has no
-effect. It ends with 0 whenever it ran, findings included, with 4 for a wrong command line and with 130 when cancelled. It
+standard input and answers in the JSON of Claude Code. It takes the [common options](#common-options) without `--json`. It ends with 0 whenever it ran, findings included, with 4 for a wrong command line and with 130 when cancelled. It
 never ends with 2, which Claude Code would read as a block.
 
 ## mcp

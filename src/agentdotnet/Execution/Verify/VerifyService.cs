@@ -28,6 +28,10 @@ namespace GoldBull.AgentDotNet.Execution.Verify;
 /// git ignores, because only a trace inside the workspace can be replayed.
 /// </para>
 /// <para>
+/// Without a project, a changed project file that the solution does not hold is never clean: the outcome is at best
+/// unknown.
+/// </para>
+/// <para>
 /// The application must have registered an MSBuild with <c>MSBuildLocator</c> before the first use.
 /// </para>
 /// </remarks>
@@ -86,6 +90,8 @@ public sealed class VerifyService
 		string directory = Path.GetFullPath(request.Directory);
 		string root;
 		IReadOnlyList<string> projects;
+		CheckOutcome outcome = CheckOutcome.Clean;
+		string? detail = null;
 		if (request.ProjectPath is null)
 		{
 			AffectedTestReport selection = await _affected.RunAsync(
@@ -102,6 +108,13 @@ public sealed class VerifyService
 			if (selection.WorkspaceRoot is null || selection.Selected.Count == 0)
 			{
 				return NotRun(selection.Detail ?? "No test project is affected, so no test was run.", selection.WorkspaceRoot);
+			}
+
+			// A selection that is not clean, such as one that left out a project, bounds what the runs can show.
+			if (selection.Outcome != CheckOutcome.Clean)
+			{
+				outcome = selection.Outcome;
+				detail = selection.Detail;
 			}
 
 			root = selection.WorkspaceRoot;
@@ -141,7 +154,6 @@ public sealed class VerifyService
 
 		string state = Path.Join(request.StateFolder ?? CheckService.DefaultStateFolder(root, request.Settings.Configuration), "verify");
 		List<VerifyProjectResult> results = [];
-		CheckOutcome outcome = CheckOutcome.Clean;
 		for (int index = 0; index < projects.Count; index++)
 		{
 			string folder = Path.Join(reports, index.ToString(CultureInfo.InvariantCulture));
@@ -155,6 +167,7 @@ public sealed class VerifyService
 		{
 			Outcome = outcome,
 			Evidence = Label(outcome),
+			Detail = detail,
 			WorkspaceRoot = root,
 			Projects = results,
 		};
