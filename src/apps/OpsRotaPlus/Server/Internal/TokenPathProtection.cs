@@ -18,7 +18,7 @@ namespace GoldBull.Apps.OpsRotaPlus.Server.Internal;
 internal static class TokenPathProtection
 {
 	// The paths a secret follows, each with what a trace names in its place.
-	private static readonly (string Path, string Template)[] s_secretPaths =
+	private static readonly (string Path, string Template)[] _secretPaths =
 	[
 		("/opsrotaplus/v1/ack", "/opsrotaplus/v1/ack/{token}"),
 		("/opsrotaplus/v1/calendar", "/opsrotaplus/v1/calendar/{token}.ics"),
@@ -30,7 +30,7 @@ internal static class TokenPathProtection
 	// Below a warning, routing and the redirect to https write the path.
 	private const string FRAMEWORK_CATEGORY = "Microsoft.AspNetCore";
 
-	private static readonly string[] s_pathTags = ["url.path", "url.full", "url.original", "http.target", "http.url"];
+	private static readonly string[] _pathTags = ["url.path", "url.full", "url.original", "http.target", "http.url"];
 
 	/// <summary>Holds the log levels of the framework where no path is written, whatever the settings ask for.</summary>
 	public static IServiceCollection AddTokenSafeLogging(this IServiceCollection services) =>
@@ -60,11 +60,11 @@ internal static class TokenPathProtection
 	public static IApplicationBuilder UseTokenSafeTraces(this IApplicationBuilder app) =>
 		app.Use(static (context, next) =>
 		{
-			foreach ((string path, string template) in s_secretPaths)
+			foreach ((string path, string template) in _secretPaths)
 			{
 				if (context.Request.Path.StartsWithSegments(path, StringComparison.OrdinalIgnoreCase) && Activity.Current is { } activity)
 				{
-					foreach (string tag in s_pathTags.Where(tag => activity.GetTagItem(tag) is not null || tag == "url.path"))
+					foreach (string tag in _pathTags.Where(tag => activity.GetTagItem(tag) is not null || tag == "url.path"))
 					{
 						activity.SetTag(tag, template);
 					}

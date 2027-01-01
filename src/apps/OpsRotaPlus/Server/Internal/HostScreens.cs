@@ -22,9 +22,9 @@ internal static class HostScreens
 	private const string SCOPE_CLAIM = "scope";
 
 	// The shell reads the client secret as it is written, while every secret of this host is a reference.
-	public static async Task ResolveClientSecretAsync(IConfiguration configuration, SecretSettings secrets)
+	public static async Task ResolveClientSecretAsync(IConfiguration configuration, SecretSettings secrets, CancellationToken cancellationToken = default)
 	{
-		if (await secrets.ReadAsync(configuration.GetSection(CLIENT_SECRET)).ConfigureAwait(false) is { } secret)
+		if (await secrets.ReadAsync(configuration.GetSection(CLIENT_SECRET), cancellationToken).ConfigureAwait(false) is { } secret)
 		{
 			configuration[CLIENT_SECRET] = secret;
 		}
