@@ -9,6 +9,7 @@
 	<ItemGroup Label="Project Usings" Condition=" '$(DisableAutoUsings)' != 'true' ">
 		<Using Include="GoldBull.AgentDotNet.Execution.Build" />
 		<Using Include="GoldBull.AgentDotNet.Execution.Changes" />
+		<Using Include="GoldBull.AgentDotNet.Execution.Check" />
 		<Using Include="GoldBull.AgentDotNet.Execution.Diagnostics" />
 		<Using Include="GoldBull.AgentDotNet.Execution.Processes" />
 		<Using Include="GoldBull.AgentDotNet.Execution.Projects" />

@@ -5,6 +5,8 @@
 
 using System.Reflection;
 
+using GoldBull.Apps.Cli.AgentDotNet.Commands;
+
 using Spectre.Console.Cli;
 
 namespace GoldBull.Apps.Cli.AgentDotNet;
@@ -26,11 +28,13 @@ internal static class ToolApplication
 	/// <returns>A <see cref="Task{TResult}"/> that returns the exit code; see <see cref="ToolExitCodes"/>.</returns>
 	public static async Task<int> RunAsync(string[] args, TextWriter output, TextWriter error, CancellationToken cancellationToken = default)
 	{
+		MsBuildSetup.Register();
 		CommandOutput commandOutput = new(output, error);
 
 		// The empty builder: the tool runs in the folder of a project, whose appsettings.json is not meant for the tool.
 		IHostCommandApplicationBuilder builder = HostCommandApp.CreateEmptyApplicationBuilder(args);
 		builder.Services.AddSingleton(commandOutput);
+		builder.Services.AddSingleton<CheckService>();
 		builder.Configure(config =>
 		{
 			config.SetApplicationName("agentdotnet");
@@ -38,6 +42,7 @@ internal static class ToolApplication
 			config.UseStrictParsing();
 			config.CancellationExitCode(CANCELLED_EXIT_CODE);
 			config.SetExceptionHandler((exception, _) => HandleFailure(exception, commandOutput));
+			config.AddCommand<CheckCommand>("check").WithDescription("Builds the projects the change reaches and reports their diagnostics.");
 		});
 
 		return await builder.Build().RunAsync(cancellationToken).ConfigureAwait(false);

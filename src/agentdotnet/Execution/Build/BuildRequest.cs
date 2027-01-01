@@ -24,7 +24,7 @@ public sealed record BuildRequest
 	/// <value>The folder path; it is created.</value>
 	public required string OutputFolder { get; init; }
 
-	/// <summary>Gets the folder that the projects see as <c>$(SolutionDir)</c> when several are built.</summary>
+	/// <summary>Gets the folder that the projects see as <c>$(SolutionDir)</c> when they are built.</summary>
 	/// <value>The folder of the real solution, or <see langword="null"/> when there is none.</value>
 	public string? SolutionDirectory { get; init; }
 

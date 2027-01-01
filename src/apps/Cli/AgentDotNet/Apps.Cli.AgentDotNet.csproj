@@ -7,6 +7,14 @@
 		<Description>The agentdotnet command line tool: gives AI coding agents and developers compact build and test feedback on a C# solution.</Description>
 	</PropertyGroup>
 
+	<!-- The MSBuild assemblies come from the installed SDK, which the tool registers with MSBuildLocator (MSBL001). -->
+	<ItemGroup>
+		<PackageReference Include="Microsoft.Build" ExcludeAssets="runtime" />
+		<PackageReference Include="Microsoft.Build.Framework" ExcludeAssets="runtime" />
+		<PackageReference Include="Microsoft.Build.Locator" />
+		<PackageReference Include="Microsoft.NET.StringTools" ExcludeAssets="runtime" />
+	</ItemGroup>
+
 	<ItemGroup>
 		<ProjectReference Include="..\..\..\agentdotnet\Execution\AgentDotNet.Execution.csproj" />
 		<ProjectReference Include="..\..\..\foundation\Cli\Cli.csproj" />

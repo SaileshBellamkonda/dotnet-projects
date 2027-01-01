@@ -61,10 +61,11 @@ public sealed class BuildRunner(ExecutionSettings settings, IReadOnlyCollection<
 
 				// A referenced project outside the generated solution would otherwise build in the default configuration.
 				arguments.Add("-p:ShouldUnsetParentConfigurationAndPlatform=false");
-				if (request.SolutionDirectory is not null)
-				{
-					arguments.Add("-p:SolutionDir=" + Path.TrimEndingDirectorySeparator(Path.GetFullPath(request.SolutionDirectory)) + Path.DirectorySeparatorChar);
-				}
+			}
+
+			if (request.SolutionDirectory is not null)
+			{
+				arguments.Add("-p:SolutionDir=" + Path.TrimEndingDirectorySeparator(Path.GetFullPath(request.SolutionDirectory)) + Path.DirectorySeparatorChar);
 			}
 
 			// No build node may outlive the build and keep its output open.
