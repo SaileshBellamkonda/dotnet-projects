@@ -34,6 +34,10 @@ public sealed record TestProjectResult
 	/// <value>The count, or <see langword="null"/> when no report gave it.</value>
 	public int? Skipped { get; init; }
 
+	/// <summary>Gets the excluded traits, whose tests were not run.</summary>
+	/// <value>The traits; not empty means that the outcome is never clean.</value>
+	public IReadOnlyList<string> NotRunTraits { get; init; } = [];
+
 	/// <summary>Gets the first failures.</summary>
 	/// <value>The failures.</value>
 	public IReadOnlyList<TestFailure> Failures { get; init; } = [];

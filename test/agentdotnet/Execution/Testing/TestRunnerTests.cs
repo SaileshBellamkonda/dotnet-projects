@@ -145,8 +145,46 @@ public sealed class TestRunnerTests : IDisposable
 		Assert.Equal(5, project.OmittedFailures);
 	}
 
+	[Theory]
+	[InlineData(0, CheckOutcome.NotRun)]
+	[InlineData(2, CheckOutcome.Findings)]
+	[InlineData(8, CheckOutcome.NotRun)]
+	public async Task RunAsync_ExcludedTraits_ArePassedOnAndNeverClean(int exitCode, CheckOutcome expected)
+	{
+		string[] traits = ["Category=Docker", "Category=ContainerLab"];
+
+		TestRunResult result = await RunAsync(exitCode, SampleTrx.Create(SampleTrx.Passed("A")), "xunit.v3", traits);
+
+		TestProjectResult project = Assert.Single(result.Projects);
+		Assert.Equal(expected, result.Outcome);
+		Assert.Equal(expected, project.Outcome);
+		Assert.Equal(traits, project.NotRunTraits);
+		Assert.Contains("Category=Docker, Category=ContainerLab", result.Detail, StringComparison.Ordinal);
+		string log = await File.ReadAllTextAsync(project.LogPath!, TestContext.Current.CancellationToken);
+		Assert.Contains("--filter-not-trait Category=Docker Category=ContainerLab", log, StringComparison.Ordinal);
+	}
+
+	[Fact]
+	public async Task RunAsync_ExcludedTraitsForAnotherFramework_DoesNotStartTheProject()
+	{
+		TestRunResult result = await RunAsync(0, report: null, "Microsoft.Testing.Extensions.TrxReport", "Category=Docker");
+
+		TestProjectResult project = Assert.Single(result.Projects);
+		Assert.Equal(CheckOutcome.NotRun, result.Outcome);
+		Assert.Null(project.LogPath);
+		Assert.Equal(["Category=Docker"], project.NotRunTraits);
+	}
+
+	[Theory]
+	[InlineData("Docker")]
+	[InlineData("Category=")]
+	[InlineData("=Docker")]
+	[InlineData("--list-tests=true")]
+	public void ExcludedTraits_NotANameAndValue_Throws(string trait)
+		=> Assert.Throws<ArgumentException>(() => new ExecutionSettings { ExcludedTraits = [trait] });
+
 	// The script prints its arguments and puts the report, if any, into the results folder it was given.
-	private TestRunner Runner(int exitCode, string? report)
+	private TestRunner Runner(int exitCode, string? report, params string[] excluded)
 	{
 		string sample = _fake.File("sample.trx");
 		File.Delete(sample);
@@ -173,10 +211,10 @@ public sealed class TestRunnerTests : IDisposable
 			:done
 			exit /b {exitCode}
 			""";
-		return new TestRunner(new ExecutionSettings { CommandPrefix = _fake.Write(shell, batch) });
+		return new TestRunner(new ExecutionSettings { CommandPrefix = _fake.Write(shell, batch), ExcludedTraits = excluded });
 	}
 
-	private async Task<TestRunResult> RunAsync(int exitCode, string? report, string? package)
+	private async Task<TestRunResult> RunAsync(int exitCode, string? report, string? package, params string[] excluded)
 	{
 		string reference = package is null ? string.Empty : $"""<ItemGroup><PackageReference Include="{package}" Version="1.0.0" /></ItemGroup>""";
 		string path = _fake.File("Sample.Tests.csproj");
@@ -186,6 +224,6 @@ public sealed class TestRunnerTests : IDisposable
 			Projects = [new SelectedProject { ProjectPath = path, Reason = SelectionReason.ProjectChanged, Detail = "changed" }],
 		};
 
-		return await Runner(exitCode, report).RunAsync(selection, _fake.File("results"), cancellationToken: TestContext.Current.CancellationToken).ConfigureAwait(false);
+		return await Runner(exitCode, report, excluded).RunAsync(selection, _fake.File("results"), cancellationToken: TestContext.Current.CancellationToken).ConfigureAwait(false);
 	}
 }

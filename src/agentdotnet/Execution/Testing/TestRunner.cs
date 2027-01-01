@@ -24,6 +24,11 @@ namespace GoldBull.AgentDotNet.Execution.Testing;
 /// A run is clean only when it ended with the exit code 0 and, where a report was asked for, the report shows at least
 /// one passed test and no failed one. The application must have registered an MSBuild with <c>MSBuildLocator</c>.
 /// </para>
+/// <para>
+/// With <see cref="ExecutionSettings.ExcludedTraits"/> the traits are passed as <c>--filter-not-trait</c>, and no run is
+/// clean: what was left out is reported as not run. Only xUnit v3 takes that option, so another project is not started,
+/// rather than run with the tests that were to be left out.
+/// </para>
 /// </remarks>
 /// <param name="settings">The command prefix, the parallelism cap and the configuration.</param>
 public sealed class TestRunner(ExecutionSettings settings)
@@ -31,6 +36,7 @@ public sealed class TestRunner(ExecutionSettings settings)
 	private const int FAILED_TESTS = 2;
 	private const int ZERO_TESTS = 8;
 	private const int MAX_FAILURES = 20;
+	private const string XUNIT_REPORT = "--report-xunit-trx";
 
 	private readonly ProcessRunner _processes = new(settings);
 
@@ -73,13 +79,27 @@ public sealed class TestRunner(ExecutionSettings settings)
 			outcome = CheckOutcomeRules.Combine(outcome, result.Outcome);
 		}
 
-		return new TestRunResult(outcome, null, results);
+		string[] traits = [.. results.SelectMany(static result => result.NotRunTraits).Distinct(StringComparer.Ordinal)];
+		string? detail = traits.Length == 0 ? null : "Tests with these traits were not run: " + string.Join(", ", traits) + ".";
+		return new TestRunResult(outcome, detail, results);
 	}
 
 	private async Task<TestProjectResult> RunProjectAsync(string project, string folder, TimeSpan? deadline, CancellationToken cancellationToken)
 	{
 		TestProjectFacts facts = TestProjectFacts.Read(project);
 		string log = Path.Join(folder, "test.log");
+		IReadOnlyList<string> traits = settings.ExcludedTraits;
+		if (traits.Count > 0 && facts.ReportOption != XUNIT_REPORT)
+		{
+			return new TestProjectResult
+			{
+				Project = project,
+				Outcome = CheckOutcome.NotRun,
+				Detail = "Traits can only be excluded from an xUnit v3 project, so the project was not run.",
+				NotRunTraits = traits,
+			};
+		}
+
 		try
 		{
 			Directory.CreateDirectory(folder);
@@ -96,6 +116,13 @@ public sealed class TestRunner(ExecutionSettings settings)
 			arguments.Add(facts.ReportOption);
 		}
 
+		if (traits.Count > 0)
+		{
+			// One option with every value: a repeated option may be refused.
+			arguments.Add("--filter-not-trait");
+			arguments.AddRange(traits);
+		}
+
 		ProcessResult process = await _processes
 			.RunDotnetAsync(arguments, Path.GetDirectoryName(project)!, log, deadline, cancellationToken)
 			.ConfigureAwait(false);
@@ -106,11 +133,20 @@ public sealed class TestRunner(ExecutionSettings settings)
 				Project = project,
 				Outcome = CheckOutcome.NotRun,
 				Detail = SecretRedactor.Redact(process.Failure ?? "The tests did not run."),
+				NotRunTraits = traits,
 				LogPath = File.Exists(log) ? log : null,
 			};
 		}
 
-		return Judge(project, exitCode, facts, ReadReports(folder, out int reports, out bool unreadable), reports, unreadable) with { ExitCode = exitCode, LogPath = log };
+		TestProjectResult judged = Judge(project, exitCode, facts, ReadReports(folder, out int reports, out bool unreadable), reports, unreadable);
+		return judged with
+		{
+			// The tests that were left out did not run, however well the others did.
+			Outcome = traits.Count > 0 ? CheckOutcomeRules.Combine(judged.Outcome, CheckOutcome.NotRun) : judged.Outcome,
+			NotRunTraits = traits,
+			ExitCode = exitCode,
+			LogPath = log,
+		};
 	}
 
 	private static TrxSummary ReadReports(string folder, out int reports, out bool unreadable)

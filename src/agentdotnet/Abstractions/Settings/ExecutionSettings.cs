@@ -69,6 +69,26 @@ public sealed record ExecutionSettings
 		}
 	} = ["**/*.md", ".github/**", ".vscode/**", "**/.gitignore", "**/.gitattributes"];
 
+	/// <summary>Gets the test traits that are left out of a test run.</summary>
+	/// <value>Traits as <c>name=value</c>, such as <c>Category=Docker</c>. The default is empty.</value>
+	/// <exception cref="ArgumentNullException">Thrown when the value is <see langword="null"/>.</exception>
+	/// <exception cref="ArgumentException">Thrown when a trait is not a <c>name=value</c> pair, or starts with <c>-</c>.</exception>
+	public IReadOnlyList<string> ExcludedTraits
+	{
+		get;
+		init
+		{
+			ArgumentNullException.ThrowIfNull(value);
+			string[] copy = [.. value];
+			if (copy.Any(static trait => !IsTrait(trait)))
+			{
+				throw new ArgumentException("A trait must be a 'name=value' pair that does not start with '-'.", nameof(value));
+			}
+
+			field = copy;
+		}
+	} = [];
+
 	/// <summary>Gets the build configuration.</summary>
 	/// <value>The configuration name; <c>Debug</c> by default.</value>
 	/// <exception cref="ArgumentException">Thrown when the value is blank.</exception>
@@ -81,4 +101,11 @@ public sealed record ExecutionSettings
 			field = value;
 		}
 	} = "Debug";
+
+	// A leading '-' would make the test command read the trait as an option.
+	private static bool IsTrait(string? trait)
+	{
+		int separator = trait?.IndexOf('=', StringComparison.Ordinal) ?? -1;
+		return separator > 0 && separator < trait!.Length - 1 && trait[0] != '-' && !string.IsNullOrWhiteSpace(trait[..separator]);
+	}
 }

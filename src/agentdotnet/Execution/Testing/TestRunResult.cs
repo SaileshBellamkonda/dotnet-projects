@@ -9,6 +9,6 @@ namespace GoldBull.AgentDotNet.Execution.Testing;
 /// Represents the run of the selected test projects.
 /// </summary>
 /// <param name="Outcome">The combined outcome.</param>
-/// <param name="Detail">Why no project was run, otherwise <see langword="null"/>.</param>
+/// <param name="Detail">What was left out, or why no project was run, otherwise <see langword="null"/>.</param>
 /// <param name="Projects">The runs, in the order of the selection.</param>
 public sealed record TestRunResult(CheckOutcome Outcome, string? Detail, IReadOnlyList<TestProjectResult> Projects);
