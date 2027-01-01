@@ -475,15 +475,15 @@ shares, the workflow steps included.
 | `GoldBull.NetTiller.Drivers.Huawei` | `GBNP0001` |
 | `GoldBull.NetTiller.Core`, the state-source seam only | `GBNP0002` |
 | Parts of the endpoint protocols: in `GoldBull.NetTiller.Core`, the `Endpoint` properties of `DeviceEndpointLease`, `DeviceOperationScope` and `DeviceCapabilityContext`, `EndpointLeaseGroups`, `UpdateEndpointProtocol` with `EndpointProtocolOptions`, `RemoveEndpointProtocol`, and the UDP transport value; in `GoldBull.NetTiller.Testing`, the endpoint contract suite, the in-memory endpoint device and the replay of typed messages; the health checks of each protocol, the token bucket settings of protocols and the policy rules on typed operations | `GBNP0003` |
-| Reserved: streams | `GBNP0004` |
+| Event streams of long-lived operations: in `GoldBull.NetTiller.Core`, `DeviceEventStream<TEvent>`, `DeviceStreamOptions`, `DeviceStreamOverflowPolicy` and `IDeviceOperationRunner.OpenStreamAsync`; in `GoldBull.NetTiller.Testing`, `ScriptedEventSource<TEvent>` | `GBNP0004` |
 | `GoldBull.NetTiller.Core` and `GoldBull.NetTiller.Testing`: the neutral channel contract and the in-memory channel types | `GBNP0005` |
 
 **What ends the status** of the Huawei drivers (`GBNP0001`): they stay experimental until they are tested and their
 device output is captured in a lab built with CloudLabBox UNL and checked with the sample application. A later minor
 release then ends the status.
 
-`GBNP0004` is reserved for a surface of a later minor release. No type carries it yet, so there is nothing to opt in to
-today.
+**The runner does not open event streams yet.** In this version `OpenStreamAsync` (`GBNP0004`) throws
+`NotSupportedException`, so no member of the runner returns a `DeviceEventStream<TEvent>`.
 
 Code that uses a type of it, for example a driver verb or a template verb, gets the id as a compile **error**
 until the project opts in. A `using` directive alone raises nothing. Opt in for a whole project:
