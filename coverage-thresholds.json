@@ -588,6 +588,14 @@
           "line": 99.0,
           "branch": null
         },
+        "Evidence": {
+          "line": 99.0,
+          "branch": 99.0
+        },
+        "Export": {
+          "line": 99.0,
+          "branch": null
+        },
         "Query": {
           "line": 99.0,
           "branch": 95.2
@@ -610,9 +618,17 @@
           "line": 99.0,
           "branch": 99.0
         },
+        "Contracts": {
+          "line": 99.0,
+          "branch": null
+        },
         "Endpoints": {
           "line": 99.0,
           "branch": 95.3
+        },
+        "Export": {
+          "line": 95.4,
+          "branch": 88.3
         },
         "Redaction": {
           "line": 99.0,
