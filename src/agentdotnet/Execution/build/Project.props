@@ -14,5 +14,6 @@
 		<Using Include="GoldBull.AgentDotNet.Execution.Processes" />
 		<Using Include="GoldBull.AgentDotNet.Execution.Projects" />
 		<Using Include="GoldBull.AgentDotNet.Execution.Selection" />
+		<Using Include="GoldBull.AgentDotNet.Execution.Testing" />
 	</ItemGroup>
 </Project>

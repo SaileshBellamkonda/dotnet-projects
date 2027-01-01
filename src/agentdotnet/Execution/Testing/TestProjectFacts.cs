@@ -1,0 +1,69 @@
+// ----------------------------------------------------------------------------------
+// Copyright (c) 2026 Sailesh Bellamkonda.
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// ----------------------------------------------------------------------------------
+
+using Microsoft.Build.Evaluation;
+using Microsoft.Build.Execution;
+
+namespace GoldBull.AgentDotNet.Execution.Testing;
+
+/// <summary>
+/// Reads which report option a test project understands and how many frameworks it runs for.
+/// </summary>
+/// <param name="ReportOption">The option that makes the run write a TRX report, or <see langword="null"/> when there is none.</param>
+/// <param name="Frameworks">The number of target frameworks.</param>
+internal sealed record TestProjectFacts(string? ReportOption, int Frameworks)
+{
+	public static TestProjectFacts Read(string project)
+	{
+		try
+		{
+			return Evaluate(project);
+		}
+		catch (Exception exception) when (exception is not OperationCanceledException)
+		{
+			// The run itself says what is wrong with the project; without its packages no report is asked for.
+			return new TestProjectFacts(null, 1);
+		}
+	}
+
+	private static TestProjectFacts Evaluate(string project)
+	{
+		using ProjectCollection collection = new();
+		ProjectInstance outer = new(project, null, null, collection);
+		string[] frameworks = outer.GetPropertyValue("TargetFrameworks").Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+		ProjectInstance[] instances = frameworks.Length == 0
+			? [outer]
+			: [.. frameworks.Select(framework => new ProjectInstance(project, new Dictionary<string, string> { ["TargetFramework"] = framework }, null, collection))];
+
+		HashSet<string> packages = new(StringComparer.OrdinalIgnoreCase);
+		foreach (ProjectInstance instance in instances)
+		{
+			packages.UnionWith(instance.GetItems("PackageReference").Select(static item => item.EvaluatedInclude));
+			packages.UnionWith(RestoredPackages(instance.GetPropertyValue("ProjectAssetsFile")));
+		}
+
+		bool xunit = packages.Any(static name => name.Equals("xunit.v3", StringComparison.OrdinalIgnoreCase)
+			|| name.StartsWith("xunit.v3.mtp", StringComparison.OrdinalIgnoreCase)
+			|| name.StartsWith("xunit.v3.core", StringComparison.OrdinalIgnoreCase));
+		string? option = xunit
+			? "--report-xunit-trx"
+			: packages.Contains("Microsoft.Testing.Extensions.TrxReport") ? "--report-trx" : null;
+		return new TestProjectFacts(option, instances.Length);
+	}
+
+	// A package can arrive through another one; only a restore names those.
+	private static IEnumerable<string> RestoredPackages(string assetsFile)
+	{
+		if (!File.Exists(assetsFile))
+		{
+			return [];
+		}
+
+		using JsonDocument assets = JsonDocument.Parse(File.ReadAllBytes(assetsFile));
+		return assets.RootElement.TryGetProperty("libraries", out JsonElement libraries)
+			? [.. libraries.EnumerateObject().Select(static library => library.Name.Split('/')[0])]
+			: [];
+	}
+}
