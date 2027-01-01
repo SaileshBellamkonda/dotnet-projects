@@ -2,11 +2,12 @@
 
 The `agentdotnet` .NET tool, which gives AI coding agents and developers compact build and test feedback on a C# solution.
 
-The tool is in development. It needs the .NET SDK and git, and has two commands:
+The tool is in development. It needs the .NET SDK and git, and has three commands:
 
 ```text
 agentdotnet check [SOLUTION] [--base <ref>] [--json]
 agentdotnet test --affected [SOLUTION] [--base <ref>] [--json] [--list]
+agentdotnet verify [SOLUTION] [--project <csproj>] [--test <name>] [--seed <seed>] [--trace <file>] [--json]
 ```
 
 `check` builds the projects that the change reaches and reports their diagnostics. Without `--base` the change is what
@@ -32,6 +33,19 @@ reason of its selection. It takes the options of `check` and these:
 | `--affected` | Required |
 | `--list` | Print the selection and build and run no test |
 | `--exclude-trait <name=value>` | Leave out the tests with the trait and report them as not run (xUnit v3); repeatable |
+
+`verify` runs the affected test projects, or the one of `--project`, and reports each failed CsCheck property and Coyote
+scenario with a command that replays it. It takes the options of `check` and these:
+
+| Option | Meaning |
+|--------|---------|
+| `--project <csproj>` | The only test project to run |
+| `--test <Namespace.Class.Method>` | The only test to run (xUnit v3) |
+| `--seed <seed>` | Replay a CsCheck seed; needs `--project` and `--test` |
+| `--trace <file>` | Replay a Coyote trace inside the workspace; needs `--project` and `--test` |
+
+An incomplete exploration is unknown and a run without a test is not run. It writes concurrency reports and traces below
+`.agentdotnet/` in the workspace.
 
 A check is clean only when every affected project was loaded and built and left a current log without a finding. It
 builds repository code, so run it only on a repository you trust.

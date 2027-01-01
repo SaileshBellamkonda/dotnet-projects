@@ -76,5 +76,5 @@ public static partial class CsCheckFailureReader
 
 	// The characters of a CsCheck seed.
 	[GeneratedRegex(@"^[0-9A-Za-z_-]{1,32}\z", RegexOptions.CultureInvariant, TIMEOUT_MILLISECONDS)]
-	private static partial Regex SeedText();
+	internal static partial Regex SeedText();
 }

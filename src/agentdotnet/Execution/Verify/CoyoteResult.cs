@@ -53,4 +53,10 @@ public sealed record CoyoteResult(CoyoteVerdict Verdict, string Detail)
 	/// </summary>
 	/// <value>The commands, or <see langword="null"/> when the test did not fail or replay is unavailable.</value>
 	public ReplayCommand? Replay { get; init; }
+
+	/// <summary>
+	/// Gets what stands behind the result.
+	/// </summary>
+	/// <value><see cref="VerifyEvidence.Tested"/> for a pass or a failure, otherwise <see cref="VerifyEvidence.Unverified"/>.</value>
+	public VerifyEvidence Evidence => Verdict is CoyoteVerdict.Passed or CoyoteVerdict.Failed ? VerifyEvidence.Tested : VerifyEvidence.Unverified;
 }

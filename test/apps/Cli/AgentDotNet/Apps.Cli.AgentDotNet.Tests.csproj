@@ -2,6 +2,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 	<!-- The MSBuild assemblies come from the installed SDK, which the tool registers with MSBuildLocator (MSBL001). -->
 	<ItemGroup>
+		<!-- The temporary projects of the tests use the version that is pinned here. -->
+		<PackageReference Include="CsCheck" />
 		<PackageReference Include="Microsoft.Build" ExcludeAssets="runtime" />
 		<PackageReference Include="Microsoft.Build.Framework" ExcludeAssets="runtime" />
 		<PackageReference Include="Microsoft.Build.Locator" />

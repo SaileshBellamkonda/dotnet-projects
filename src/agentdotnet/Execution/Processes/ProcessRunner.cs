@@ -31,6 +31,11 @@ public sealed class ProcessRunner(ExecutionSettings settings)
 	private static readonly TimeSpan _drainTime = TimeSpan.FromSeconds(5);
 
 	/// <summary>
+	/// Gets the variables of the child process on top of the inherited ones; a <see langword="null"/> value removes one.
+	/// </summary>
+	internal IReadOnlyDictionary<string, string?>? Variables { get; init; }
+
+	/// <summary>
 	/// Runs one <c>dotnet</c> command.
 	/// </summary>
 	/// <param name="arguments">The arguments of <c>dotnet</c>.</param>
@@ -131,6 +136,18 @@ public sealed class ProcessRunner(ExecutionSettings settings)
 		if (settings.MaxParallelism is int cap)
 		{
 			start.Environment["DOTNET_PROCESSOR_COUNT"] = cap.ToString(CultureInfo.InvariantCulture);
+		}
+
+		foreach ((string name, string? value) in Variables ?? new Dictionary<string, string?>())
+		{
+			if (value is null)
+			{
+				start.Environment.Remove(name);
+			}
+			else
+			{
+				start.Environment[name] = value;
+			}
 		}
 
 		return start;

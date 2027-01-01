@@ -179,6 +179,7 @@ a guide page.
 | Page | Contents |
 |------|----------|
 | [Test selection](dev/agentdotnet/test-selection.md) | Which tests a change selects, irrelevant files and declared inputs |
+| [Verification](dev/agentdotnet/verification.md) | Property and concurrency tests under `verify`, set-up and replay |
 
 ### SSH libraries
 

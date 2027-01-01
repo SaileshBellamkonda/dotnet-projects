@@ -38,7 +38,15 @@ public sealed class TestRunner(ExecutionSettings settings)
 	private const int MAX_FAILURES = 20;
 	private const string XUNIT_REPORT = "--report-xunit-trx";
 
-	private readonly ProcessRunner _processes = new(settings);
+	/// <summary>
+	/// Gets the variables of the test processes; see <see cref="ProcessRunner.Variables"/>.
+	/// </summary>
+	internal IReadOnlyDictionary<string, string?>? Variables { get; init; }
+
+	/// <summary>
+	/// Gets the only test method to run, which needs xUnit v3, or <see langword="null"/> to run all.
+	/// </summary>
+	internal string? FilterMethod { get; init; }
 
 	/// <summary>
 	/// Runs the projects of a selection.
@@ -100,6 +108,16 @@ public sealed class TestRunner(ExecutionSettings settings)
 			};
 		}
 
+		if (FilterMethod is not null && facts.ReportOption != XUNIT_REPORT)
+		{
+			return new TestProjectResult
+			{
+				Project = project,
+				Outcome = CheckOutcome.NotRun,
+				Detail = "A single test can only be run in an xUnit v3 project, so the project was not run.",
+			};
+		}
+
 		try
 		{
 			Directory.CreateDirectory(folder);
@@ -116,6 +134,12 @@ public sealed class TestRunner(ExecutionSettings settings)
 			arguments.Add(facts.ReportOption);
 		}
 
+		if (FilterMethod is not null)
+		{
+			arguments.Add("--filter-method");
+			arguments.Add(FilterMethod);
+		}
+
 		if (traits.Count > 0)
 		{
 			// One option with every value: a repeated option may be refused.
@@ -123,7 +147,8 @@ public sealed class TestRunner(ExecutionSettings settings)
 			arguments.AddRange(traits);
 		}
 
-		ProcessResult process = await _processes
+		ProcessRunner processes = new(settings) { Variables = Variables };
+		ProcessResult process = await processes
 			.RunDotnetAsync(arguments, Path.GetDirectoryName(project)!, log, deadline, cancellationToken)
 			.ConfigureAwait(false);
 		if (process.ExitCode is not int exitCode)
