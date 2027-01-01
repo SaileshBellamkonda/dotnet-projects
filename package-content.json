@@ -214,7 +214,8 @@
 				"database/postgresql/workflow/00008-entity-cleanup-every-run.pgsql",
 				"database/postgresql/workflow/00009-event-relay-name.pgsql",
 				"database/postgresql/workflow/00010-connector-definitions.pgsql",
-				"database/postgresql/workflow/00011-step-limits.pgsql"
+				"database/postgresql/workflow/00011-step-limits.pgsql",
+				"database/postgresql/workflow/00012-step-fairness.pgsql"
 			]
 		},
 		"GoldBull.Berth.Modules.ActiveMq": {
