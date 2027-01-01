@@ -32,7 +32,7 @@ internal sealed class LoopbackSnmpAgent : LoopbackDeviceBase, IAsyncDisposable
 
 	private readonly CancellationTokenSource _stop = new();
 
-	private readonly Func<ReadOnlyMemory<byte>, byte[]>? _responder;
+	private readonly Func<ReadOnlyMemory<byte>, byte[]?>? _responder;
 
 	private readonly TimeProvider _time;
 
@@ -53,9 +53,9 @@ internal sealed class LoopbackSnmpAgent : LoopbackDeviceBase, IAsyncDisposable
 	private bool _disposed;
 
 	/// <summary>Initializes an agent that listens at once.</summary>
-	/// <param name="responder">Builds the reply to a request that the script has no entry for; <see langword="null"/> to leave it unanswered.</param>
+	/// <param name="responder">Builds the reply to a request that the script has no entry for; it returns <see langword="null"/>, or is <see langword="null"/>, to leave the request unanswered.</param>
 	/// <param name="timeProvider">The clock of delayed replies; <see langword="null"/> for the system clock.</param>
-	public LoopbackSnmpAgent(Func<ReadOnlyMemory<byte>, byte[]>? responder = null, TimeProvider? timeProvider = null)
+	public LoopbackSnmpAgent(Func<ReadOnlyMemory<byte>, byte[]?>? responder = null, TimeProvider? timeProvider = null)
 	{
 		_responder = responder;
 		_time = timeProvider ?? TimeProvider.System;
@@ -210,7 +210,7 @@ internal sealed class LoopbackSnmpAgent : LoopbackDeviceBase, IAsyncDisposable
 			_ = _script.TryDequeue(out replies);
 		}
 
-		replies ??= _responder is null ? [] : [_responder(request)];
+		replies ??= _responder?.Invoke(request) is { } answer ? [answer] : [];
 		foreach (byte[] reply in replies)
 		{
 			Reply(reply, sender);
