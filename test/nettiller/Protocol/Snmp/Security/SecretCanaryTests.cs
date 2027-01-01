@@ -53,7 +53,7 @@ public sealed class SecretCanaryTests : IAsyncDisposable
 		SnmpAgentTable variables = new(COMMUNITY);
 		variables.Add(DESCRIPTION, MiniBer.OctetString("agent"u8));
 		_engine = new SnmpV3Agent(variables, TimeProvider.System);
-		_engine.AddUser("tester", AgentAuthProtocol.Sha1, AUTH, AgentPrivProtocol.Aes128, PRIV);
+		_engine.AddUser("tester", AgentAuthProtocol.Sha256, AUTH, AgentPrivProtocol.Aes128, PRIV);
 		_userAgent = new LoopbackSnmpAgent(_engine.Answer);
 		_communityAgent = new LoopbackSnmpAgent(variables.Answer);
 
@@ -179,9 +179,9 @@ public sealed class SecretCanaryTests : IAsyncDisposable
 
 		foreach (string secret in (string[])[AUTH, PRIV])
 		{
-			byte[] userKey = UsmKeyLocalizer.DeriveUserKey(SnmpAuthProtocol.Sha1, Encoding.UTF8.GetBytes(secret));
+			byte[] userKey = UsmKeyLocalizer.DeriveUserKey(SnmpAuthProtocol.Sha256, Encoding.UTF8.GetBytes(secret));
 			octets.Add(userKey);
-			octets.Add(UsmKeyLocalizer.Localize(SnmpAuthProtocol.Sha1, userKey, _engine.EngineId.Span));
+			octets.Add(UsmKeyLocalizer.Localize(SnmpAuthProtocol.Sha256, userKey, _engine.EngineId.Span));
 		}
 
 		return [COMMUNITY, AUTH, PRIV, .. octets.Select(Convert.ToBase64String), .. octets.Select(Convert.ToHexString)];
@@ -239,10 +239,10 @@ public sealed class SecretCanaryTests : IAsyncDisposable
 		switch (fault)
 		{
 			case "authentication":
-				_engine.AddUser("tester", AgentAuthProtocol.Sha1, "another-secret", AgentPrivProtocol.Aes128, PRIV);
+				_engine.AddUser("tester", AgentAuthProtocol.Sha256, "another-secret", AgentPrivProtocol.Aes128, PRIV);
 				break;
 			case "privacy":
-				_engine.AddUser("tester", AgentAuthProtocol.Sha1, AUTH, AgentPrivProtocol.Aes128, "another-secret");
+				_engine.AddUser("tester", AgentAuthProtocol.Sha256, AUTH, AgentPrivProtocol.Aes128, "another-secret");
 				break;
 			case "silence":
 				_userAgent.Faults.DropNext(16);

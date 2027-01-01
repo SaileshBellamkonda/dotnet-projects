@@ -42,10 +42,13 @@ public sealed class SnmpOptions
 
 	/// <summary>Gets or sets the authentication protocol of SNMPv3.</summary>
 	/// <value>
-	/// <see cref="SnmpAuthProtocol.Sha1"/> by default. Its secret is the entry <c>usm.auth-secret</c> of <see cref="DeviceCredentials.Additional"/>; the user name is <see cref="DeviceCredentials.Username"/>.
+	/// <see cref="SnmpAuthProtocol.Sha256"/> by default. Its secret is the entry <c>usm.auth-secret</c> of <see cref="DeviceCredentials.Additional"/>; the user name is <see cref="DeviceCredentials.Username"/>.
 	/// </value>
-	/// <remarks>The security level of a request follows from the two protocols alone; a missing secret is refused and never lowers it.</remarks>
-	public SnmpAuthProtocol AuthProtocol { get; set; } = SnmpAuthProtocol.Sha1;
+	/// <remarks>
+	/// The security level of a request follows from the two protocols alone; a missing secret is refused and never lowers it. Set <see cref="SnmpAuthProtocol.Sha1"/> for an agent whose user has no SHA-2
+	/// protocol (RFC 7860); no other protocol is tried when the agent refuses this one.
+	/// </remarks>
+	public SnmpAuthProtocol AuthProtocol { get; set; } = SnmpAuthProtocol.Sha256;
 
 	/// <summary>Gets or sets the privacy protocol of SNMPv3.</summary>
 	/// <value>

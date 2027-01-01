@@ -44,11 +44,11 @@ public sealed class UsmCredentialTests
 	}
 
 	[Fact]
-	public void From_ByDefault_AuthenticatesWithShaAndEncryptsWithAes()
+	public void From_ByDefault_AuthenticatesWithSha256AndEncryptsWithAes()
 	{
 		UsmUser user = SnmpUsmCredentials.From(Credentials(), new SnmpOptions());
 
-		Assert.Equal(("tester", SnmpAuthProtocol.Sha1, SnmpPrivProtocol.Aes128), (user.Name, user.AuthProtocol, user.PrivProtocol));
+		Assert.Equal(("tester", SnmpAuthProtocol.Sha256, SnmpPrivProtocol.Aes128), (user.Name, user.AuthProtocol, user.PrivProtocol));
 		Assert.Equal(Encoding.UTF8.GetBytes(AUTH), user.AuthPassword.ToArray());
 		Assert.Equal(Encoding.UTF8.GetBytes(PRIV), user.PrivPassword.ToArray());
 	}
