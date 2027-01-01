@@ -88,7 +88,8 @@ internal sealed partial class PostgreSqlWorkflowStore
 				@P_APPROVAL_TIMEOUT_PAYLOADS, @P_APPROVAL_TIMEOUT_AVAILABLE_ATS,
 				@P_CLOSED_APPROVAL_IDS, @P_WORKFLOW_REVIVES_FOR_RERUN, @P_PENDING_EVENTS, @P_WORKFLOW_BOOTSTRAP_IS_HIDDEN,
 				@P_WORKFLOW_BOOTSTRAP_PARENT_INSTANCE_IDS, @P_WORKFLOW_BOOTSTRAP_PARENT_EXECUTION_IDS, @P_WORKFLOW_BOOTSTRAP_PARENT_TASK_IDS,
-				@P_CHANGE_PAYLOADS)
+				@P_CHANGE_PAYLOADS, @P_WORKFLOW_BOOTSTRAP_FAIRNESS_KEYS,
+				@P_STEP_LIMIT_NAMES, @P_STEP_LIMIT_KEYS, @P_STEP_PRIORITIES, @P_STEP_FAIRNESS_KEYS)
 			""";
 
 		WorkflowSnapshot? state = checkpoint.State;
@@ -120,6 +121,7 @@ internal sealed partial class PostgreSqlWorkflowStore
 		string?[] workflowBootstrapParentInstanceIds = new string?[workflowMessages.Count];
 		string?[] workflowBootstrapParentExecutionIds = new string?[workflowMessages.Count];
 		int?[] workflowBootstrapParentTaskIds = new int?[workflowMessages.Count];
+		string?[] workflowBootstrapFairnessKeys = new string?[workflowMessages.Count];
 		for (int i = 0; i < workflowMessages.Count; i++)
 		{
 			WorkflowOutboundMessage message = workflowMessages[i];
@@ -136,6 +138,7 @@ internal sealed partial class PostgreSqlWorkflowStore
 			workflowBootstrapParentInstanceIds[i] = message.TargetInstanceBootstrap?.Parent?.Instance.InstanceId;
 			workflowBootstrapParentExecutionIds[i] = message.TargetInstanceBootstrap?.Parent?.Instance.ExecutionId;
 			workflowBootstrapParentTaskIds[i] = message.TargetInstanceBootstrap?.Parent?.TaskScheduleId;
+			workflowBootstrapFairnessKeys[i] = message.TargetInstanceBootstrap?.FairnessKey;
 		}
 
 		IReadOnlyList<WorkflowOutboundMessage> timerMessages = checkpoint.TimerMessages;
@@ -153,10 +156,19 @@ internal sealed partial class PostgreSqlWorkflowStore
 		IReadOnlyList<WorkflowOutboundMessage> stepMessages = checkpoint.StepMessages;
 		string[] stepPayloads = new string[stepMessages.Count];
 		DateTime?[] stepAvailableAts = new DateTime?[stepMessages.Count];
+		string?[] stepLimitNames = new string?[stepMessages.Count];
+		string?[] stepLimitKeys = new string?[stepMessages.Count];
+		short[] stepPriorities = new short[stepMessages.Count];
+		string?[] stepFairnessKeys = new string?[stepMessages.Count];
 		for (int i = 0; i < stepMessages.Count; i++)
 		{
-			stepPayloads[i] = stepMessages[i].Payload;
-			stepAvailableAts[i] = stepMessages[i].AvailableAt;
+			WorkflowOutboundMessage message = stepMessages[i];
+			stepPayloads[i] = message.Payload;
+			stepAvailableAts[i] = message.AvailableAt;
+			stepLimitNames[i] = message.Limit?.Name;
+			stepLimitKeys[i] = message.Limit?.Key;
+			stepPriorities[i] = (short)message.Priority;
+			stepFairnessKeys[i] = message.FairnessKey;
 		}
 
 		IReadOnlyList<WorkflowStoreApprovalOpening> openings = checkpoint.Approvals?.Opened ?? [];
@@ -252,6 +264,11 @@ internal sealed partial class PostgreSqlWorkflowStore
 			parameters.Add(NullableTextArrayParameter("P_WORKFLOW_BOOTSTRAP_PARENT_EXECUTION_IDS", workflowBootstrapParentExecutionIds));
 			parameters.Add(NullableIntegerArrayParameter("P_WORKFLOW_BOOTSTRAP_PARENT_TASK_IDS", workflowBootstrapParentTaskIds));
 			parameters.Add(TextArrayParameter("P_CHANGE_PAYLOADS", []));
+			parameters.Add(NullableTextArrayParameter("P_WORKFLOW_BOOTSTRAP_FAIRNESS_KEYS", workflowBootstrapFairnessKeys));
+			parameters.Add(NullableTextArrayParameter("P_STEP_LIMIT_NAMES", stepLimitNames));
+			parameters.Add(NullableTextArrayParameter("P_STEP_LIMIT_KEYS", stepLimitKeys));
+			parameters.AddWithValue("P_STEP_PRIORITIES", NpgsqlDbType.Array | NpgsqlDbType.Smallint, stepPriorities);
+			parameters.Add(NullableTextArrayParameter("P_STEP_FAIRNESS_KEYS", stepFairnessKeys));
 		}, cancellationToken: cancellationToken)).ConfigureAwait(false);
 
 		EnqueueSignals(workTargets, payloads ?? []);
@@ -263,7 +280,7 @@ internal sealed partial class PostgreSqlWorkflowStore
 		const string sql = """
 			CALL WORKFLOW.SP_CREATE_WORKFLOW(@P_HUB, @P_INSTANCE_ID, @P_EXECUTION_ID, @P_EXECUTION_CREATED_AT,
 				@P_NAME, @P_VERSION, @P_START_MESSAGE_PAYLOAD, @P_TAGS::JSONB, @P_SCHEDULED_START_TIME,
-				@P_DEDUPE_STATUSES, @P_IS_HIDDEN, @P_CHANGE_PAYLOADS)
+				@P_DEDUPE_STATUSES, @P_IS_HIDDEN, @P_CHANGE_PAYLOADS, @P_FAIRNESS_KEY)
 			""";
 
 		string[] workTargets = [request.InstanceId];
@@ -284,6 +301,7 @@ internal sealed partial class PostgreSqlWorkflowStore
 			parameters.Add(WorkflowDedupeStatusArrayParameter("P_DEDUPE_STATUSES", request.DedupeStatuses));
 			parameters.AddWithValue("P_IS_HIDDEN", request.IsHidden);
 			parameters.Add(TextArrayParameter("P_CHANGE_PAYLOADS", []));
+			parameters.AddWithValue("P_FAIRNESS_KEY", NpgsqlDbType.Text, (object?)request.FairnessKey ?? DBNull.Value);
 		}, cancellationToken: cancellationToken)).ConfigureAwait(false);
 
 		EnqueueSignals(workTargets, payloads ?? []);

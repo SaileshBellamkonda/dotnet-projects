@@ -31,7 +31,7 @@ internal sealed partial class PostgreSqlWorkflowStore : IWorkflowScheduleStore
 		const string sql = $"""
 			CALL WORKFLOW.SP_CREATE_SCHEDULE(@P_HUB, @P_SCHEDULE_ID, @P_WORKFLOW_NAME, @P_WORKFLOW_VERSION, @P_INPUT, @P_TAGS,
 				@P_IS_HIDDEN, @P_CRON, @P_INTERVAL, @P_TIME_ZONE_ID, @P_START_AT, @P_END_AT, @P_OVERLAP, @P_CATCH_UP_WINDOW,
-				@P_NOTE, @P_NEXT_DUE_AT, @P_ACTOR);
+				@P_NOTE, @P_NEXT_DUE_AT, @P_ACTOR, @P_FAIRNESS_KEY);
 			{SELECT_SCHEDULE_SQL}
 			""";
 
@@ -122,7 +122,7 @@ internal sealed partial class PostgreSqlWorkflowStore : IWorkflowScheduleStore
 		const string sql = $"""
 			CALL WORKFLOW.SP_UPDATE_SCHEDULE(@P_HUB, @P_SCHEDULE_ID, @P_WORKFLOW_NAME, @P_WORKFLOW_VERSION, @P_INPUT, @P_TAGS,
 				@P_IS_HIDDEN, @P_CRON, @P_INTERVAL, @P_TIME_ZONE_ID, @P_START_AT, @P_END_AT, @P_OVERLAP, @P_CATCH_UP_WINDOW,
-				@P_NOTE, @P_NEXT_DUE_AT, @P_EXPECTED_REVISION, @P_ACTOR);
+				@P_NOTE, @P_NEXT_DUE_AT, @P_EXPECTED_REVISION, @P_ACTOR, @P_FAIRNESS_KEY);
 			{SELECT_SCHEDULE_SQL}
 			""";
 
@@ -218,7 +218,7 @@ internal sealed partial class PostgreSqlWorkflowStore : IWorkflowScheduleStore
 			CALL WORKFLOW.SP_COMPLETE_SCHEDULE_ROUND(@P_HUB, @P_SCHEDULE_ID, @P_LOCK_TOKEN, {START_PARAMETERS_SQL},
 				@P_TERMINATION_INSTANCE_IDS, @P_TERMINATION_PAYLOADS, @P_TERMINATION_AVAILABLE_ATS, @P_NEXT_DUE_AT,
 				@P_NEXT_ACTION_AT, @P_LAST_DUE_AT, @P_BUFFERED_DUE_AT, @P_MISSED_INCREMENT, @P_SKIPPED_INCREMENT, @P_LAST_ERROR,
-				NULL, @P_CHANGE_PAYLOADS)
+				NULL, @P_CHANGE_PAYLOADS, @P_FAIRNESS_KEYS)
 			""";
 
 		string[] workTargets =
@@ -254,7 +254,7 @@ internal sealed partial class PostgreSqlWorkflowStore : IWorkflowScheduleStore
 		ArgumentNullException.ThrowIfNull(requests);
 
 		const string sql = $"""
-			CALL WORKFLOW.SP_START_SCHEDULED(@P_HUB, @P_SCHEDULE_ID, {START_PARAMETERS_SQL}, NULL, @P_CHANGE_PAYLOADS, @P_EXPECTED_REVISION)
+			CALL WORKFLOW.SP_START_SCHEDULED(@P_HUB, @P_SCHEDULE_ID, {START_PARAMETERS_SQL}, NULL, @P_CHANGE_PAYLOADS, @P_EXPECTED_REVISION, @P_FAIRNESS_KEYS)
 			""";
 
 		string[] workTargets = [.. requests.Select(static request => request.InstanceId).Distinct(StringComparer.Ordinal)];
@@ -294,6 +294,7 @@ internal sealed partial class PostgreSqlWorkflowStore : IWorkflowScheduleStore
 				AddStartParameters(parameters, starts);
 				configure(parameters);
 				parameters.Add(TextArrayParameter("P_CHANGE_PAYLOADS", []));
+				parameters.Add(NullableTextArrayParameter("P_FAIRNESS_KEYS", starts.Select(static start => start.FairnessKey)));
 			},
 			cancellationToken: cancellationToken)).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
 
@@ -348,6 +349,7 @@ internal sealed partial class PostgreSqlWorkflowStore : IWorkflowScheduleStore
 		parameters.AddWithValue("P_OVERLAP", definition.Overlap.ToString());
 		parameters.AddWithValue("P_CATCH_UP_WINDOW", definition.CatchUpWindow);
 		parameters.AddWithValue("P_NOTE", (object?)definition.Note ?? DBNull.Value);
+		parameters.AddWithValue("P_FAIRNESS_KEY", NpgsqlDbType.Text, (object?)definition.FairnessKey ?? DBNull.Value);
 	}
 
 	private async Task<WorkflowSchedule?> ReadOneScheduleAsync(string operation, string sql, Action<NpgsqlParameterCollection> configure, CancellationToken cancellationToken)
@@ -393,6 +395,7 @@ internal sealed partial class PostgreSqlWorkflowStore : IWorkflowScheduleStore
 				Overlap = Enum.Parse<WorkflowScheduleOverlapPolicy>(record.GetFieldValue<string>(record.GetOrdinal("overlap"))),
 				CatchUpWindow = record.GetFieldValue<TimeSpan>(record.GetOrdinal("catch_up_window")),
 				Note = ReadOptionalText(record, "note"),
+				FairnessKey = ReadOptionalText(record, "fairness_key"),
 			},
 			Paused = record.GetFieldValue<bool>(record.GetOrdinal("paused")),
 			Revision = record.GetFieldValue<long>(record.GetOrdinal("revision")),

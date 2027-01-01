@@ -61,6 +61,26 @@ public sealed partial class PostgreSqlApiKeyStoreTests(PostgreSqlContainerFixtur
 		Assert.Equal("workflow.store", scopes);
 	}
 
+	/// <summary>
+	/// A key that holds every scope of the API except the store and admin ones is 534 characters long, so the column takes
+	/// more than that, up to 1000.
+	/// </summary>
+	[Fact]
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+	public async Task CreateKey_WithScopesUpToAThousandCharacters_KeepsThemAll()
+	{
+		CancellationToken ct = TestContext.Current.CancellationToken;
+		string hub = UniqueHub();
+		string longest = string.Join(' ', Enumerable.Repeat("workflow.read", 70)).PadRight(1000, 's');
+
+		ApiKeyCreated created = await Store.CreateKeyAsync(hub, "worker-1", longest, ct).ConfigureAwait(true);
+
+		Assert.Equal(longest, await Store.ValidateKeyAsync(hub, created.RawKey, ct).ConfigureAwait(true));
+		WorkflowStoreException refused = await Assert.ThrowsAnyAsync<WorkflowStoreException>(
+			() => Store.CreateKeyAsync(hub, "worker-2", longest + "s", ct)).ConfigureAwait(true);
+		Assert.Equal(PostgresErrorCodes.CheckViolation, Assert.IsType<PostgresException>(refused.InnerException).SqlState);
+	}
+
 	[Fact]
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 	public async Task ListKeys_NeverReturnsTheHashOrRawValue_OnlyMetadata()

@@ -130,7 +130,7 @@ These tables are never updated; they have no `updated_*` columns and no audit tr
 The exemption, its criteria and where it must be declared are the skill's "Hot-path tables".
 
 **Currently classified hot-path**: `workflow.instances`, `workflow.executions`, `workflow.history`, `workflow.messages`,
-`workflow.step_messages`, `nettiller.device_leases`. `workflow.hubs` is explicitly **not** hot-path and keeps full
+`workflow.step_messages`, `workflow.limit_keys`, `workflow.fair_clocks`, `nettiller.device_leases`. `workflow.hubs` is explicitly **not** hot-path and keeps full
 conformance. This list is exhaustive: adding a table to it requires the same review as changing this document.
 `SqlStandardsConformanceTests` holds a copy of the `workflow` part of this list, of the audited tables and of the
 append-only tables, so they change together; `NettillerSchemaTests` checks the `nettiller` table.
@@ -139,6 +139,10 @@ append-only tables, so they change together; `NettillerSchemaTests` checks the `
 double the cost of a renewal, and the table holds no personal data and nothing a person reads. It keeps the audit columns,
 which the renewal sets itself.
 
+`workflow.limit_keys` and `workflow.fair_clocks` are hot-path because admission writes the first and a claim in weighted
+order writes the second. They hold lock rows and scheduling state, and no function returns their rows. Their rows have
+`created_at` and `created_by` only.
+
 **How the `workflow` scripts apply row-access auditing** (the schema header says the same):
 
 - The hot-path tables are exempt on their own runtime-dispatch read and write path only. Every field of theirs that a
@@ -146,6 +150,9 @@ which the renewal sets itself.
 - `workflow.log_entries` is append-only and `workflow.log_streams` fully audited, neither hot-path; `fn_get_logs` records
   the access, one entry per execution read.
 - `workflow.workers` is not hot-path; it has the audit trigger, and `fn_list_workers` records the access.
+- `workflow.limits` and `workflow.fairness_keys` are not hot-path and have the audit trigger. `fn_list_limits`,
+  `fn_get_limit_usage`, `fn_get_fairness_key` and `fn_get_fairness_usage` record the rows they report on, and
+  `fn_get_fairness_settings` records the hub.
 - `workflow.schedules` is not hot-path; `fn_get_schedule` and `fn_query_schedules` record the schedules they return.
 - `workflow.connector_definitions` is not hot-path and has the audit trigger; `fn_get_connector` and `fn_list_connectors`
   record the versions they return.
@@ -209,15 +216,18 @@ the schema touches, the order is:
   the measured cost is under "Cost on a hot row" in
   [Workflow engine and storage](workflow/engine-and-storage.md).
 - **After the pass, touch only rows the pass holds.**
-- **The hub row comes first.** A routine that creates rows of a hub (`sp_create_workflow`, `sp_send_messages`,
+- **The hub locks and the hub row come first.** A routine that takes several of these takes them in this order, before
+  any other row: the step lock, the writer lock (both [advisory](#hub-advisory-locks)), the `workflow.hubs` row. A
+  routine that creates rows of a hub (`sp_create_workflow`, `sp_send_messages`,
   `sp_append_logs`, `sp_register_worker`, `sp_create_api_key`, `sp_create_schedule`, `sp_complete_schedule_round`,
   `sp_start_scheduled`) takes the `workflow.hubs` row `FOR KEY SHARE` before any instance row, and `sp_delete_hub` takes
   it `FOR UPDATE`, so that a deletion waits for the writers in flight. The writers take it through `sp_lock_hub`, which
-  raises `DT003` when the row was there and is gone after the wait.
+  takes the writer lock shared first and raises `DT003` when the row was there and is gone after the wait.
 - **A publication takes the hub row `FOR NO KEY UPDATE`.** `sp_publish_connector` counts what the hub holds, so
   publishers of one hub have to take turns; the lock mode still lets the writers above pass with their `FOR KEY SHARE`,
   and `sp_delete_hub` waits for it. It registers a hub that has no row, so that there is one to lock, raises `DT003` as
-  `sp_lock_hub` does, and locks no instance row. `sp_set_connector_status` holds one connector row only.
+  `sp_lock_hub` does, and locks no instance row and no advisory lock, so a hub under continuous publication can delay its
+  deletion. `sp_set_connector_status` holds one connector row only.
 - **A schedule row sits between the two.** `sp_complete_schedule_round` and `sp_start_scheduled` take the hub row, then
   their schedule row (a scheduled start `FOR SHARE`, so that starts pass each other), then every instance row of their
   starts and terminations in one pass. No routine takes a schedule row while it holds an
@@ -226,10 +236,40 @@ the schema touches, the order is:
   `workflow.schedule_revision_floors` once the schedule rows are locked, and nothing takes a schedule row while it holds
   the floor. The insert trigger only reads it, after its own row is in, which it could not be while a delete of the same
   id was uncommitted.
+- **The rows of limits and fairness follow the instance rows**: `workflow.fairness_keys` by ascending key, then
+  `workflow.limit_keys` by ascending name and key, then `workflow.step_messages`, then `workflow.fair_clocks` last.
+  `sp_lock_admission_keys` takes the key rows in one pass and inserts an absent one at its place. A routine that queues
+  or releases steps takes every key it knows of that way before it admits or deletes a step row. A release reads the
+  keys of the step rows it will delete under the instance locks, which is safe because a step's keys never change.
+- **Admission does not wait for what it finds.** Step rows, and the key rows that a claim or an admission finds on the
+  way, are taken `FOR UPDATE SKIP LOCKED`. A routine that moves a `fair_clocks` row takes it after every other row and
+  skips one another transaction holds.
+
+### Hub advisory locks
+
+A row lock cannot keep traffic off a change: a new `FOR KEY SHARE` passes a waiting `FOR UPDATE`, so on a busy hub a
+change of a limit could wait for as long as the traffic lasts. PostgreSQL holds a new shared advisory request back while
+an exclusive one waits, so two transaction-level advisory locks for each hub come before its row. Both are held to the
+end of the transaction, and no routine takes either while it holds a row lock, unless it holds that advisory lock
+already.
+
+| Lock | First key | Shared | Exclusive |
+|---|---|---|---|
+| Step lock | `2003200115` | `sp_lock_step_hub`: a checkpoint that queues steps, a completion of a limited or capped step, a replacing create, `sp_admit_waiting_steps`. `sp_lock_release_hubs`: entity cleanup and purges, for every such hub before any row. `fn_claim_step` only tries it | `sp_lock_limit_hub`, for every change of a limit, a fairness key or the fairness settings, and `sp_delete_hub` |
+| Writer lock | `2003200119` | every caller of `sp_lock_hub` | `sp_delete_hub` |
+
+The second key is `(hashtextextended(hub, 0) % 2147483647)::INTEGER`. Two hubs with the same value only wait for each
+other more than they need to, and the two-key form does not meet the one-key locks of other scripts.
+
+- A change takes the step lock and then the hub row `FOR NO KEY UPDATE`, so a send, a log append, a heartbeat and a
+  schedule call never wait for it.
+- A claim never waits: when it cannot take the step lock it leaves the rate refill to a later claim.
+- A change that waits holds back the new step calls of its hub until the calls in flight end. A long purge or cleanup
+  therefore stalls the step traffic of the hub while a change waits for it, up to the command timeout of the change.
 
 Routines that hold one row only, and claims that never wait (`FOR UPDATE SKIP LOCKED`), are outside the rule. A new
-routine does not reach for an advisory lock or a table lock to avoid thinking about the order: they serialize calls that
-have nothing in common.
+routine takes a hub advisory lock only when it belongs in the table above, and does not use another advisory lock or a
+table lock to avoid thinking about the order: they serialize calls that have nothing in common.
 
 The `nettiller` lease routines do take an advisory lock, on their one device key: a claim counts rows that may not exist
 yet, so there is no row to lock. Only calls on the same key wait for each other. The configuration archive's
@@ -237,7 +277,8 @@ yet, so there is no row to lock. Only calls on the same key wait for each other.
 an add and a lease claim of one device do not wait for each other.
 
 The rule governs the engine's per-call write routines (checkpoint, send, step completion, create, decision, log
-append, schedule round and scheduled start), `sp_delete_hub`, which locks the hub row and then passes over the
+append, schedule round and scheduled start), the routines that change limits and fairness, `sp_delete_hub`, which takes
+the hub locks and the hub row and then passes over the
 hub's instance rows in this order, and `sp_purge_instances` when it is given instance ids, which takes them with one
 `ORDER BY instance_id ... FOR UPDATE OF` statement. The maintenance routines never wait for an instance row, so no order
 protects them from each other or from anybody: `sp_apply_entity_cleanup`, `sp_purge_instances` over a time range,

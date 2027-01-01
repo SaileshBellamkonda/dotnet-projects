@@ -247,7 +247,7 @@ internal sealed partial class PostgreSqlWorkflowStore : IWorkflowStore, IWorkAva
 				@P_BOOTSTRAP_EXECUTION_IDS, @P_BOOTSTRAP_EXECUTION_CREATED_ATS, @P_BOOTSTRAP_NAMES, @P_BOOTSTRAP_VERSIONS,
 				@P_REVIVES_FOR_RERUN, @P_BOOTSTRAP_IS_HIDDEN,
 				@P_BOOTSTRAP_PARENT_INSTANCE_IDS, @P_BOOTSTRAP_PARENT_EXECUTION_IDS, @P_BOOTSTRAP_PARENT_TASK_IDS,
-				@P_CHANGE_PAYLOADS)
+				@P_CHANGE_PAYLOADS, @P_BOOTSTRAP_FAIRNESS_KEYS)
 			""";
 
 		string[] workTargets = [.. messages.Select(static message => message.TargetInstanceId).Distinct(StringComparer.Ordinal)];
@@ -268,6 +268,7 @@ internal sealed partial class PostgreSqlWorkflowStore : IWorkflowStore, IWorkAva
 			parameters.Add(NullableTextArrayParameter("P_BOOTSTRAP_PARENT_EXECUTION_IDS", messages.Select(m => m.TargetInstanceBootstrap?.Parent?.Instance.ExecutionId)));
 			parameters.Add(NullableIntegerArrayParameter("P_BOOTSTRAP_PARENT_TASK_IDS", messages.Select(m => m.TargetInstanceBootstrap?.Parent?.TaskScheduleId)));
 			parameters.Add(TextArrayParameter("P_CHANGE_PAYLOADS", []));
+			parameters.Add(NullableTextArrayParameter("P_BOOTSTRAP_FAIRNESS_KEYS", messages.Select(m => m.TargetInstanceBootstrap?.FairnessKey)));
 		}, cancellationToken: cancellationToken)).ConfigureAwait(false);
 
 		EnqueueSignals(workTargets, payloads ?? []);
@@ -325,8 +326,13 @@ internal sealed partial class PostgreSqlWorkflowStore : IWorkflowStore, IWorkAva
 		// that the text is the one every other routine writes.
 		const string sql = """
 			SELECT c.*, WORKFLOW.FN_CHANGE_PAYLOAD(c.INSTANCE_ID, c.EXECUTION_ID, 'StepClaimed') AS CHANGE_PAYLOAD
-			FROM WORKFLOW.FN_CLAIM_STEP(@P_HUB, @P_LOCKED_BY, @P_LEASE_DURATION, FALSE) AS c
+			FROM WORKFLOW.FN_CLAIM_STEP(@P_HUB, @P_LOCKED_BY, @P_LEASE_DURATION, FALSE, @P_TURN) AS c
 			""";
+
+		// Taken before the call, so that calls running together take different turns, and given back when nothing was
+		// claimed, so that an empty poll does not skip a level.
+		int turn = Interlocked.Increment(ref _stepClaimTurn) - 1;
+		bool isTurnUsed = false;
 
 		try
 		{
@@ -335,8 +341,10 @@ internal sealed partial class PostgreSqlWorkflowStore : IWorkflowStore, IWorkAva
 				parameters.AddWithValue("P_HUB", HubName);
 				parameters.AddWithValue("P_LOCKED_BY", Options.WorkerId);
 				parameters.AddWithValue("P_LEASE_DURATION", Options.LeaseDuration);
+				parameters.AddWithValue("P_TURN", turn);
 			}, cancellationToken: cancellationToken))).ConfigureAwait(false);
 
+			isTurnUsed = claimed is not null;
 			if (claimed is null)
 			{
 				return null;
@@ -348,6 +356,13 @@ internal sealed partial class PostgreSqlWorkflowStore : IWorkflowStore, IWorkAva
 		catch (Exception ex) when (ex is PostgresException or NpgsqlException)
 		{
 			throw TranslateToWorkflowStoreException(ex);
+		}
+		finally
+		{
+			if (!isTurnUsed)
+			{
+				_ = Interlocked.Decrement(ref _stepClaimTurn);
+			}
 		}
 	}
 

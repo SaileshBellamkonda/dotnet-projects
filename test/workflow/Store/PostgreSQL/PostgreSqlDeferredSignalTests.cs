@@ -32,16 +32,17 @@ public sealed class PostgreSqlDeferredSignalTests(PostgreSqlContainerFixture fix
 
 	private readonly List<SignalListener> _listeners = [];
 
+	// A parameter added later follows the signal parameter, so that a call with the older arguments by position still binds.
 	[Theory]
-	[InlineData("fn_claim_step", "p_signal boolean DEFAULT true")]
-	[InlineData("sp_checkpoint_workflow", "INOUT p_change_payloads text[] DEFAULT NULL::text[]")]
+	[InlineData("fn_claim_step", "p_signal boolean DEFAULT true, p_turn integer DEFAULT NULL::integer")]
+	[InlineData("sp_checkpoint_workflow", "INOUT p_change_payloads text[] DEFAULT NULL::text[], IN p_workflow_bootstrap_fairness_keys text[] DEFAULT NULL::text[], IN p_step_limit_names text[] DEFAULT NULL::text[], IN p_step_limit_keys text[] DEFAULT NULL::text[], IN p_step_priorities smallint[] DEFAULT NULL::smallint[], IN p_step_fairness_keys text[] DEFAULT NULL::text[]")]
 	[InlineData("sp_complete_step", "INOUT p_change_payloads text[] DEFAULT NULL::text[]")]
-	[InlineData("sp_create_workflow", "INOUT p_change_payloads text[] DEFAULT NULL::text[]")]
-	[InlineData("sp_send_messages", "INOUT p_change_payloads text[] DEFAULT NULL::text[]")]
+	[InlineData("sp_create_workflow", "INOUT p_change_payloads text[] DEFAULT NULL::text[], IN p_fairness_key text DEFAULT NULL::text")]
+	[InlineData("sp_send_messages", "INOUT p_change_payloads text[] DEFAULT NULL::text[], IN p_bootstrap_fairness_keys text[] DEFAULT NULL::text[]")]
 	[InlineData("sp_abandon_step", "INOUT p_change_payloads text[] DEFAULT NULL::text[]")]
 	[InlineData("sp_resolve_approval", "INOUT p_change_payloads text[] DEFAULT NULL::text[]")]
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-	public async Task ARoutine_HasOneOverload_ThatEndsWithTheSignalParameter(string routine, string parameter)
+	public async Task ARoutine_HasOneOverload_ThatEndsFromTheSignalParameterOn(string routine, string parameters)
 	{
 		CancellationToken ct = TestContext.Current.CancellationToken;
 
@@ -50,7 +51,7 @@ public sealed class PostgreSqlDeferredSignalTests(PostgreSqlContainerFixture fix
 			routine,
 			ct).ConfigureAwait(true);
 
-		Assert.EndsWith(", " + parameter, Assert.Single(arguments), StringComparison.Ordinal);
+		Assert.EndsWith(", " + parameters, Assert.Single(arguments), StringComparison.Ordinal);
 	}
 
 	[Theory]

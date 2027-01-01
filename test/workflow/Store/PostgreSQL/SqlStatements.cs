@@ -24,6 +24,20 @@ internal static class SqlStatements
 		}
 	}
 
+	/// <summary>Reads the first column of the first row a statement returns, such as the output of a procedure.</summary>
+	/// <param name="dataSource">The database.</param>
+	/// <param name="sql">The statement.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+	/// <returns>A <see cref="Task{TResult}"/> that returns the value, or <see langword="null"/> when there is no row.</returns>
+	public static async Task<object?> ReadValueAsync(NpgsqlDataSource dataSource, string sql, CancellationToken cancellationToken = default)
+	{
+		NpgsqlCommand command = dataSource.CreateCommand(sql);
+		await using (command.ConfigureAwait(false))
+		{
+			return await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
+		}
+	}
+
 	/// <summary>Reads the first column, a text, of every row a query returns.</summary>
 	/// <param name="dataSource">The database.</param>
 	/// <param name="sql">The query.</param>

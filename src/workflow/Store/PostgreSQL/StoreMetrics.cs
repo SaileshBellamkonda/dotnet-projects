@@ -71,6 +71,17 @@ internal sealed class StoreMetrics(IMeterFactory? meterFactory)
 	internal const string OPERATION_LIST_CONNECTORS = "list_connectors";
 	internal const string OPERATION_PUBLISH_CONNECTOR = "publish_connector";
 	internal const string OPERATION_SET_CONNECTOR_STATUS = "set_connector_status";
+	internal const string OPERATION_SET_LIMIT = "set_limit";
+	internal const string OPERATION_DELETE_LIMIT = "delete_limit";
+	internal const string OPERATION_LIST_LIMITS = "list_limits";
+	internal const string OPERATION_GET_LIMIT_USAGE = "get_limit_usage";
+	internal const string OPERATION_GET_FAIRNESS_SETTINGS = "get_fairness_settings";
+	internal const string OPERATION_SET_FAIRNESS_SETTINGS = "set_fairness_settings";
+	internal const string OPERATION_GET_FAIRNESS_KEY = "get_fairness_key";
+	internal const string OPERATION_SET_FAIRNESS_KEY = "set_fairness_key";
+	internal const string OPERATION_DELETE_FAIRNESS_KEY = "delete_fairness_key";
+	internal const string OPERATION_GET_FAIRNESS_USAGE = "get_fairness_usage";
+	internal const string OPERATION_ADMIT_WAITING_STEPS = "admit_waiting_steps";
 
 	private readonly Histogram<double> _commandDuration = (meterFactory?.Create(WorkflowInfrastructureMeter.Instance.Name, "V1") ?? WorkflowInfrastructureMeter.Instance)
 		.CreateHistogram<double>("workflow.store.postgresql.command.duration", "ms");

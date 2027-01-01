@@ -26,11 +26,11 @@ public sealed class SqlStandardsConformanceTests(PostgreSqlContainerFixture fixt
 	/// </summary>
 	private static readonly IReadOnlySet<string> _hotPathTables = new HashSet<string>(StringComparer.Ordinal)
 	{
-		"instances", "executions", "history", "messages", "step_messages",
+		"instances", "executions", "history", "messages", "step_messages", "limit_keys", "fair_clocks",
 	};
 
 	/// <summary>Every table that is neither hot-path nor append-only, and so keeps full audit conformance.</summary>
-	private static readonly IReadOnlyList<string> _auditedTables = ["hubs", "api_keys", "approvals", "approval_notices", "log_streams", "workers", "schedules", "schedule_revision_floors", "connector_definitions"];
+	private static readonly IReadOnlyList<string> _auditedTables = ["hubs", "api_keys", "approvals", "approval_notices", "log_streams", "workers", "schedules", "schedule_revision_floors", "connector_definitions", "limits", "fairness_keys"];
 
 	/// <summary>Every append-only table that is not hot-path: no update columns and no update trigger, its reads audited.</summary>
 	private static readonly IReadOnlyList<string> _appendOnlyTables = ["log_entries"];

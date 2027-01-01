@@ -50,5 +50,8 @@ internal sealed partial class PostgreSqlWorkflowStore : IWorkflowStepQueueStore
 			ExecutionId = record.GetFieldValue<string>(record.GetOrdinal("execution_id")),
 			IsRunning = record.GetFieldValue<bool>(record.GetOrdinal("is_running")),
 			Payload = record.GetFieldValue<string>(record.GetOrdinal("payload")),
+			IsWaiting = record.GetFieldValue<bool>(record.GetOrdinal("is_waiting")),
+			LimitName = ReadOptionalText(record, "limit_name"),
+			FairnessKey = ReadOptionalText(record, "fairness_key"),
 		});
 }
