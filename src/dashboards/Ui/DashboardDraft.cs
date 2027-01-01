@@ -28,15 +28,19 @@ public sealed class DashboardDraft
 	}
 
 	/// <summary>Gets the definition as edited so far.</summary>
+	/// <value>The definition as edited so far.</value>
 	public DashboardDefinition Definition { get; private set; }
 
 	/// <summary>Gets the stored version the draft started from.</summary>
+	/// <value>The stored version the draft started from.</value>
 	public long Version { get; }
 
 	/// <summary>Gets whether the definition differs from the one the draft started from.</summary>
+	/// <value><see langword="true"/> when the definition differs from the one the draft started from.</value>
 	public bool IsDirty => !string.Equals(DashboardDefinitionJson.Serialize(Definition), _original, StringComparison.Ordinal);
 
 	/// <summary>Gets whether another widget fits.</summary>
+	/// <value><see langword="true"/> when another widget fits.</value>
 	public bool CanAdd => Definition.Widgets.Count < MAXIMUM_WIDGETS;
 
 	/// <summary>Sets the title and the description.</summary>

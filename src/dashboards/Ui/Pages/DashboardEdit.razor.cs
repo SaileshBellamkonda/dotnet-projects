@@ -41,6 +41,7 @@ public sealed partial class DashboardEdit : IDisposable
 	private IReadOnlyList<string> _problems = [];
 
 	/// <summary>Gets or sets the dashboard from the route; empty on the route of a new one.</summary>
+	/// <value>The dashboard from the route; empty on the route of a new one.</value>
 	[Parameter]
 	public Guid Id { get; set; }
 

@@ -16,6 +16,6 @@ public interface IDashboardAuthorizer
 	/// <param name="action">The action.</param>
 	/// <param name="access">How the user stands to the dashboard, or <see langword="null"/> for <see cref="DashboardAction.Create"/>.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
-	/// <returns><see langword="true"/> to allow the action.</returns>
+	/// <returns>A <see cref="ValueTask{TResult}"/> that returns <see langword="true"/> to allow the action.</returns>
 	ValueTask<bool> IsAllowedAsync(DashboardPrincipal principal, DashboardAction action, DashboardAccess? access, CancellationToken cancellationToken = default);
 }

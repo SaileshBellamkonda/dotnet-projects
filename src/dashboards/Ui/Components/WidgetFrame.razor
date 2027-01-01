@@ -41,27 +41,33 @@
 	private readonly string _headingId = $"dash-title-{Guid.NewGuid():N}";
 
 	/// <summary>Gets or sets the widget.</summary>
+	/// <value>The widget.</value>
 	[Parameter]
 	[EditorRequired]
 	public required DashboardWidget Widget { get; set; }
 
 	/// <summary>Gets or sets the last answer for the widget; <see langword="null"/> while it is awaited.</summary>
+	/// <value>The last answer for the widget; <see langword="null"/> while it is awaited.</value>
 	[Parameter]
 	public DataResult? Result { get; set; }
 
 	/// <summary>Gets or sets why the widget cannot be shown at all.</summary>
+	/// <value>Why the widget cannot be shown at all.</value>
 	[Parameter]
 	public string? Problem { get; set; }
 
 	/// <summary>Gets or sets what the retry button of a failed read does.</summary>
+	/// <value>What the retry button of a failed read does.</value>
 	[Parameter]
 	public EventCallback OnRetry { get; set; }
 
 	/// <summary>Gets or sets the content of an answer that has something to show.</summary>
+	/// <value>The content of an answer that has something to show.</value>
 	[Parameter]
 	public RenderFragment<DataResult>? ChildContent { get; set; }
 
 	/// <summary>Gets or sets the content of a widget that reads no data.</summary>
+	/// <value>The content of a widget that reads no data.</value>
 	[Parameter]
 	public RenderFragment? Body { get; set; }
 

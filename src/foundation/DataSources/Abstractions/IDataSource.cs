@@ -21,18 +21,18 @@ public interface IDataSource
 
 	/// <summary>Lists the scopes the current user can pick, such as task hubs.</summary>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
-	/// <returns>The scopes; empty when the source has none or the user may see none.</returns>
+	/// <returns>A <see cref="ValueTask{TResult}"/> that returns the scopes; empty when the source has none or the user may see none.</returns>
 	ValueTask<IReadOnlyList<DataScope>> ListScopesAsync(CancellationToken cancellationToken = default);
 
 	/// <summary>Gets the datasets the current user may use in a scope.</summary>
 	/// <param name="scope">The identifier of the scope, or <see langword="null"/> for the source's default.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
-	/// <returns>The catalog. Its status says why it is empty when it could not be read.</returns>
+	/// <returns>A <see cref="ValueTask{TResult}"/> that returns the catalog. Its status says why it is empty when it could not be read.</returns>
 	ValueTask<DataCatalog> GetCatalogAsync(string? scope, CancellationToken cancellationToken = default);
 
 	/// <summary>Runs one query.</summary>
 	/// <param name="query">The query.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
-	/// <returns>The result. A refusal or failure of the source is a status of the result, not an exception.</returns>
+	/// <returns>A <see cref="ValueTask{TResult}"/> that returns the result. A refusal or failure of the source is a status of the result, not an exception.</returns>
 	ValueTask<DataResult> QueryAsync(DataQuery query, CancellationToken cancellationToken = default);
 }

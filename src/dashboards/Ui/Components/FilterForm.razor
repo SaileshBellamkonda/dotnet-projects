@@ -48,11 +48,13 @@
 
 @code {
 	/// <summary>Gets or sets the filters the dataset declares.</summary>
+	/// <value>The filters the dataset declares.</value>
 	[Parameter]
 	[EditorRequired]
 	public IReadOnlyList<DataFilterDescriptor> Descriptors { get; set; } = [];
 
 	/// <summary>Gets or sets the choices by field; the form writes into it.</summary>
+	/// <value>The choices by field; the form writes into it.</value>
 	[Parameter]
 	[EditorRequired]
 	public required IDictionary<string, object> Choices { get; set; }

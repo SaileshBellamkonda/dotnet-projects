@@ -12,7 +12,7 @@ using Microsoft.Extensions.Hosting;
 namespace GoldBull.Dashboards.PostgreSQL;
 
 /// <summary>Registers the PostgreSQL dashboard store.</summary>
-public static class DashboardPostgreSqlServiceCollectionExtensions
+public static partial class DashboardPostgreSqlServiceCollectionExtensions
 {
 	/// <summary>Keeps dashboards in PostgreSQL, in place of any other <see cref="IDashboardStore"/>.</summary>
 	/// <param name="services">The services to add to.</param>

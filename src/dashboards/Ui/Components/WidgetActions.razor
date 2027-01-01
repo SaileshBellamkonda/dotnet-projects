@@ -29,33 +29,39 @@
 	internal IReadOnlyDictionary<string, ElementReference> Buttons => _buttons;
 
 	/// <summary>Gets or sets the widget.</summary>
+	/// <value>The widget.</value>
 	[Parameter]
 	[EditorRequired]
 	public required DashboardWidget Widget { get; set; }
 
 	/// <summary>Gets or sets what the widget is called in the labels.</summary>
+	/// <value>What the widget is called in the labels.</value>
 	[Parameter]
 	public string Name { get; set; } = string.Empty;
 
 	/// <summary>Gets or sets the place of the widget.</summary>
+	/// <value>The place of the widget.</value>
 	[Parameter]
 	public int Index { get; set; }
 
 	/// <summary>Gets or sets how many widgets there are.</summary>
+	/// <value>How many widgets there are.</value>
 	[Parameter]
 	public int Count { get; set; }
 
 	/// <summary>Gets or sets whether another widget fits.</summary>
+	/// <value><see langword="true"/> when another widget fits.</value>
 	[Parameter]
 	public bool CanAdd { get; set; }
 
 	/// <summary>Gets or sets what carries out an action.</summary>
+	/// <value>What carries out an action.</value>
 	[Parameter]
 	public EventCallback<string> OnAction { get; set; }
 
 	/// <summary>Puts focus on the button of an action, or on the opposite one when the action has reached its limit.</summary>
 	/// <param name="action">The action.</param>
-	/// <returns>A task that ends when the browser was asked to move focus.</returns>
+	/// <returns>A <see cref="ValueTask"/> representing the asynchronous operation.</returns>
 	public ValueTask FocusAsync(string action)
 	{
 		string target = Disabled(action) ? action switch

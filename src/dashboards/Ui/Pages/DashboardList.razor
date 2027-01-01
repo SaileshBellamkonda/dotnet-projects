@@ -96,10 +96,10 @@ else
 		{
 			if (Permissions.FirstOrDefault(static provider => provider.ModuleId == DashboardsUiModule.ID) is { } provider)
 			{
-				_canCreate = await provider.IsGrantedAsync(DashboardsUiPermissions.CREATE, _lifetime.Token);
+				_canCreate = await provider.IsGrantedAsync(DashboardsUiPermissions.CREATE, _lifetime.Token).ConfigureAwait(true);
 			}
 
-			await LoadAsync();
+			await LoadAsync().ConfigureAwait(true);
 		}
 	}
 
@@ -107,9 +107,9 @@ else
 	{
 		CancellationToken cancellationToken = _lifetime.Token;
 		_status = null;
-		DashboardResult<IReadOnlyList<DashboardSummary>> result = await Catalog.ListAsync(cancellationToken);
+		DashboardResult<IReadOnlyList<DashboardSummary>> result = await Catalog.ListAsync(cancellationToken).ConfigureAwait(true);
 		_dashboards = result.Value ?? [];
-		_templates = await TemplatesAsync(cancellationToken);
+		_templates = await TemplatesAsync(cancellationToken).ConfigureAwait(true);
 		_status = result.Status;
 		StateHasChanged();
 	}
@@ -117,7 +117,7 @@ else
 	// Keeps what is shown while the list is read again.
 	private async Task ReloadAsync()
 	{
-		DashboardResult<IReadOnlyList<DashboardSummary>> result = await Catalog.ListAsync(_lifetime.Token);
+		DashboardResult<IReadOnlyList<DashboardSummary>> result = await Catalog.ListAsync(_lifetime.Token).ConfigureAwait(true);
 		_dashboards = result.Value ?? [];
 		_status = result.Status;
 		StateHasChanged();
@@ -132,7 +132,7 @@ else
 		{
 			try
 			{
-				DataCatalog catalog = await source.GetCatalogAsync(scope: null, cancellationToken);
+				DataCatalog catalog = await source.GetCatalogAsync(scope: null, cancellationToken).ConfigureAwait(true);
 
 				if (catalog.Status == DataStatus.Ok)
 				{
@@ -154,7 +154,7 @@ else
 
 		try
 		{
-			DashboardResult<Dashboard> created = await Catalog.CreateAsync(DashboardDefinitionJson.Deserialize(template.Definition), _lifetime.Token);
+			DashboardResult<Dashboard> created = await Catalog.CreateAsync(DashboardDefinitionJson.Deserialize(template.Definition), _lifetime.Token).ConfigureAwait(true);
 
 			if (created.Value is null)
 			{

@@ -12,7 +12,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 namespace GoldBull.Dashboards.Ui;
 
 /// <summary>Registers the dashboard catalog of a browser.</summary>
-public static class DashboardsBrowserCatalogServiceCollectionExtensions
+public static partial class DashboardsBrowserCatalogServiceCollectionExtensions
 {
 	private const string CLIENT_NAME = "GoldBull.Dashboards";
 

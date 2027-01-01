@@ -9,11 +9,13 @@
 	private IReadOnlyList<RecordColumn<DataRow>> _columns = [];
 
 	/// <summary>Gets or sets the widget.</summary>
+	/// <value>The widget.</value>
 	[Parameter]
 	[EditorRequired]
 	public required DashboardWidget Widget { get; set; }
 
 	/// <summary>Gets or sets the rows to show.</summary>
+	/// <value>The rows to show.</value>
 	[Parameter]
 	[EditorRequired]
 	public required DataResult Result { get; set; }

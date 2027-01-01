@@ -7,11 +7,13 @@
 	private string _value = string.Empty;
 
 	/// <summary>Gets or sets the widget.</summary>
+	/// <value>The widget.</value>
 	[Parameter]
 	[EditorRequired]
 	public required DashboardWidget Widget { get; set; }
 
 	/// <summary>Gets or sets the answer to show.</summary>
+	/// <value>The answer to show.</value>
 	[Parameter]
 	[EditorRequired]
 	public required DataResult Result { get; set; }

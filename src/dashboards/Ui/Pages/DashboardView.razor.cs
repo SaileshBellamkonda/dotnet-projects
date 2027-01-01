@@ -44,6 +44,7 @@ public sealed partial class DashboardView : IAsyncDisposable
 	private IJSObjectReference? _watcher;
 
 	/// <summary>Gets or sets the dashboard from the route.</summary>
+	/// <value>The dashboard from the route.</value>
 	[Parameter]
 	public Guid Id { get; set; }
 
@@ -78,7 +79,7 @@ public sealed partial class DashboardView : IAsyncDisposable
 
 	/// <summary>Records that the browser tab was hidden or shown. The script of the component kit calls it.</summary>
 	/// <param name="visible">Whether the tab is shown.</param>
-	/// <returns>A completed task.</returns>
+	/// <returns>A <see cref="Task"/> representing the asynchronous operation.</returns>
 	[JSInvokable]
 	public Task SetVisibilityAsync(bool visible)
 	{

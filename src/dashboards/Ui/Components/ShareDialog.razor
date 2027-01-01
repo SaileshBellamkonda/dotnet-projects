@@ -77,6 +77,7 @@
 	private string? _problem;
 
 	/// <summary>Gets or sets the dashboard to share.</summary>
+	/// <value>The dashboard to share.</value>
 	[Parameter]
 	[EditorRequired]
 	public required Dashboard Dashboard { get; set; }
@@ -105,7 +106,7 @@
 	protected override async Task OnInitializedAsync()
 	{
 		Navigation.LocationChanged += OnLocationChanged;
-		DashboardResult<IReadOnlyList<DashboardShare>> result = await Catalog.GetSharesAsync(Dashboard.Summary.Id, _lifetime.Token);
+		DashboardResult<IReadOnlyList<DashboardShare>> result = await Catalog.GetSharesAsync(Dashboard.Summary.Id, _lifetime.Token).ConfigureAwait(true);
 
 		// Without the current shares a save would remove them, so there is none to make.
 		if (result.Value is null)
@@ -153,7 +154,7 @@
 
 		_saving = true;
 		_problem = null;
-		DashboardResult result = await Catalog.SetSharesAsync(Dashboard.Summary.Id, [.. _shares], _lifetime.Token);
+		DashboardResult result = await Catalog.SetSharesAsync(Dashboard.Summary.Id, [.. _shares], _lifetime.Token).ConfigureAwait(true);
 		_saving = false;
 
 		if (result.Status == DashboardStatus.Ok)

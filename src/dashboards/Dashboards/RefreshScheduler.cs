@@ -42,7 +42,7 @@ public sealed class RefreshScheduler : IDisposable
 	/// <summary>Runs queries, four at a time.</summary>
 	/// <param name="queries">The queries.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
-	/// <returns>The results in the order of the queries. A query that threw has a failed result.</returns>
+	/// <returns>A <see cref="Task{TResult}"/> that returns the results in the order of the queries. A query that threw has a failed result.</returns>
 	/// <exception cref="ArgumentNullException">Thrown when <paramref name="queries"/> is <see langword="null"/>.</exception>
 	public async Task<IReadOnlyList<DataResult>> RunAsync(IReadOnlyList<Func<CancellationToken, ValueTask<DataResult>>> queries, CancellationToken cancellationToken = default)
 	{
@@ -55,10 +55,10 @@ public sealed class RefreshScheduler : IDisposable
 	/// <param name="interval">The wait between the end of a refresh and the next one; zero or less to refresh only when asked.</param>
 	/// <param name="refresh">Makes one refresh and returns its results.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
-	/// <returns>A <see cref="Task"/> that ends when refreshing stops.</returns>
+	/// <returns>A <see cref="Task"/> representing the asynchronous operation.</returns>
 	/// <exception cref="ArgumentNullException">Thrown when <paramref name="refresh"/> is <see langword="null"/>.</exception>
 	/// <exception cref="InvalidOperationException">Thrown when the scheduler already refreshes.</exception>
-	/// <exception cref="OperationCanceledException">Thrown when <paramref name="cancellationToken"/> is cancelled or the scheduler is disposed.</exception>
+	/// <remarks>Cancelling the token or disposing the scheduler ends the call with an <see cref="OperationCanceledException"/>.</remarks>
 	public async Task RunPeriodicAsync(TimeSpan interval, Func<CancellationToken, Task<IReadOnlyList<DataResult>>> refresh, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(refresh);

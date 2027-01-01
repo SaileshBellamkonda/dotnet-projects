@@ -33,7 +33,7 @@ internal sealed class PostgreSqlDashboardStore(NpgsqlDataSource dataSource, Dash
 
 	/// <summary>Refuses a database whose schema is older than the store needs.</summary>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
-	/// <returns>A task that completes when the schema has been checked.</returns>
+	/// <returns>A <see cref="Task"/> representing the asynchronous operation.</returns>
 	/// <exception cref="InvalidOperationException">Thrown when the schema is older.</exception>
 	public async Task CheckAsync(CancellationToken cancellationToken = default)
 	{

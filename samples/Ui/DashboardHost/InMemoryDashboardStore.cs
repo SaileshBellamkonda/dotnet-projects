@@ -32,7 +32,7 @@ internal sealed class InMemoryDashboardStore(TimeProvider time) : IDashboardStor
 	}
 
 	public Task<DashboardResult<StoredDashboard>> GetAsync(DashboardPrincipal principal, Guid id, CancellationToken cancellationToken = default)
-		=> Read(principal, id, DashboardPermission.View, entry => new StoredDashboard(Summary(principal, entry), entry.Content));
+		=> ReadAsync(principal, id, DashboardPermission.View, entry => new StoredDashboard(Summary(principal, entry), entry.Content));
 
 	public Task<DashboardResult<StoredDashboard>> CreateAsync(DashboardPrincipal principal, DashboardContent content, CancellationToken cancellationToken = default)
 	{
@@ -76,7 +76,7 @@ internal sealed class InMemoryDashboardStore(TimeProvider time) : IDashboardStor
 	}
 
 	public Task<DashboardResult> DeleteAsync(DashboardPrincipal principal, Guid id, CancellationToken cancellationToken = default)
-		=> Write(principal, id, entry => Manages(principal, entry), _ => _entries.Remove(id));
+		=> WriteAsync(principal, id, entry => Manages(principal, entry), _ => _entries.Remove(id));
 
 	public Task<DashboardResult<IReadOnlyList<DashboardShare>>> GetSharesAsync(DashboardPrincipal principal, Guid id, CancellationToken cancellationToken = default)
 	{
@@ -89,14 +89,14 @@ internal sealed class InMemoryDashboardStore(TimeProvider time) : IDashboardStor
 	}
 
 	public Task<DashboardResult> SetSharesAsync(DashboardPrincipal principal, Guid id, IReadOnlyList<DashboardShare> shares, CancellationToken cancellationToken = default)
-		=> Write(principal, id, entry => Manages(principal, entry), entry =>
+		=> WriteAsync(principal, id, entry => Manages(principal, entry), entry =>
 		{
 			entry.Shares.Clear();
 			entry.Shares.AddRange(shares);
 		});
 
 	public Task<DashboardResult> SetPreferenceAsync(DashboardPrincipal principal, Guid id, DashboardPreference preference, CancellationToken cancellationToken = default)
-		=> Write(principal, id, entry => Permission(principal, entry) is not null, _ =>
+		=> WriteAsync(principal, id, entry => Permission(principal, entry) is not null, _ =>
 		{
 			if (preference.IsDefault)
 			{
@@ -110,7 +110,7 @@ internal sealed class InMemoryDashboardStore(TimeProvider time) : IDashboardStor
 		});
 
 	public Task<DashboardResult<IReadOnlyList<DashboardRevision>>> ListRevisionsAsync(DashboardPrincipal principal, Guid id, CancellationToken cancellationToken = default)
-		=> Read<IReadOnlyList<DashboardRevision>>(principal, id, DashboardPermission.View, static entry => [.. entry.Revisions.Select(static saved => saved.Revision)]);
+		=> ReadAsync<IReadOnlyList<DashboardRevision>>(principal, id, DashboardPermission.View, static entry => [.. entry.Revisions.Select(static saved => saved.Revision)]);
 
 	public Task<DashboardResult<DashboardContent>> GetRevisionAsync(DashboardPrincipal principal, Guid id, long version, CancellationToken cancellationToken = default)
 	{
@@ -145,7 +145,7 @@ internal sealed class InMemoryDashboardStore(TimeProvider time) : IDashboardStor
 			Permission(principal, entry) ?? DashboardPermission.View, preference.IsFavorite, preference.IsDefault, entry.UpdatedAt, entry.UpdatedBy);
 	}
 
-	private Task<DashboardResult<T>> Read<T>(DashboardPrincipal principal, Guid id, DashboardPermission needed, Func<Entry, T> read)
+	private Task<DashboardResult<T>> ReadAsync<T>(DashboardPrincipal principal, Guid id, DashboardPermission needed, Func<Entry, T> read)
 		where T : class
 	{
 		lock (_gate)
@@ -156,7 +156,7 @@ internal sealed class InMemoryDashboardStore(TimeProvider time) : IDashboardStor
 		}
 	}
 
-	private Task<DashboardResult> Write(DashboardPrincipal principal, Guid id, Func<Entry, bool> allowed, Action<Entry> write)
+	private Task<DashboardResult> WriteAsync(DashboardPrincipal principal, Guid id, Func<Entry, bool> allowed, Action<Entry> write)
 	{
 		lock (_gate)
 		{

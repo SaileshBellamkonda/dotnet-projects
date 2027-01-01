@@ -40,19 +40,23 @@
 	private string? _problem;
 
 	/// <summary>Gets or sets the dashboard the commands are about.</summary>
+	/// <value>The dashboard the commands are about.</value>
 	[Parameter]
 	[EditorRequired]
 	public required DashboardSummary Summary { get; set; }
 
 	/// <summary>Gets or sets the whole dashboard, where the page has it; sharing needs its definition.</summary>
+	/// <value>The whole dashboard, where the page has it; sharing needs its definition.</value>
 	[Parameter]
 	public Dashboard? Dashboard { get; set; }
 
 	/// <summary>Gets or sets whether this version cannot save the dashboard.</summary>
+	/// <value><see langword="true"/> when this version cannot save the dashboard.</value>
 	[Parameter]
 	public bool IsReadOnly { get; set; }
 
 	/// <summary>Gets or sets what is told when the stored dashboards changed. Without it a deleted dashboard is left for the list.</summary>
+	/// <value>What is told when the stored dashboards changed. Without it a deleted dashboard is left for the list.</value>
 	[Parameter]
 	public EventCallback OnChanged { get; set; }
 
@@ -72,7 +76,7 @@
 	{
 		if (Permissions.FirstOrDefault(static provider => provider.ModuleId == DashboardsUiModule.ID) is { } provider)
 		{
-			_canCreate = await provider.IsGrantedAsync(DashboardsUiPermissions.CREATE);
+			_canCreate = await provider.IsGrantedAsync(DashboardsUiPermissions.CREATE).ConfigureAwait(true);
 		}
 	}
 
@@ -84,12 +88,12 @@
 	private Task ToggleFavoriteAsync() => RunAsync("The favourite could not be stored.", async () =>
 	{
 		bool favorite = !Favorite;
-		DashboardResult result = await Catalog.SetPreferenceAsync(Summary.Id, new DashboardPreference(favorite, Summary.IsDefault));
+		DashboardResult result = await Catalog.SetPreferenceAsync(Summary.Id, new DashboardPreference(favorite, Summary.IsDefault)).ConfigureAwait(true);
 
 		if (result.Status == DashboardStatus.Ok)
 		{
 			_favorite = favorite;
-			await OnChanged.InvokeAsync();
+			await OnChanged.InvokeAsync().ConfigureAwait(true);
 		}
 
 		return result.Status == DashboardStatus.Ok;
@@ -97,7 +101,7 @@
 
 	private Task CopyAsync() => RunAsync("The dashboard could not be copied.", async () =>
 	{
-		DashboardResult<Dashboard> result = await Catalog.CopyAsync(Summary.Id, CopyTitle(Summary.Name));
+		DashboardResult<Dashboard> result = await Catalog.CopyAsync(Summary.Id, CopyTitle(Summary.Name)).ConfigureAwait(true);
 
 		if (result.Value is not null)
 		{
@@ -109,14 +113,14 @@
 
 	private Task DeleteAsync() => RunAsync("The dashboard could not be deleted.", async () =>
 	{
-		(bool confirmed, _) = await ConfirmDialog.AskAsync(Overlays, "Delete dashboard", $"Delete {Summary.Name}? This cannot be undone.", "Delete", UiTone.Error);
+		(bool confirmed, _) = await ConfirmDialog.AskAsync(Overlays, "Delete dashboard", $"Delete {Summary.Name}? This cannot be undone.", "Delete", UiTone.Error).ConfigureAwait(true);
 
 		if (!confirmed)
 		{
 			return true;
 		}
 
-		DashboardResult result = await Catalog.DeleteAsync(Summary.Id);
+		DashboardResult result = await Catalog.DeleteAsync(Summary.Id).ConfigureAwait(true);
 
 		if (result.Status != DashboardStatus.Ok)
 		{
@@ -125,7 +129,7 @@
 
 		if (OnChanged.HasDelegate)
 		{
-			await OnChanged.InvokeAsync();
+			await OnChanged.InvokeAsync().ConfigureAwait(true);
 		}
 		else
 		{
@@ -148,7 +152,7 @@
 
 		try
 		{
-			_problem = await command() ? null : failure;
+			_problem = await command().ConfigureAwait(true) ? null : failure;
 		}
 		finally
 		{

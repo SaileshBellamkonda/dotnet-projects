@@ -39,20 +39,24 @@ public sealed partial class WidgetEditor : IDisposable
 	private DataResult? _answer;
 
 	/// <summary>Gets or sets the widget to change; one with an empty id is new.</summary>
+	/// <value>The widget to change; one with an empty id is new.</value>
 	[Parameter]
 	[EditorRequired]
 	public required DashboardWidget Widget { get; set; }
 
 	/// <summary>Gets or sets the definition the widget belongs to.</summary>
+	/// <value>The definition the widget belongs to.</value>
 	[Parameter]
 	[EditorRequired]
 	public required DashboardDefinition Definition { get; set; }
 
 	/// <summary>Gets or sets what receives the widget once it passes the checks.</summary>
+	/// <value>What receives the widget once it passes the checks.</value>
 	[Parameter]
 	public EventCallback<DashboardWidget> OnApply { get; set; }
 
 	/// <summary>Gets or sets what leaving without applying does.</summary>
+	/// <value>What leaving without applying does.</value>
 	[Parameter]
 	public EventCallback OnCancel { get; set; }
 

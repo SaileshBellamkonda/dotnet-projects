@@ -12,7 +12,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace GoldBull.Dashboards.Ui;
 
 /// <summary>Registers the dashboard screens.</summary>
-public static class DashboardsUiServiceCollectionExtensions
+public static partial class DashboardsUiServiceCollectionExtensions
 {
 	private const string ROUTE = "dashboards";
 

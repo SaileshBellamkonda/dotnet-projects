@@ -52,43 +52,53 @@
 	private static readonly int[] _intervals = [30, 60, 300, 900];
 
 	/// <summary>Gets or sets the chosen time range as an ISO 8601 duration.</summary>
+	/// <value>The chosen time range as an ISO 8601 duration.</value>
 	[Parameter]
 	[EditorRequired]
 	public string TimeRange { get; set; } = "PT24H";
 
 	/// <summary>Gets or sets what is told when another time range is chosen.</summary>
+	/// <value>What is told when another time range is chosen.</value>
 	[Parameter]
 	public EventCallback<string> TimeRangeChanged { get; set; }
 
 	/// <summary>Gets or sets the scopes that can be picked.</summary>
+	/// <value>The scopes that can be picked.</value>
 	[Parameter]
 	public IReadOnlyList<DataScope> Scopes { get; set; } = [];
 
 	/// <summary>Gets or sets the picked scope; <see langword="null"/> leaves it to the data source.</summary>
+	/// <value>The picked scope; <see langword="null"/> leaves it to the data source.</value>
 	[Parameter]
 	public string? Scope { get; set; }
 
 	/// <summary>Gets or sets what is told when another scope is picked.</summary>
+	/// <value>What is told when another scope is picked.</value>
 	[Parameter]
 	public EventCallback<string?> ScopeChanged { get; set; }
 
 	/// <summary>Gets or sets the chosen refresh interval in seconds; zero is off.</summary>
+	/// <value>The chosen refresh interval in seconds; zero is off.</value>
 	[Parameter]
 	public int RefreshSeconds { get; set; }
 
 	/// <summary>Gets or sets what is told when another interval is chosen.</summary>
+	/// <value>What is told when another interval is chosen.</value>
 	[Parameter]
 	public EventCallback<int> RefreshSecondsChanged { get; set; }
 
 	/// <summary>Gets or sets the shortest interval the datasets of the dashboard allow.</summary>
+	/// <value>The shortest interval the datasets of the dashboard allow.</value>
 	[Parameter]
 	public TimeSpan MinimumRefresh { get; set; }
 
 	/// <summary>Gets or sets when the newest answer was made.</summary>
+	/// <value>When the newest answer was made.</value>
 	[Parameter]
 	public DateTimeOffset? LastUpdated { get; set; }
 
 	/// <summary>Gets or sets what the refresh button does.</summary>
+	/// <value>What the refresh button does.</value>
 	[Parameter]
 	public EventCallback OnRefresh { get; set; }
 

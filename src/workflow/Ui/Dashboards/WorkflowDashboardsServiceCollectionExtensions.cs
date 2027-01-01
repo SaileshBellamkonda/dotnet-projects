@@ -11,7 +11,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 namespace GoldBull.Workflow.Ui.Dashboards;
 
 /// <summary>Registers the workflow data source of the dashboards.</summary>
-public static class WorkflowDashboardsServiceCollectionExtensions
+public static partial class WorkflowDashboardsServiceCollectionExtensions
 {
 	/// <summary>Offers workflow data to dashboards. Call <c>AddWorkflowUi</c> as well, which registers the API client.</summary>
 	/// <param name="services">The services to add to.</param>

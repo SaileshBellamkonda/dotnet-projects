@@ -30,34 +30,42 @@
 
 @code {
 	/// <summary>Gets or sets whether there is anything to save.</summary>
+	/// <value><see langword="true"/> when there is anything to save.</value>
 	[Parameter]
 	public bool Dirty { get; set; }
 
 	/// <summary>Gets or sets whether a save is under way.</summary>
+	/// <value><see langword="true"/> when a save is under way.</value>
 	[Parameter]
 	public bool Busy { get; set; }
 
 	/// <summary>Gets or sets whether the last save met a later one.</summary>
+	/// <value><see langword="true"/> when the last save met a later one.</value>
 	[Parameter]
 	public bool Conflict { get; set; }
 
 	/// <summary>Gets or sets why the last save was refused.</summary>
+	/// <value>Why the last save was refused.</value>
 	[Parameter]
 	public IReadOnlyList<string> Problems { get; set; } = [];
 
 	/// <summary>Gets or sets what saves.</summary>
+	/// <value>What saves.</value>
 	[Parameter]
 	public EventCallback OnSave { get; set; }
 
 	/// <summary>Gets or sets what leaves without saving.</summary>
+	/// <value>What leaves without saving.</value>
 	[Parameter]
 	public EventCallback OnDiscard { get; set; }
 
 	/// <summary>Gets or sets what reads the stored dashboard again.</summary>
+	/// <value>What reads the stored dashboard again.</value>
 	[Parameter]
 	public EventCallback OnReload { get; set; }
 
 	/// <summary>Gets or sets what stores the draft as another dashboard.</summary>
+	/// <value>What stores the draft as another dashboard.</value>
 	[Parameter]
 	public EventCallback OnSaveCopy { get; set; }
 

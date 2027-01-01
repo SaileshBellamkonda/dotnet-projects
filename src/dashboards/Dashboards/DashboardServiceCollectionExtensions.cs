@@ -9,7 +9,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 namespace GoldBull.Dashboards;
 
 /// <summary>Registers the dashboard engine.</summary>
-public static class DashboardServiceCollectionExtensions
+public static partial class DashboardServiceCollectionExtensions
 {
 	/// <summary>Adds what both a server and a browser need: options, validation, upgrades, the default sharing rules, the planner and the cache of each viewer.</summary>
 	/// <param name="services">The services of the host.</param>

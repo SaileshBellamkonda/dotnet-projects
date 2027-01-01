@@ -10,7 +10,7 @@ using Microsoft.Extensions.Hosting;
 namespace GoldBull.Dashboards.Ui.Server;
 
 /// <summary>Registers the server half of the dashboards.</summary>
-public static class DashboardsServerHostApplicationBuilderExtensions
+public static partial class DashboardsServerHostApplicationBuilderExtensions
 {
 	/// <summary>Adds the dashboard catalog, acting for the user the server signed in.</summary>
 	/// <param name="builder">The host being built.</param>

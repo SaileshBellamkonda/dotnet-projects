@@ -43,7 +43,7 @@ internal sealed class Program
 	/// neither.
 	/// </param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
-	/// <returns>A task that returns the app. Disposing it removes the database container the demo started.</returns>
+	/// <returns>A <see cref="Task{TResult}"/> that returns the app. Disposing it removes the database container the demo started.</returns>
 	/// <exception cref="DemoStartupException">The demo cannot run with this environment, configuration or database.</exception>
 	internal static async Task<WebApplication> BuildApiAppAsync(string[] args, DemoDatabaseSeams? seams = null, CancellationToken cancellationToken = default)
 	{
@@ -296,7 +296,7 @@ internal sealed class Program
 	/// <param name="args">The command line, which is a source of configuration.</param>
 	/// <param name="seams">What starts a database and what checks a given one, or <see langword="null"/> for PostgreSQL.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
-	/// <returns>A task that returns the running demo, which the caller disposes.</returns>
+	/// <returns>A <see cref="Task{TResult}"/> that returns the running demo, which the caller disposes.</returns>
 	/// <exception cref="DemoStartupException">The demo cannot run with this environment, configuration or database.</exception>
 	internal static async Task<RunningDemo> StartAsync(string[] args, DemoDatabaseSeams? seams = null, CancellationToken cancellationToken = default)
 	{

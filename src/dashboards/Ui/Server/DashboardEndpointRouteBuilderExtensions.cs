@@ -24,7 +24,7 @@ namespace GoldBull.Dashboards.Ui.Server;
 /// redirect or an error page: 401 without a signed-in user, 403 without the anti-forgery header or from another site. A
 /// body is read only after those checks, and no answer is cached.
 /// </remarks>
-public static class DashboardEndpointRouteBuilderExtensions
+public static partial class DashboardEndpointRouteBuilderExtensions
 {
 	// A definition holds at most 256 KiB; the rest is room for the way it is written.
 	private const int MAXIMUM_BODY = 512 * 1024;

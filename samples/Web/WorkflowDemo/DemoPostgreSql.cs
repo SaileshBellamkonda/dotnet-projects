@@ -21,7 +21,7 @@ internal static class DemoPostgreSql
 
 	/// <summary>Starts a PostgreSQL container and applies the schema scripts to it.</summary>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
-	/// <returns>A task that returns the running container.</returns>
+	/// <returns>A <see cref="Task{TResult}"/> that returns the running container.</returns>
 	/// <exception cref="DockerUnavailableException">No container engine answers.</exception>
 	public static async Task<DemoContainer> StartContainerAsync(CancellationToken cancellationToken = default)
 	{
@@ -43,7 +43,7 @@ internal static class DemoPostgreSql
 	/// <summary>Checks that a database the demo was given has the workflow schema.</summary>
 	/// <param name="connectionString">The database to ask.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
-	/// <returns>A task that completes when the schema is there.</returns>
+	/// <returns>A <see cref="Task"/> representing the asynchronous operation.</returns>
 	/// <exception cref="DemoStartupException">The database cannot be asked, or the schema is missing.</exception>
 	public static async Task VerifySchemaAsync(string connectionString, CancellationToken cancellationToken = default)
 	{

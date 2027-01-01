@@ -30,7 +30,7 @@ internal static class Sql
 	}
 
 	/// <summary>Runs a routine whose first five parameters name the tenant and the user, then the dashboard and the rest.</summary>
-	/// <returns>The rows returned.</returns>
+	/// <returns>A <see cref="Task{TResult}"/> that returns the rows returned.</returns>
 	public static async Task<List<object[]>> CallAsync(NpgsqlDataSource dataSource, string sql, string tenant, User user, Guid? id = null)
 	{
 		NpgsqlCommand command = dataSource.CreateCommand(sql);

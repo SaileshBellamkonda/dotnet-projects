@@ -8,7 +8,7 @@ namespace GoldBull.Dashboards;
 /// <summary>A store in memory that checks owner and shares itself, as a real one does.</summary>
 internal sealed class InMemoryDashboardStore : IDashboardStore
 {
-	public const int KeptRevisions = 3;
+	public const int KEPT_REVISIONS = 3;
 
 	private readonly Dictionary<Guid, Entry> _entries = [];
 	private readonly Dictionary<(string User, Guid Id), DashboardPreference> _preferences = [];
@@ -36,7 +36,7 @@ internal sealed class InMemoryDashboardStore : IDashboardStore
 	}
 
 	public Task<DashboardResult<StoredDashboard>> GetAsync(DashboardPrincipal principal, Guid id, CancellationToken cancellationToken = default)
-		=> Read(principal, id, static _ => true, entry => new StoredDashboard(Summary(principal, entry), entry.Content));
+		=> ReadAsync(principal, id, static _ => true, entry => new StoredDashboard(Summary(principal, entry), entry.Content));
 
 	public Task<DashboardResult<StoredDashboard>> CreateAsync(DashboardPrincipal principal, DashboardContent content, CancellationToken cancellationToken = default)
 	{
@@ -67,26 +67,26 @@ internal sealed class InMemoryDashboardStore : IDashboardStore
 		entry.Version++;
 		entry.Content = content;
 		entry.Revisions.Insert(0, (entry.Version, content, principal.Subject));
-		entry.Revisions.RemoveRange(Math.Min(KeptRevisions, entry.Revisions.Count), Math.Max(0, entry.Revisions.Count - KeptRevisions));
+		entry.Revisions.RemoveRange(Math.Min(KEPT_REVISIONS, entry.Revisions.Count), Math.Max(0, entry.Revisions.Count - KEPT_REVISIONS));
 
 		return Task.FromResult(DashboardResult<StoredDashboard>.Ok(new StoredDashboard(Summary(principal, entry), content)));
 	}
 
 	public Task<DashboardResult> DeleteAsync(DashboardPrincipal principal, Guid id, CancellationToken cancellationToken = default)
-		=> Write(principal, id, IsOwner, () => _entries.Remove(id));
+		=> WriteAsync(principal, id, IsOwner, () => _entries.Remove(id));
 
 	public Task<DashboardResult<IReadOnlyList<DashboardShare>>> GetSharesAsync(DashboardPrincipal principal, Guid id, CancellationToken cancellationToken = default)
-		=> Read<IReadOnlyList<DashboardShare>>(principal, id, entry => IsOwner(principal, entry), static entry => [.. entry.Shares]);
+		=> ReadAsync<IReadOnlyList<DashboardShare>>(principal, id, entry => IsOwner(principal, entry), static entry => [.. entry.Shares]);
 
 	public Task<DashboardResult> SetSharesAsync(DashboardPrincipal principal, Guid id, IReadOnlyList<DashboardShare> shares, CancellationToken cancellationToken = default)
-		=> Write(principal, id, IsOwner, () =>
+		=> WriteAsync(principal, id, IsOwner, () =>
 		{
 			_entries[id].Shares.Clear();
 			_entries[id].Shares.AddRange(shares);
 		});
 
 	public Task<DashboardResult> SetPreferenceAsync(DashboardPrincipal principal, Guid id, DashboardPreference preference, CancellationToken cancellationToken = default)
-		=> Write(principal, id, (user, entry) => Access(user, entry) is not null, () =>
+		=> WriteAsync(principal, id, (user, entry) => Access(user, entry) is not null, () =>
 		{
 			if (preference.IsDefault)
 			{
@@ -100,10 +100,10 @@ internal sealed class InMemoryDashboardStore : IDashboardStore
 		});
 
 	public Task<DashboardResult<IReadOnlyList<DashboardRevision>>> ListRevisionsAsync(DashboardPrincipal principal, Guid id, CancellationToken cancellationToken = default)
-		=> Read<IReadOnlyList<DashboardRevision>>(principal, id, static _ => true, static entry => [.. entry.Revisions.Select(static revision => new DashboardRevision(revision.Version, Fixtures.Now, revision.By))]);
+		=> ReadAsync<IReadOnlyList<DashboardRevision>>(principal, id, static _ => true, static entry => [.. entry.Revisions.Select(static revision => new DashboardRevision(revision.Version, Fixtures.Now, revision.By))]);
 
 	public Task<DashboardResult<DashboardContent>> GetRevisionAsync(DashboardPrincipal principal, Guid id, long version, CancellationToken cancellationToken = default)
-		=> Read(principal, id, entry => entry.Revisions.Any(revision => revision.Version == version), entry => entry.Revisions.Single(revision => revision.Version == version).Content);
+		=> ReadAsync(principal, id, entry => entry.Revisions.Any(revision => revision.Version == version), entry => entry.Revisions.Single(revision => revision.Version == version).Content);
 
 	private static bool IsOwner(DashboardPrincipal principal, Entry entry)
 		=> principal.IsAdministrator || (entry.Owner.Issuer == principal.Issuer && entry.Owner.Subject == principal.Subject);
@@ -129,7 +129,7 @@ internal sealed class InMemoryDashboardStore : IDashboardStore
 		return new(entry.Id, entry.Content.Name, entry.Content.Description, entry.Version, owner, Access(principal, entry) ?? DashboardPermission.View, preference.IsFavorite, preference.IsDefault, Fixtures.Now, entry.Owner.Subject);
 	}
 
-	private Task<DashboardResult<T>> Read<T>(DashboardPrincipal principal, Guid id, Func<Entry, bool> allowed, Func<Entry, T> read)
+	private Task<DashboardResult<T>> ReadAsync<T>(DashboardPrincipal principal, Guid id, Func<Entry, bool> allowed, Func<Entry, T> read)
 		where T : class
 	{
 		Calls++;
@@ -139,7 +139,7 @@ internal sealed class InMemoryDashboardStore : IDashboardStore
 			: DashboardResult<T>.Failure(DashboardStatus.NotFound));
 	}
 
-	private Task<DashboardResult> Write(DashboardPrincipal principal, Guid id, Func<DashboardPrincipal, Entry, bool> allowed, Action write)
+	private Task<DashboardResult> WriteAsync(DashboardPrincipal principal, Guid id, Func<DashboardPrincipal, Entry, bool> allowed, Action write)
 	{
 		Calls++;
 
