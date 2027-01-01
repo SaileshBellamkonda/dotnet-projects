@@ -108,6 +108,15 @@ internal sealed partial class DeviceOperationRunner : IDeviceOperationRunner, ID
 	[SuppressMessage("Usage", "VSTHRD002:Avoid problematic synchronous waits", Justification = "A container that is disposed synchronously has only this member to call; the wait runs on the thread pool, so no context can be blocked.")]
 	public void Dispose() => Task.Run(() => DisposeAsync().AsTask()).GetAwaiter().GetResult();
 
+	// The context of an operation on an open lease, whose span and masking are those of the lease.
+	private DeviceOperationContext CreateContext(DeviceEndpointLease lease, DeviceOperationSpec spec)
+	{
+		DeviceOperationContext context = CreateContext(lease.Endpoint, lease.TelemetryName, lease.NetworkTransport, lease.TargetActor, spec);
+		context.EndpointSessionId = lease.SessionId;
+		context.FailureSecrets = _opener.SecretsOf(lease.Credentials);
+		return context;
+	}
+
 	// The context of one typed operation; the actor resolves as the client resolves it: the target, then the ambient scope, then the provider.
 	private DeviceOperationContext CreateContext(ResolvedEndpoint endpoint, string? telemetryName, EndpointNetworkTransport networkTransport, OperationActor? targetActor, DeviceOperationSpec spec) =>
 		new(DeviceOperationKind.Management, endpoint.Host, endpoint.Port, endpoint.DeviceType, endpoint.Identity, endpoint.DeviceKey, endpoint.CredentialDomain, endpoint.Protocol, spec.ItemCount, ActorResolver.Resolve(targetActor, _actorProvider))

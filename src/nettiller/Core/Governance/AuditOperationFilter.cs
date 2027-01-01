@@ -8,8 +8,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace GoldBull.NetTiller.Core.Governance;
 
 /// <summary>
-/// The filter that writes the <see cref="AuditEvent"/> of every operation of the client to the audit sinks, whatever way the operation ends: the event that records how it ended, and, when the audit fails closed, the event that
-/// records that it started.
+/// The filter that writes the <see cref="AuditEvent"/> of every operation of the client to the audit sinks, whatever way the operation ends: the event that records how it ended, and, when the audit fails closed or the operation is a
+/// stream, the event that records that it started.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -36,9 +36,13 @@ namespace GoldBull.NetTiller.Core.Governance;
 /// event follows. The event that records the end of an operation that did run stays best effort, as it is when the audit fails open.
 /// </para>
 /// <para>
+/// <b>Streams.</b> A long-lived operation whose result is a stream is recorded at its start and at its end whatever the failure mode; the filter is around the whole life of the stream. When the audit fails open, a start that
+/// cannot be recorded does not refuse the stream.
+/// </para>
+/// <para>
 /// <b>Sinks.</b> Every sink is called, started in registration order and awaited together under one bound, <see cref="NetTillerOptions.SessionCloseTimeout"/> by the rule of the sessions. The token that a sink gets is
 /// canceled at the bound, and it is not the token of the caller (an operation that the caller canceled is audited as well). A sink that throws, is canceled, or has not returned at the bound is logged once (event 11000, the type of
-/// the exception, never its text) and its event is dropped; its late failure is read and dropped. A sink that answers at once costs no timer. Only the intent event of a domain that fails closed depends on the answer of the sinks.
+/// the exception, never its text) and its event is dropped; its late failure is read and dropped. A sink that answers at once costs no timer. Only the start event of a domain that fails closed depends on the answer of the sinks.
 /// </para>
 /// <para>
 /// <b>Numbers.</b> Every event gets the next number of the counter that the container shares between the filters of its credential domains (<see cref="AuditEvent.Sequence"/>), taken when the event is created.
@@ -111,7 +115,10 @@ internal sealed partial class AuditOperationFilter : INetTillerOperationFilter
 		bool intentRefused = false;
 		try
 		{
-			if (_failureMode == AuditFailureMode.FailClosed && !await WriteAsync(CreateEvent(context, started, AuditOutcome.Started, failureKind: null, reasonCode: null, TimeSpan.Zero)).ConfigureAwait(false))
+			// A stream lasts, so its start is recorded whatever the failure mode; only a domain that fails closed depends on the answer.
+			if ((_failureMode == AuditFailureMode.FailClosed || context.IsStream)
+				&& !await WriteAsync(CreateEvent(context, started, AuditOutcome.Started, failureKind: null, reasonCode: null, TimeSpan.Zero)).ConfigureAwait(false)
+				&& _failureMode == AuditFailureMode.FailClosed)
 			{
 				intentRefused = true;
 				throw new NetTillerException(INTENT_REFUSED_MESSAGE) { FailureKind = NetTillerFailureKind.Unknown, DeviceStateImpact = DeviceStateImpact.None };

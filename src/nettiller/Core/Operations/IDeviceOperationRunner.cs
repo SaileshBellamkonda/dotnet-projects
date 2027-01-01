@@ -69,6 +69,7 @@ public interface IDeviceOperationRunner
 	ValueTask<DeviceProbeResult> ProbeAsync(DeviceEndpointRequest request, CancellationToken cancellationToken = default);
 
 	/// <summary>Opens a long-lived operation on an open lease and returns the stream of its events.</summary>
+	/// <remarks>The operation is judged, approved and passed through the operation filters once, and is one operation of the audit, the telemetry and the health counts, from the open to the end of the stream. The events are not judged or recorded one by one.</remarks>
 	/// <typeparam name="TEvent">The type of an event.</typeparam>
 	/// <param name="lease">The lease, whose pool group the caller chose with <see cref="DeviceEndpointRequest.PoolGroup"/>. Disposing it ends the stream.</param>
 	/// <param name="spec">What the operation is: its access is <see cref="DeviceOperationAccess.Subscribe"/>, it states no write and it is no dry run.</param>
@@ -76,7 +77,10 @@ public interface IDeviceOperationRunner
 	/// <param name="options">The buffer and the idle limit of the stream, or <see langword="null"/> for the defaults.</param>
 	/// <param name="cancellationToken">A token to cancel the open and the stream.</param>
 	/// <returns>The stream, which the caller disposes.</returns>
-	/// <exception cref="NotSupportedException">This version declares the member and does not implement it.</exception>
+	/// <exception cref="ArgumentException">The spec breaks a rule, is no subscription or is a dry run.</exception>
+	/// <exception cref="DeviceUnsupportedException">A policy or an approval refused the operation; <paramref name="open"/> was not run.</exception>
+	/// <exception cref="ObjectDisposedException">The lease is disposed.</exception>
+	/// <exception cref="DeviceConnectionException">The lease was lost.</exception>
 	[Experimental("GBNP0004", Message = "Operation streams are experimental and may change in a minor release.")]
 	ValueTask<DeviceEventStream<TEvent>> OpenStreamAsync<TEvent>(
 		DeviceEndpointLease lease,

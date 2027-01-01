@@ -482,9 +482,6 @@ shares, the workflow steps included.
 device output is captured in a lab built with CloudLabBox UNL and checked with the sample application. A later minor
 release then ends the status.
 
-**The runner does not open event streams yet.** In this version `OpenStreamAsync` (`GBNP0004`) throws
-`NotSupportedException`, so no member of the runner returns a `DeviceEventStream<TEvent>`.
-
 Code that uses a type of it, for example a driver verb or a template verb, gets the id as a compile **error**
 until the project opts in. A `using` directive alone raises nothing. Opt in for a whole project:
 

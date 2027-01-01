@@ -22,9 +22,7 @@ internal sealed partial class DeviceOperationRunner
 		Validate(spec);
 		cancellationToken.ThrowIfCancellationRequested();
 
-		DeviceOperationContext context = CreateContext(lease.Endpoint, lease.TelemetryName, lease.NetworkTransport, lease.TargetActor, spec);
-		context.EndpointSessionId = lease.SessionId;
-		context.FailureSecrets = _opener.SecretsOf(lease.Credentials);
+		DeviceOperationContext context = CreateContext(lease, spec);
 		await GovernAsync(context, spec).ConfigureAwait(false);
 		return await RunPipelineAsync<T>(context, spec, token => GuardedWorkAsync(context, lease, work, token), cancellationToken).ConfigureAwait(false);
 	}

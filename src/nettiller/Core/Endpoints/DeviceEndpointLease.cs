@@ -34,6 +34,11 @@ public sealed class DeviceEndpointLease : IDeviceLeaseHandle
 
 	private CancellationTokenRegistration _lostRegistration;
 
+	private readonly Lock _streamGate = new();
+
+	// The streams of the lease that have not ended; its disposal ends them.
+	private List<IAsyncDisposable>? _streams;
+
 	private int _lost;
 
 	private int _failed;
@@ -147,7 +152,7 @@ public sealed class DeviceEndpointLease : IDeviceLeaseHandle
 			: _session.Capabilities.GetAsync<T>(cancellationToken);
 	}
 
-	/// <summary>Ends the lease. The connection of a request with <see cref="DeviceEndpointRequest.Reuse"/> that is still good goes back to the pool with its facilities and its slot; any other has its facilities and then its connection closed and its slot given back.
+	/// <summary>Ends the lease, and first the streams that were opened on it. The connection of a request with <see cref="DeviceEndpointRequest.Reuse"/> that is still good goes back to the pool with its facilities and its slot; any other has its facilities and then its connection closed and its slot given back.
 	/// Then the transcript of the lease is closed, within the close timeout.
 	/// It does not throw, and only the first call does anything.</summary>
 	/// <returns>A task that ends when the connection is pooled, or when its slot is given back.</returns>
@@ -158,6 +163,7 @@ public sealed class DeviceEndpointLease : IDeviceLeaseHandle
 			return;
 		}
 
+		await EndStreamsAsync().ConfigureAwait(false);
 		await _lostRegistration.DisposeAsync().ConfigureAwait(false);
 		if (_giveBack is null)
 		{
@@ -173,6 +179,48 @@ public sealed class DeviceEndpointLease : IDeviceLeaseHandle
 		if (Transcript is { } transcript)
 		{
 			await transcript.DisposeAsync().ConfigureAwait(false);
+		}
+	}
+
+	// Answers false for a lease that is being disposed: the caller ends the stream itself.
+	internal bool TryAttach(IAsyncDisposable stream, Task completion)
+	{
+		lock (_streamGate)
+		{
+			if (Volatile.Read(ref _disposed) != 0)
+			{
+				return false;
+			}
+
+			(_streams ??= []).Add(stream);
+		}
+
+		// A stream that has ended is forgotten, so that a lease which opens many does not keep them all.
+		_ = completion.ContinueWith(
+			ended =>
+			{
+				lock (_streamGate)
+				{
+					_ = _streams?.Remove(stream);
+				}
+			},
+			CancellationToken.None,
+			TaskContinuationOptions.ExecuteSynchronously,
+			TaskScheduler.Default);
+		return true;
+	}
+
+	private async ValueTask EndStreamsAsync()
+	{
+		IAsyncDisposable[] streams;
+		lock (_streamGate)
+		{
+			streams = _streams is null ? [] : [.. _streams];
+		}
+
+		foreach (IAsyncDisposable stream in streams)
+		{
+			await stream.DisposeAsync().ConfigureAwait(false);
 		}
 	}
 

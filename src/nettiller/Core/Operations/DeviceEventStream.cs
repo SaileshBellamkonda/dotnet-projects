@@ -13,8 +13,7 @@ namespace GoldBull.NetTiller.Core.Operations;
 /// </summary>
 /// <typeparam name="TEvent">The type of an event.</typeparam>
 /// <remarks>
-/// <para>The events arrive whether or not they are read: the buffer holds at most <see cref="DeviceStreamOptions.Capacity"/> of them, and <see cref="DeviceStreamOptions.OverflowPolicy"/> says what happens to one more. Disposing the stream stops the events; those already in the buffer can still be read.</para>
-/// <para>No member of the runner returns a stream yet: <see cref="IDeviceOperationRunner"/> refuses to open one in this version.</para>
+/// <para><see cref="IDeviceOperationRunner"/> opens a stream. The events arrive whether or not they are read: the buffer holds at most <see cref="DeviceStreamOptions.Capacity"/> of them, and <see cref="DeviceStreamOptions.OverflowPolicy"/> says what happens to one more. Disposing the stream stops the events; those already in the buffer can still be read.</para>
 /// </remarks>
 [Experimental("GBNP0004", Message = "Operation streams are experimental and may change in a minor release.")]
 [SuppressMessage("Naming", "CA1711:Identifiers should not have incorrect suffix", Justification = "A stream of events, as an asynchronous stream of the language is; it is no System.IO.Stream.")]

@@ -38,7 +38,8 @@ public enum AuditOutcome
 	Denied = 2,
 
 	/// <summary>
-	/// The operation is about to begin. It is written only when the audit fails closed (<see cref="AuditFailureMode.FailClosed"/>), once for each operation, before anything is opened or asked, and the operation does not begin when it cannot be written.
+	/// The operation is about to begin. It is written when the audit fails closed (<see cref="AuditFailureMode.FailClosed"/>), once for each operation, before anything is opened or asked, and then the operation does not begin when it cannot be written.
+	/// It is written for a stream in either mode; when the audit fails open, a stream goes on without it.
 	/// </summary>
 	/// <remarks>
 	/// The event carries the fields that are known before the operation runs; <see cref="AuditEvent.Duration"/> is zero and <see cref="AuditEvent.FailureKind"/> is <see langword="null"/>. The event that records how the operation ended

@@ -125,6 +125,9 @@ public sealed class DeviceOperationContext
 	/// <summary>Gets or sets what makes the masker of the secrets of an endpoint call, for the text of its failure; <see langword="null"/> for a command-line call.</summary>
 	internal Func<SecretMasker>? FailureSecrets { get; set; }
 
+	/// <summary>Gets or sets a value indicating whether the call opens a stream, whose start the audit records whatever its failure mode.</summary>
+	internal bool IsStream { get; set; }
+
 	/// <summary>Gets the number of command or configuration lines the call carries.</summary>
 	/// <value>Zero for an operation that sends none (a probe, a configuration read, an <see cref="INetTillerClient.ExecuteAsync{T}"/> operation).</value>
 	public int CommandCount { get; }

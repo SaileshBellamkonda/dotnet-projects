@@ -45,7 +45,7 @@ public static partial class EndpointContractScenarios
 		DeviceEventStream<string> stream = await OpenStreamAsync(harness, lease, spec, source, options: null, cancellationToken).ConfigureAwait(false);
 		await using ConfiguredAsyncDisposable streamScope = stream.ConfigureAwait(false);
 
-		ContractCheck.Equal(1, harness.Sinks.ApprovalCalls.Count, "The calls of the approval hook");
+		ContractCheck.Equal(1, harness.Sinks.ApprovalCalls.Count(call => call.OperationName == spec.Name), "The calls of the approval hook for the stream");
 		ContractCheck.Equal(0, harness.Sinks.GateCalls.Count, "The requests of the write gate");
 	}
 

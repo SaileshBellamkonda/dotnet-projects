@@ -106,7 +106,7 @@ public sealed record AuditEvent
 	public DeviceOperationAccess? Access { get; init; }
 
 	/// <summary>Gets how the operation ended.</summary>
-	/// <value><see cref="AuditOutcome.Succeeded"/>, <see cref="AuditOutcome.Failed"/>, <see cref="AuditOutcome.Denied"/> for a refusal by governance, or <see cref="AuditOutcome.Started"/> for the event that precedes the operation when the audit fails closed.</value>
+	/// <value><see cref="AuditOutcome.Succeeded"/>, <see cref="AuditOutcome.Failed"/>, <see cref="AuditOutcome.Denied"/> for a refusal by governance, or <see cref="AuditOutcome.Started"/> for the event that precedes a stream, and any operation when the audit fails closed.</value>
 	public required AuditOutcome Outcome { get; init; }
 
 	/// <summary>Gets the classification of the failure.</summary>
