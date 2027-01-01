@@ -79,5 +79,15 @@ public sealed class ResultOutcomeTests
 		Assert.Equal(CheckOutcome.Findings, result.Outcome);
 	}
 
+	[Fact]
+	public void Detail_UnknownResults_IsKept()
+	{
+		ProjectDiagnostics project = new() { Project = "src/A/A.csproj", Status = CheckOutcome.Unknown, Detail = "No SARIF file." };
+		CheckResult result = new() { Status = CheckOutcome.Unknown, Detail = "The build failed.", Projects = [project] };
+
+		Assert.Equal("No SARIF file.", result.Projects[0].Detail);
+		Assert.Equal("The build failed.", result.Detail);
+	}
+
 	private static BuildDiagnostic CreateDiagnostic(BuildSeverity severity) => new() { Id = "CS0168", Severity = severity, Message = "The variable is declared but never used." };
 }

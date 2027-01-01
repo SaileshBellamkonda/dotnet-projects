@@ -22,6 +22,10 @@ public sealed record ProjectDiagnostics
 	/// <value><see cref="CheckOutcome.Clean"/> only when the diagnostics are complete and current.</value>
 	public required CheckOutcome Status { get; init; }
 
+	/// <summary>Gets why <see cref="Status"/> is not clean.</summary>
+	/// <value>The explanation, which may quote build output, or <see langword="null"/> when there is none.</value>
+	public string? Detail { get; init; }
+
 	/// <summary>Gets the diagnostics of the project.</summary>
 	/// <value>The diagnostics; empty by default.</value>
 	public IReadOnlyList<BuildDiagnostic> Diagnostics { get; init; } = [];

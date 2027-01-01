@@ -1,0 +1,11 @@
+  Determining projects to restore...
+/workspace/Sample/Missing/Missing.csproj : error NU1101: Unable to find package Sample.Package.That.Does.Not.Exist. No packages exist with this id in source(s): nuget.org
+  Failed to restore /workspace/Sample/Missing/Missing.csproj (in 564 ms).
+
+Build FAILED.
+
+/workspace/Sample/Missing/Missing.csproj : error NU1101: Unable to find package Sample.Package.That.Does.Not.Exist. No packages exist with this id in source(s): nuget.org
+    0 Warning(s)
+    1 Error(s)
+
+Time Elapsed 00:00:01.25

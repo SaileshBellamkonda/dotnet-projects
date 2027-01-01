@@ -1,0 +1,15 @@
+  Determining projects to restore...
+  Restored /workspace/Sample/Compile/Compile.csproj (in 146 ms).
+/workspace/Sample/Compile/Sample.cs(8,16): error CS0029: Cannot implicitly convert type 'string' to 'int' [/workspace/Sample/Compile/Compile.csproj::TargetFramework=net10.0]
+/workspace/Sample/Compile/Sample.cs(7,13): warning CS0168: The variable 'unused' is declared but never used [/workspace/Sample/Compile/Compile.csproj::TargetFramework=net10.0]
+/workspace/Sample/Compile/Sample.cs(1,1): error CS8370: Feature 'file-scoped namespace' is not available in C# 7.3. Please use language version 10.0 or greater. [/workspace/Sample/Compile/Compile.csproj::TargetFramework=netstandard2.0]
+
+Build FAILED.
+
+/workspace/Sample/Compile/Sample.cs(7,13): warning CS0168: The variable 'unused' is declared but never used [/workspace/Sample/Compile/Compile.csproj::TargetFramework=net10.0]
+/workspace/Sample/Compile/Sample.cs(8,16): error CS0029: Cannot implicitly convert type 'string' to 'int' [/workspace/Sample/Compile/Compile.csproj::TargetFramework=net10.0]
+/workspace/Sample/Compile/Sample.cs(1,1): error CS8370: Feature 'file-scoped namespace' is not available in C# 7.3. Please use language version 10.0 or greater. [/workspace/Sample/Compile/Compile.csproj::TargetFramework=netstandard2.0]
+    1 Warning(s)
+    2 Error(s)
+
+Time Elapsed 00:00:00.88

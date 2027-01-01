@@ -1,0 +1,13 @@
+  Determining projects to restore...
+  Restored /workspace/Sample/Custom/Custom.csproj (in 36 ms).
+/workspace/Sample/Custom/Custom.csproj(3,51): warning : No code here.
+/workspace/Sample/Custom/Custom.csproj(3,83): error : The sample stops the build.
+
+Build FAILED.
+
+/workspace/Sample/Custom/Custom.csproj(3,51): warning : No code here.
+/workspace/Sample/Custom/Custom.csproj(3,83): error : The sample stops the build.
+    1 Warning(s)
+    1 Error(s)
+
+Time Elapsed 00:00:00.57
