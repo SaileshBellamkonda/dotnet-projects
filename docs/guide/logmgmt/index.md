@@ -190,6 +190,8 @@ using (logger.AuditScope())
 
 ## 5. Sample
 
+Small samples, one topic each and with a README, are in `samples/LogMgmt/` of the repository.
+
 `samples/Web/GrpcTest` is one
 program that hosts the service, sends its own audit entries to it and serves the [search routes](search.md). It authorizes the calls with an `x-api-key` header
 (see [section 3](#3-hosting-the-log-service)).

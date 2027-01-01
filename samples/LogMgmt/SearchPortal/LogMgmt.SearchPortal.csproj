@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	LogMgmt.SearchPortal
+	The log search routes and screens in one host, with two made-up users who may read different things, and the audit of
+	what they searched. Development only: the sign-in has no password.
+-->
+<Project Sdk="Microsoft.NET.Sdk.Web">
+	<PropertyGroup>
+		<!--
+			The web SDK takes the Blazor script (_framework/blazor.web.js) only for a project with .razor files of its own.
+			This host has none: its pages and its document come from libraries.
+		-->
+		<RequiresAspNetWebAssets>true</RequiresAspNetWebAssets>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Npgsql.DependencyInjection" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\src\foundation\Ui\Shell\Ui.Shell.csproj" />
+		<ProjectReference Include="..\..\..\src\foundation\Ui\Shell\Server\Ui.Shell.Server.csproj" />
+		<ProjectReference Include="..\..\..\src\logmgmt\Api\LogMgmt.Api.csproj" />
+		<ProjectReference Include="..\..\..\src\logmgmt\PostgreSQL\LogMgmt.PostgreSQL.csproj" />
+		<ProjectReference Include="..\..\..\src\logmgmt\Ui\LogMgmt.Ui.csproj" />
+		<ProjectReference Include="..\Database\LogMgmt.Samples.Database.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)LogMgmt.SearchPortal.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+</Project>

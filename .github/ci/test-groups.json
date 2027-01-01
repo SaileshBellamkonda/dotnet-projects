@@ -757,6 +757,46 @@
           "coverage": true
         },
         {
+          "name": "logmgmt-samples-database",
+          "title": "LogMgmt.Samples.Database.Tests",
+          "project": "test/samples/LogMgmt/Database/LogMgmt.Samples.Database.Tests.csproj"
+        },
+        {
+          "name": "logmgmt-samples-ingestservice",
+          "title": "LogMgmt.IngestService.Tests",
+          "project": "test/samples/LogMgmt/IngestService/LogMgmt.IngestService.Tests.csproj"
+        },
+        {
+          "name": "logmgmt-samples-serilogworker",
+          "title": "LogMgmt.SerilogWorker.Tests",
+          "project": "test/samples/LogMgmt/SerilogWorker/LogMgmt.SerilogWorker.Tests.csproj"
+        },
+        {
+          "name": "logmgmt-samples-searchportal",
+          "title": "LogMgmt.SearchPortal.Tests",
+          "project": "test/samples/LogMgmt/SearchPortal/LogMgmt.SearchPortal.Tests.csproj"
+        },
+        {
+          "name": "logmgmt-samples-exportforwarder",
+          "title": "LogMgmt.ExportForwarder.Tests",
+          "project": "test/samples/LogMgmt/ExportForwarder/LogMgmt.ExportForwarder.Tests.csproj"
+        },
+        {
+          "name": "logmgmt-samples-retentionandholds",
+          "title": "LogMgmt.RetentionAndHolds.Tests",
+          "project": "test/samples/LogMgmt/RetentionAndHolds/LogMgmt.RetentionAndHolds.Tests.csproj"
+        },
+        {
+          "name": "logmgmt-samples-tamperevidence",
+          "title": "LogMgmt.TamperEvidence.Tests",
+          "project": "test/samples/LogMgmt/TamperEvidence/LogMgmt.TamperEvidence.Tests.csproj"
+        },
+        {
+          "name": "logmgmt-samples-customstore",
+          "title": "LogMgmt.CustomStore.Tests",
+          "project": "test/samples/LogMgmt/CustomStore/LogMgmt.CustomStore.Tests.csproj"
+        },
+        {
           "name": "servicenow-api-client",
           "title": "ServiceNow.Api.Client.Tests",
           "project": "test/servicenow/Api/Client/ServiceNow.Api.Client.Tests.csproj",

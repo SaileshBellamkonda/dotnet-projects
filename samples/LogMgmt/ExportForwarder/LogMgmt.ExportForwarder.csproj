@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	LogMgmt.ExportForwarder
+	Exports stored log entries over OTLP/HTTP to a small stand-in for an OpenTelemetry Collector that runs in the same
+	process, through the export route of the log API.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<PackageReference Include="Npgsql.DependencyInjection" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<FrameworkReference Include="Microsoft.AspNetCore.App" />
+		<ProjectReference Include="..\..\..\src\logmgmt\Api\LogMgmt.Api.csproj" />
+		<ProjectReference Include="..\..\..\src\logmgmt\Api\Client\LogMgmt.Api.Client.csproj" />
+		<ProjectReference Include="..\..\..\src\logmgmt\PostgreSQL\LogMgmt.PostgreSQL.csproj" />
+		<ProjectReference Include="..\Database\LogMgmt.Samples.Database.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)LogMgmt.ExportForwarder.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+</Project>
