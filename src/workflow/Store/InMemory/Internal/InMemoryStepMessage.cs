@@ -15,6 +15,12 @@ internal sealed class InMemoryStepMessage
 	/// <summary>The <see cref="VisibleAt"/> of a step that is not admitted, which no claim reaches.</summary>
 	internal static readonly DateTime WAITING = DateTime.MaxValue;
 
+	/// <summary>
+	/// The <see cref="FairTag"/> of a step that is not due: it has no place in weighted order yet, and competes after every
+	/// step of its level that has one.
+	/// </summary>
+	internal const long UNPLACED = long.MaxValue;
+
 	/// <summary>Gets the id of the message.</summary>
 	internal required Guid Id { get; init; }
 
@@ -60,7 +66,10 @@ internal sealed class InMemoryStepMessage
 	/// <summary>Gets or sets what the token of <see cref="RateStartAt"/> cost the rate, to give it back.</summary>
 	internal TimeSpan RateInterval { get; set; }
 
-	/// <summary>Gets or sets the place of the step in weighted order, or <see langword="null"/> while it has none.</summary>
+	/// <summary>
+	/// Gets or sets the place of the step in weighted order: <see cref="UNPLACED"/> while it is not due, and
+	/// <see langword="null"/> while it has not been tagged.
+	/// </summary>
 	internal long? FairTag { get; set; }
 
 	/// <summary>

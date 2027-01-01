@@ -18,7 +18,9 @@ public sealed class InMemoryWorkflowStoreFairnessTests : IAsyncDisposable
 	private readonly ManualTimeProvider _clock = new();
 	private readonly InMemoryWorkflowStore _store;
 
-	public InMemoryWorkflowStoreFairnessTests() => _store = new InMemoryWorkflowStore(new() { HubName = "fairness" }, timeProvider: _clock);
+	public InMemoryWorkflowStoreFairnessTests()
+		// A lease that outlasts the hours a test moves the clock by, or a held step is claimed again.
+		=> _store = new InMemoryWorkflowStore(new() { HubName = "fairness", LeaseDuration = TimeSpan.FromDays(7) }, timeProvider: _clock);
 
 	public ValueTask DisposeAsync() => _store.DisposeAsync();
 
@@ -49,12 +51,55 @@ public sealed class InMemoryWorkflowStoreFairnessTests : IAsyncDisposable
 		Assert.Equal(["b", "b", "b", "b", "b", "a", "b", "a", "b", "c"], served);
 	}
 
-	// One instance and one checkpoint for a key; every payload is the key, and the response goes to an inbox nobody reads.
-	private async Task ScheduleAsync(string key, int count, TimeSpan delay = default)
+	// a is held by its cap while b moves the clocks of the rated limit past the two waiting steps of a. The delayed one is
+	// not due, so the tag that the lane of a stores has to go to the other, or b is admitted ahead of it for ever.
+	[Fact]
+	public async Task TryClaimStepAsync_ADelayedStepThatFellBehind_LeavesItsKeyTheTurnOfItsDueStep()
 	{
+		await _store.SetFairnessSettingsAsync(new WorkflowFairnessSettings { Enabled = true }, cancellationToken: TestContext.Current.CancellationToken);
+		await _store.SetFairnessKeyAsync(new WorkflowFairnessKey { Key = "a", Weight = 1, MaxRunning = 1 }, cancellationToken: TestContext.Current.CancellationToken);
+		await _store.SetFairnessKeyAsync(new WorkflowFairnessKey { Key = "b", Weight = 2 }, cancellationToken: TestContext.Current.CancellationToken);
+		await _store.SetLimitAsync(
+			new WorkflowLimitDefinition { Name = "rated", RatePermits = 1, RatePeriod = TimeSpan.FromHours(1), Burst = 1 },
+			cancellationToken: TestContext.Current.CancellationToken);
+		await ScheduleAsync("a", 1);
+		StepClaim held = Assert.IsType<StepClaim>(await _store.TryClaimStepAsync(TimeSpan.Zero, TestContext.Current.CancellationToken));
+		await ScheduleAsync("a", 1, TimeSpan.FromDays(1), "rated", WorkflowStepPriority.High, "a-later");
+		await ScheduleAsync("a", 1, limit: "rated", instanceId: "a-due");
+		await ScheduleAsync("b", 4, limit: "rated", priority: WorkflowStepPriority.High, instanceId: "b-high");
+		await ScheduleAsync("b", 12, limit: "rated");
+		// The first step of b is admitted already, and each hour gives the rate one more token.
+		await ServeAsync();
+		for (int index = 0; index < 9; index++)
+		{
+			_clock.Advance(TimeSpan.FromHours(1));
+			await ServeAsync();
+		}
+
+		await CompleteAsync(held);
+		List<string> served = [];
+		for (int index = 0; index < 3; index++)
+		{
+			_clock.Advance(TimeSpan.FromHours(1));
+			served.Add(await ServeAsync());
+		}
+
+		Assert.Contains("a", served);
+	}
+
+	// One instance and one checkpoint; every payload is the key, and the response goes to an inbox nobody reads.
+	private async Task ScheduleAsync(
+		string key,
+		int count,
+		TimeSpan delay = default,
+		string? limit = null,
+		WorkflowStepPriority priority = WorkflowStepPriority.Normal,
+		string? instanceId = null)
+	{
+		instanceId ??= key;
 		await _store.CreateWorkflowAsync(new CreateWorkflowRequest
 		{
-			InstanceId = key,
+			InstanceId = instanceId,
 			ExecutionId = "first",
 			ExecutionCreatedAt = _clock.Now,
 			Name = "Fairness",
@@ -64,10 +109,10 @@ public sealed class InMemoryWorkflowStoreFairnessTests : IAsyncDisposable
 		}, TestContext.Current.CancellationToken).ConfigureAwait(false);
 		WorkflowClaim claim = Assert.IsType<WorkflowClaim>(
 			await _store.TryClaimWorkflowAsync(WorkflowWorkItemKind.Workflow, TimeSpan.Zero, TestContext.Current.CancellationToken).ConfigureAwait(false));
-		Assert.Equal(key, claim.InstanceId);
+		Assert.Equal(instanceId, claim.InstanceId);
 		await _store.CheckpointWorkflowAsync(new WorkflowStoreCheckpoint
 		{
-			InstanceId = key,
+			InstanceId = instanceId,
 			ExecutionId = "first",
 			ExecutionCreatedAt = claim.ExecutionCreatedAt,
 			LockToken = claim.LockToken,
@@ -77,9 +122,11 @@ public sealed class InMemoryWorkflowStoreFairnessTests : IAsyncDisposable
 			TimerMessages = [],
 			StepMessages = [.. Enumerable.Range(0, count).Select(_ => new WorkflowOutboundMessage
 			{
-				TargetInstanceId = key,
+				TargetInstanceId = instanceId,
 				Payload = key,
 				FairnessKey = key,
+				Limit = limit is null ? null : new WorkflowStepLimit(limit),
+				Priority = priority,
 				AvailableAt = delay == default ? null : _clock.Now + delay,
 			})],
 			State = null,
@@ -89,12 +136,15 @@ public sealed class InMemoryWorkflowStoreFairnessTests : IAsyncDisposable
 	private async Task<string> ServeAsync()
 	{
 		StepClaim claim = Assert.IsType<StepClaim>(await _store.TryClaimStepAsync(TimeSpan.Zero, TestContext.Current.CancellationToken).ConfigureAwait(false));
-		await _store.CompleteStepAsync(new StepCompletion
+		await CompleteAsync(claim).ConfigureAwait(false);
+		return claim.Payload;
+	}
+
+	private Task CompleteAsync(StepClaim claim)
+		=> _store.CompleteStepAsync(new StepCompletion
 		{
 			MessageId = claim.MessageId,
 			LockToken = claim.LockToken,
 			Response = new WorkflowOutboundMessage { TargetInstanceId = "nobody", Payload = "{}" },
-		}, TestContext.Current.CancellationToken).ConfigureAwait(false);
-		return claim.Payload;
-	}
+		}, TestContext.Current.CancellationToken);
 }

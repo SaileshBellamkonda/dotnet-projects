@@ -439,6 +439,92 @@ public abstract partial class WorkflowStoreConformanceTests
 		AssertShare(served, window: 8, key: 'a', expected: 4);
 	}
 
+	/// <summary>
+	/// A place that a cap frees goes to the step of the key that waited, and not to every step of a limit the key has
+	/// hardly used, whose tags lie far behind those of the steps without a limit.
+	/// </summary>
+	[Fact]
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+	public async Task Fairness_AFreedCap_TakesTheStepThatWaited_BeforeThoseOfAYoungLimit()
+	{
+		IWorkflowLimitStore limits = RequireWeightedStore();
+		await SwitchFairnessAsync(limits, enabled: true).ConfigureAwait(false);
+		await ScheduleBacklogAsync("b", 20).ConfigureAwait(false);
+		_ = await ServeAsync(20).ConfigureAwait(false);
+		await SetConcurrencyAsync(limits, "api", 10).ConfigureAwait(false);
+		await SetCapAsync(limits, "a", 1).ConfigureAwait(false);
+		await ScheduleBacklogAsync("a", 1).ConfigureAwait(false);
+		List<StepClaim> held = await HoldAsync(1).ConfigureAwait(false);
+		Writer waited = await ScheduleBacklogAsync("a", 1).ConfigureAwait(false);
+		await ScheduleBacklogAsync("a", 3, new WorkflowStepLimit("api")).ConfigureAwait(false);
+
+		await CompleteAsync(held[0]).ConfigureAwait(false);
+		List<StepClaim> next = await HoldAsync(1).ConfigureAwait(false);
+
+		Assert.Equal(waited.InstanceId, next[0].InstanceId);
+	}
+
+	/// <summary>Steps that are not due yet do not push the later steps of their key back.</summary>
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+	public async Task Fairness_DelayedSteps_DoNotPushTheirKeyBack(bool underLimit)
+	{
+		IWorkflowLimitStore limits = RequireWeightedStore();
+		await SwitchFairnessAsync(limits, enabled: true).ConfigureAwait(false);
+		WorkflowStepLimit? limit = underLimit ? new("api") : null;
+		List<StepClaim> held = [];
+		if (underLimit)
+		{
+			// A running step holds the limit, so that the delayed ones are still waiting when the others arrive.
+			await SetConcurrencyAsync(limits, "api", 1).ConfigureAwait(false);
+			await ScheduleBacklogAsync("b", 1, limit).ConfigureAwait(false);
+			held = await HoldAsync(1).ConfigureAwait(false);
+		}
+
+		await ScheduleBacklogAsync("a", 20, limit, delay: TimeSpan.FromHours(1)).ConfigureAwait(false);
+		await ScheduleBacklogAsync("a", 8, limit).ConfigureAwait(false);
+		await ScheduleBacklogAsync("b", 8, limit).ConfigureAwait(false);
+		foreach (StepClaim claim in held)
+		{
+			await CompleteAsync(claim).ConfigureAwait(false);
+		}
+
+		string served = await ServeAsync(10).ConfigureAwait(false);
+
+		AssertShare(served, window: 8, key: 'a', expected: 4);
+	}
+
+	/// <summary>
+	/// Delayed steps take their place when they come due, as steps that arrive then do: their key takes turns with the
+	/// others, neither waiting behind their whole backlog nor starting ahead of it.
+	/// </summary>
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+	public async Task Fairness_DelayedStepsThatCameDue_TakeTurns(bool underLimit)
+	{
+		TimeSpan delay = TimeSpan.FromSeconds(3);
+		IWorkflowLimitStore limits = RequireWeightedStore();
+		await SwitchFairnessAsync(limits, enabled: true).ConfigureAwait(false);
+		WorkflowStepLimit? limit = underLimit ? new("api") : null;
+		if (underLimit)
+		{
+			await SetConcurrencyAsync(limits, "api", 1).ConfigureAwait(false);
+		}
+
+		await ScheduleBacklogAsync("b", 24, limit).ConfigureAwait(false);
+		await ScheduleBacklogAsync("a", 4, limit, delay: delay).ConfigureAwait(false);
+		Assert.Equal("bbbb", await ServeAsync(4).ConfigureAwait(false));
+
+		await Task.Delay(delay + TimeSpan.FromMilliseconds(500), TestContext.Current.CancellationToken).ConfigureAwait(false);
+		string served = await ServeAsync(8).ConfigureAwait(false);
+
+		AssertShare(served, window: 8, key: 'a', expected: 4);
+	}
+
 	private IWorkflowLimitStore RequireWeightedStore()
 	{
 		Assert.SkipUnless(SupportsWeightedFairness, "The store does not take steps in weighted order.");
@@ -460,10 +546,12 @@ public abstract partial class WorkflowStoreConformanceTests
 		string key,
 		int count,
 		WorkflowStepLimit? limit = null,
-		WorkflowStepPriority priority = WorkflowStepPriority.Normal)
+		WorkflowStepPriority priority = WorkflowStepPriority.Normal,
+		TimeSpan delay = default)
 	{
 		Writer writer = (await OpenWritersAsync(1).ConfigureAwait(false))[0];
-		await ScheduleAsync(writer, [.. Enumerable.Range(1, count).Select(index => LimitStep($"{key}-{index}", limit, priority, key))]).ConfigureAwait(false);
+		DateTime? availableAt = delay == default ? null : DateTime.UtcNow + delay;
+		await ScheduleAsync(writer, [.. Enumerable.Range(1, count).Select(index => LimitStep($"{key}-{index}", limit, priority, key) with { AvailableAt = availableAt })]).ConfigureAwait(false);
 		return writer;
 	}
 

@@ -209,7 +209,7 @@ internal sealed partial class InMemoryWorkflowStore : IWorkflowLimitStore
 		bool isWeighted = IsWeighted(hub);
 		if (isWeighted)
 		{
-			TagSteps(hub);
+			TagSteps(hub, now);
 			RemoveIdleClocks(hub);
 		}
 
