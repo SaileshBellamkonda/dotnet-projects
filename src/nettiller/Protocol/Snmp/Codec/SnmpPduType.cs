@@ -14,4 +14,5 @@ internal enum SnmpPduType
 	Response = 0xA2,
 	SetRequest = 0xA3,
 	GetBulkRequest = 0xA5,
+	Report = 0xA8,
 }
