@@ -17,6 +17,7 @@
 
 	<ItemGroup>
 		<ProjectReference Include="..\..\..\agentdotnet\Execution\AgentDotNet.Execution.csproj" />
+		<ProjectReference Include="..\..\..\agentdotnet\Workspace\AgentDotNet.Workspace.csproj" />
 		<ProjectReference Include="..\..\..\foundation\Cli\Cli.csproj" />
 	</ItemGroup>
 

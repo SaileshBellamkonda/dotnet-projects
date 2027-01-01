@@ -1419,9 +1419,31 @@ SOFTWARE.
 Microsoft.Build.Locator 1.11.2 (https://github.com/microsoft/MSBuildLocator), Copyright (c) Microsoft Corporation,
 licensed under the MIT License, whose text is the one given for the .NET libraries below, with this copyright notice.
 
+### Roslyn
+
+Microsoft.CodeAnalysis.Common, Microsoft.CodeAnalysis.CSharp, Microsoft.CodeAnalysis.Workspaces.Common,
+Microsoft.CodeAnalysis.CSharp.Workspaces and Microsoft.CodeAnalysis.Workspaces.MSBuild, with its build host programs,
+5.13.0 (https://github.com/dotnet/roslyn), Copyright (c) Microsoft Corporation, licensed under the MIT License, whose
+text is the one given for the .NET libraries below, with this copyright notice.
+
+### Humanizer
+
+Humanizer.Core 2.14.1 (https://github.com/Humanizr/Humanizer), Copyright (c) .NET Foundation and Contributors, licensed
+under the MIT License, whose text is the one given for the .NET libraries below.
+
+### Solution persistence
+
+Microsoft.VisualStudio.SolutionPersistence 1.0.52 (https://github.com/microsoft/vs-solutionpersistence), Copyright (c)
+Microsoft Corporation, licensed under the MIT License, whose text is the one given for the .NET libraries below, with
+this copyright notice.
+
 ### .NET libraries
 
-The Microsoft.Extensions libraries of the .NET generic host and System.Diagnostics.EventLog, 10.0.16
+System.Composition 10.0.10 (https://github.com/dotnet/dotnet); the libraries beside the build host programs of Roslyn,
+namely Microsoft.Bcl.AsyncInterfaces, Microsoft.IO.Redist, System.Buffers, System.IO.Pipelines, System.Memory,
+System.Numerics.Vectors, System.Runtime.CompilerServices.Unsafe, System.Text.Encodings.Web, System.Text.Json and
+System.Threading.Tasks.Extensions, Copyright (c) Microsoft Corporation; and
+the Microsoft.Extensions libraries of the .NET generic host and System.Diagnostics.EventLog, 10.0.16
 (https://github.com/dotnet/dotnet), licensed under the MIT License.
 
 ```text
@@ -2150,8 +2172,8 @@ AgentDotNet uses the packages Microsoft.Build, Microsoft.Build.Framework, Micros
 Microsoft.Build.Locator (https://github.com/dotnet/msbuild and https://github.com/microsoft/MSBuildLocator), and
 Microsoft.CodeAnalysis.CSharp.Workspaces and Microsoft.CodeAnalysis.Workspaces.MSBuild
 (https://github.com/dotnet/roslyn). They are NuGet dependencies. The agentdotnet tool package holds
-Microsoft.Build.Locator, whose notice is under AgentDotNetTool; no other file of these packages is copied into a package
-of this repository. They are licensed under the MIT License, which their NuGet packages declare; the license text is in
+Microsoft.Build.Locator and the Roslyn libraries, whose notices are under AgentDotNetTool; no other file of these
+packages is copied into a package of this repository. They are licensed under the MIT License, which their NuGet packages declare; the license text is in
 the upstream repositories.
 
 ## Model Context Protocol C# SDK (repository only, not packaged)

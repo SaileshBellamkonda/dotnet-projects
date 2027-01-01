@@ -2,12 +2,13 @@
 
 The `agentdotnet` .NET tool, which gives AI coding agents and developers compact build and test feedback on a C# solution.
 
-The tool is in development. It needs the .NET SDK and git, and has three commands:
+The tool is in development. It needs the .NET SDK and git, and has four commands:
 
 ```text
 agentdotnet check [SOLUTION] [--base <ref>] [--json]
 agentdotnet test --affected [SOLUTION] [--base <ref>] [--json] [--list]
 agentdotnet verify [SOLUTION] [--project <csproj>] [--test <name>] [--seed <seed>] [--trace <file>] [--json]
+agentdotnet impact <symbol> [SOLUTION] [--id <id>] [--json]
 ```
 
 `check` builds the projects that the change reaches and reports their diagnostics. Without `--base` the change is what
@@ -46,6 +47,21 @@ scenario with a command that replays it. It takes the options of `check` and the
 
 An incomplete exploration is unknown and a run without a test is not run. It writes concurrency reports and traces below
 `.agentdotnet/` in the workspace.
+
+`impact` loads the solution and lists the members and projects that use a type or member, and the test projects that
+reach them with the reason of each. The symbol is a simple or qualified name, such as `Type.Member`, and the case
+counts. A name that stands for several symbols, overloads included, lists them with their ids and ends with the code of a
+wrong command line; pick one with `--id`, in single quotes, as an id can hold backticks and parentheses. It builds and
+restores nothing, so restore the solution first. A solution that was not loaded whole is unknown and its lists are
+partial. Uses by reflection or by name are not seen.
+
+| Option | Meaning |
+|--------|---------|
+| `--id <id>` | The symbol to list, instead of looking the name up |
+| `--json` | Write the result as JSON |
+| `--max-results <count>` | How many entries of each list to report (20) |
+| `-c`, `--configuration <name>` | The build configuration (`Debug`) |
+| `--directory <path>` | The folder to start from |
 
 A check is clean only when every affected project was loaded and built and left a current log without a finding. A
 changed file that belongs to no project is listed but not checked, and a changed project file outside the solution makes

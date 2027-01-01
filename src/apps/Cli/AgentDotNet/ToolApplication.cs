@@ -47,6 +47,7 @@ internal static class ToolApplication
 			config.AddCommand<CheckCommand>("check").WithDescription("Builds the projects the change reaches and reports their diagnostics.");
 			config.AddCommand<TestCommand>("test").WithDescription("Runs the tests that the change affects and says why each was selected.");
 			config.AddCommand<VerifyCommand>("verify").WithDescription("Runs property and concurrency tests and says how to replay each failure.");
+			config.AddCommand<ImpactCommand>("impact").WithDescription("Lists what references a symbol and which test projects reach it.");
 		});
 
 		return await builder.Build().RunAsync(cancellationToken).ConfigureAwait(false);

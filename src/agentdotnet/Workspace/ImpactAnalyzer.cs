@@ -107,7 +107,7 @@ public sealed class ImpactAnalyzer
 			projects,
 			testProjects,
 			Math.Max(0, members.Count - maxResults),
-			_workspace.IsComplete && dependants is not null && !leftOut);
+			_workspace.IsComplete && dependants is { HasUnrestoredProjects: false } && !leftOut);
 	}
 
 	private static List<string> Paths(IEnumerable<Project> projects) =>

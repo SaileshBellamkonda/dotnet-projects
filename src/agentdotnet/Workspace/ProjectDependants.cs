@@ -26,6 +26,12 @@ internal sealed class ProjectDependants
 	private static StringComparer PathComparer => SolutionLoader.PathComparer;
 
 	/// <summary>
+	/// Gets whether a project names packages that no restore has resolved. The workspace loads such a project without them
+	/// and reports nothing about it.
+	/// </summary>
+	public bool HasUnrestoredProjects { get; private set; }
+
+	/// <summary>
 	/// Evaluates the projects and everything they reference.
 	/// </summary>
 	/// <returns>The dependencies, or <see langword="null"/> when a project cannot be evaluated.</returns>
@@ -54,6 +60,9 @@ internal sealed class ProjectDependants
 			{
 				result._testProjects.Add(path);
 			}
+
+			result.HasUnrestoredProjects |= node.ProjectInstance.GetItems("PackageReference").Count > 0
+				&& !File.Exists(node.ProjectInstance.GetPropertyValue("ProjectAssetsFile"));
 
 			if (!result._dependants.TryGetValue(path, out SortedSet<string>? dependants))
 			{

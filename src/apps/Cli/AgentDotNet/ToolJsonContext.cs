@@ -16,5 +16,6 @@ namespace GoldBull.Apps.Cli.AgentDotNet;
 	UseStringEnumConverter = true)]
 [JsonSerializable(typeof(AffectedTestReport))]
 [JsonSerializable(typeof(CheckReport))]
+[JsonSerializable(typeof(ImpactReport))]
 [JsonSerializable(typeof(VerifyReport))]
 internal sealed partial class ToolJsonContext : JsonSerializerContext;
