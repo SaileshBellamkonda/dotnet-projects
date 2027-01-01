@@ -10,8 +10,9 @@ namespace GoldBull.Workflow.Store;
 
 /// <content>
 /// The tags of weighted order between fairness keys. A step takes the smallest tag of its level that is ready or admitted
-/// next, and a step of a heavier key gets tags that lie closer together. No virtual time is stored: every clock is read
-/// from the tags of the queued steps, so a purged backlog leaves neither debt nor credit behind.
+/// next, and a step of a heavier key gets tags that lie closer together. Each queue stores the tag of its latest service,
+/// its clock, which only a claim or an admission moves. A queue is the ready steps of a level, which also holds the steps
+/// without a limit, or the steps of a level that wait for one limit and key.
 /// </content>
 internal sealed partial class InMemoryWorkflowStore
 {
@@ -24,40 +25,45 @@ internal sealed partial class InMemoryWorkflowStore
 			?? hub.FairnessSettings?.DefaultWeight
 			?? WorkflowLimitConstants.MIN_WEIGHT;
 
-	/// <summary>Tells whether a step is among the tagged ones a claim can take now.</summary>
-	private static bool IsInReadySet(InMemoryStepMessage step, DateTime now) => step.IsFairReady && step.VisibleAt <= now;
+	/// <summary>Gets how far apart the tags of two steps of a fairness key lie.</summary>
+	private static long StrideOf(InMemoryHub hub, string fairnessKey)
+		=> WorkflowLimitConstants.TAG_SCALE / WeightOf(hub, fairnessKey);
+
+	/// <summary>Gets the queue a step arrives in.</summary>
+	private static (WorkflowStepPriority, string?, string?) QueueOf(InMemoryStepMessage step)
+		=> (step.Priority, step.LimitName, step.LimitKey);
+
+	/// <summary>Moves the clock of a queue to a tag that was served. A clock never goes back.</summary>
+	private static void MoveClock(InMemoryHub hub, (WorkflowStepPriority, string?, string?) queue, long tag)
+		=> hub.Clocks[queue] = Math.Max(hub.Clocks.GetValueOrDefault(queue), tag);
 
 	/// <summary>
-	/// Tags every step that has none, in the order they were scheduled, and first takes away the tags that a changed weight
-	/// made wrong on steps nobody holds. The caller holds the lock of the database.
+	/// Gets the tag a step competes with in a queue. One that fell behind the clock competes one stride after it, so that
+	/// the time it was away or held back saved its key no credit.
+	/// </summary>
+	private static long CompetingTag(InMemoryHub hub, (WorkflowStepPriority, string?, string?) queue, InMemoryStepMessage step)
+	{
+		long clock = hub.Clocks.GetValueOrDefault(queue);
+		return step.FairTag!.Value < clock ? clock + StrideOf(hub, step.FairnessKey) : step.FairTag.Value;
+	}
+
+	/// <summary>
+	/// Tags every step that has none, in the order they were scheduled: the clock of its queue, or the largest tag its key
+	/// has queued there when that is later, plus the stride of the key. The caller holds the lock of the database.
 	/// </summary>
 	/// <remarks>
-	/// A queue is a level with either the steps without a limit or those of one limit and key. A tag is the clock of the
-	/// queue, or the largest tag of the key in it when that is later, plus the share of the key. The clock is the smallest
-	/// tag that waits in the queue. Steps without a limit look at the ready steps of their level first and, when nothing
-	/// waits at all, at the largest tag of the level.
+	/// Running steps are queued no more. A step admitted under a limit has left the queue of the limit, and its tag may
+	/// since have moved up to the clock of the ready steps, so only waiting steps count there.
 	/// </remarks>
-	private static void TagSteps(InMemoryHub hub, DateTime now)
+	private static void TagSteps(InMemoryHub hub)
 	{
-		foreach (InMemoryStepMessage step in hub.StepMessages.Values.Where(step => step.LockToken is null && step.FairTag is not null))
-		{
-			if (step.FairWeight != WeightOf(hub, step.FairnessKey))
-			{
-				step.FairTag = null;
-				step.IsFairReady = false;
-			}
-		}
-
 		InMemoryStepMessage[] untagged = [.. hub.StepMessages.Values.Where(step => step.FairTag is null).OrderBy(step => step.Sequence)];
 		if (untagged.Length == 0)
 		{
 			return;
 		}
 
-		Dictionary<WorkflowStepPriority, long> readyClocks = [];
-		Dictionary<WorkflowStepPriority, long> levelLargest = [];
-		Dictionary<(WorkflowStepPriority, string?, string?), long> waitingClocks = [];
-		Dictionary<(WorkflowStepPriority, string?, string?, string), long> keyLargest = [];
+		Dictionary<((WorkflowStepPriority, string?, string?) Queue, string FairnessKey), long> largest = [];
 		foreach (InMemoryStepMessage step in hub.StepMessages.Values.Where(step => step.FairTag is not null))
 		{
 			Note(step);
@@ -65,60 +71,92 @@ internal sealed partial class InMemoryWorkflowStore
 
 		foreach (InMemoryStepMessage step in untagged)
 		{
-			bool isUnlimited = step.LimitName is null;
-			long clock = isUnlimited && readyClocks.TryGetValue(step.Priority, out long ready) ? ready
-				: waitingClocks.TryGetValue((step.Priority, step.LimitName, step.LimitKey), out long waiting) ? waiting
-				: isUnlimited ? levelLargest.GetValueOrDefault(step.Priority)
-				: 0;
-			step.FairWeight = WeightOf(hub, step.FairnessKey);
-			long chained = keyLargest.GetValueOrDefault((step.Priority, step.LimitName, step.LimitKey, step.FairnessKey));
-			step.FairTag = Math.Max(clock, chained) + (WorkflowLimitConstants.TAG_SCALE / step.FairWeight);
+			(WorkflowStepPriority, string?, string?) queue = QueueOf(step);
+			long chained = largest.GetValueOrDefault((queue, step.FairnessKey));
+			step.FairTag = Math.Max(hub.Clocks.GetValueOrDefault(queue), chained) + StrideOf(hub, step.FairnessKey);
 			Note(step);
 		}
 
 		void Note(InMemoryStepMessage step)
 		{
-			long tag = step.FairTag!.Value;
-			if (IsInReadySet(step, now))
+			if (step.LockToken is null && (step.LimitName is null || step.IsWaiting))
 			{
-				KeepSmallest(readyClocks, step.Priority, tag);
+				KeepLargest(largest, (QueueOf(step), step.FairnessKey), step.FairTag!.Value);
 			}
-			else if (step.IsWaiting)
-			{
-				KeepSmallest(waitingClocks, (step.Priority, step.LimitName, step.LimitKey), tag);
-			}
-
-			KeepLargest(levelLargest, step.Priority, tag);
-			KeepLargest(keyLargest, (step.Priority, step.LimitName, step.LimitKey, step.FairnessKey), tag);
 		}
 	}
 
 	/// <summary>
-	/// Moves the steps that can be claimed now into the ready set. One that was waiting, delayed or leased takes at least
-	/// the clock of the set, so that the time it was away saved it no credit. The caller holds the lock of the database.
+	/// Gives the waiting steps in weighted order: the higher level first, then the smallest competing tag among the first
+	/// steps of each key in each queue. The clock of a limit moves to the tag of each step the caller admits from it. The
+	/// caller holds the lock of the database.
 	/// </summary>
 	/// <remarks>
-	/// The clock of the set is its smallest tag, or else the largest tag of a leased step of the level. It is read before
-	/// any step enters, so that steps entering together keep the order between them.
+	/// The caller admits a step, or leaves it waiting, before it takes the next one. A clock only moves forward, so a
+	/// competing tag read earlier is never too large and is looked at again when the step is reached.
+	/// </remarks>
+	private static IEnumerable<InMemoryStepMessage> InWeightedOrder(InMemoryHub hub, IEnumerable<InMemoryStepMessage> waiting)
+	{
+		PriorityQueue<Queue<InMemoryStepMessage>, (WorkflowStepPriority Priority, long Tag, long Sequence)> lanes = new();
+		foreach (IGrouping<((WorkflowStepPriority, string?, string?), string), InMemoryStepMessage> group
+			in waiting.GroupBy(step => (QueueOf(step), step.FairnessKey)))
+		{
+			Add(new Queue<InMemoryStepMessage>(group.OrderBy(step => step.FairTag).ThenBy(step => step.Sequence)));
+		}
+
+		while (lanes.TryDequeue(out Queue<InMemoryStepMessage>? lane, out (WorkflowStepPriority Priority, long Tag, long Sequence) order))
+		{
+			InMemoryStepMessage step = lane.Peek();
+			long tag = CompetingTag(hub, QueueOf(step), step);
+			if (tag > order.Tag)
+			{
+				Add(lane);
+				continue;
+			}
+
+			lane.Dequeue();
+			yield return step;
+
+			// Steps without a limit share the clock of the ready steps, which only a claim moves.
+			if (!step.IsWaiting && step.LimitName is not null)
+			{
+				MoveClock(hub, QueueOf(step), tag);
+			}
+
+			if (lane.Count > 0)
+			{
+				Add(lane);
+			}
+		}
+
+		void Add(Queue<InMemoryStepMessage> lane)
+		{
+			InMemoryStepMessage head = lane.Peek();
+			lanes.Enqueue(lane, (head.Priority, CompetingTag(hub, QueueOf(head), head), head.Sequence));
+		}
+	}
+
+	/// <summary>
+	/// Moves the steps that can be claimed now into the ready set. One that was never claimed takes its competing tag
+	/// there, and at least one stride after the other ready steps of its key. The caller holds the lock of the database.
+	/// </summary>
+	/// <remarks>
+	/// Without the second rule all the steps of a key that fell behind would take the same tag when they enter together, as
+	/// after a lifted cap, and start one after the other before any other key had its turn.
 	/// </remarks>
 	private static void EnterReadySet(InMemoryHub hub, DateTime now)
 	{
-		Dictionary<WorkflowStepPriority, long> readyClocks = [];
-		Dictionary<WorkflowStepPriority, long> leasedLargest = [];
+		Dictionary<(WorkflowStepPriority, string), long> largest = [];
 		List<InMemoryStepMessage> entering = [];
 		foreach (InMemoryStepMessage step in hub.StepMessages.Values)
 		{
 			if (step.FairTag is not long tag || step.VisibleAt > now)
 			{
 				step.IsFairReady = false;
-				if (step.LockToken is not null && step.FairTag is long leased)
-				{
-					KeepLargest(leasedLargest, step.Priority, leased);
-				}
 			}
 			else if (step.IsFairReady)
 			{
-				KeepSmallest(readyClocks, step.Priority, tag);
+				KeepLargest(largest, (step.Priority, step.FairnessKey), tag);
 			}
 			else
 			{
@@ -126,17 +164,34 @@ internal sealed partial class InMemoryWorkflowStore
 			}
 		}
 
-		foreach (InMemoryStepMessage step in entering)
+		foreach (InMemoryStepMessage step in entering.OrderBy(step => step.FairTag).ThenBy(step => step.Sequence))
 		{
-			long clock = readyClocks.TryGetValue(step.Priority, out long ready) ? ready : leasedLargest.GetValueOrDefault(step.Priority);
-			step.FairTag = Math.Max(step.FairTag!.Value, clock);
+			(WorkflowStepPriority, string) key = (step.Priority, step.FairnessKey);
+			if (step.DequeueCount == 0)
+			{
+				long tag = CompetingTag(hub, (step.Priority, null, null), step);
+				step.FairTag = largest.TryGetValue(key, out long ready) ? Math.Max(tag, ready + StrideOf(hub, step.FairnessKey)) : tag;
+			}
+
+			KeepLargest(largest, key, step.FairTag!.Value);
 			step.IsFairReady = true;
 		}
 	}
 
-	private static void KeepSmallest<TKey>(Dictionary<TKey, long> values, TKey key, long value)
-		where TKey : notnull
-		=> values[key] = values.TryGetValue(key, out long held) ? Math.Min(held, value) : value;
+	/// <summary>
+	/// Drops the clocks of the limits and keys that hold no step, so that keys no longer used do not add up.
+	/// </summary>
+	private static void RemoveIdleClocks(InMemoryHub hub)
+	{
+		HashSet<(WorkflowStepPriority, string?, string?)> used = [.. hub.StepMessages.Values.Select(QueueOf)];
+		foreach ((WorkflowStepPriority Priority, string? LimitName, string? LimitKey) queue in hub.Clocks.Keys)
+		{
+			if (queue.LimitName is not null && !used.Contains(queue))
+			{
+				hub.Clocks.Remove(queue);
+			}
+		}
+	}
 
 	private static void KeepLargest<TKey>(Dictionary<TKey, long> values, TKey key, long value)
 		where TKey : notnull

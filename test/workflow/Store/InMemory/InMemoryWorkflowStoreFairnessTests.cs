@@ -22,8 +22,9 @@ public sealed class InMemoryWorkflowStoreFairnessTests : IAsyncDisposable
 
 	public ValueTask DisposeAsync() => _store.DisposeAsync();
 
-	// A step that was not due yet takes the clock of the ready steps when it comes due. Had it kept the tag it got when it
-	// was scheduled, the clock would fall back and the key that arrives next would start ahead of the backlog.
+	// Steps that were not due yet rejoin at the clock of the ready steps when they come due, one stride apart. Had they
+	// kept the tags they got when they were scheduled, both would start ahead of the backlog; had both taken the same tag,
+	// their key would have two turns in a row.
 	[Fact]
 	public async Task TryClaimStepAsync_ADelayedStepComingDue_SavedNoCredit()
 	{
@@ -44,8 +45,8 @@ public sealed class InMemoryWorkflowStoreFairnessTests : IAsyncDisposable
 			served.Add(await ServeAsync());
 		}
 
-		// b stands at its sixth tag when a comes due, so both steps of a go there and c starts after them.
-		Assert.Equal(["b", "b", "b", "b", "b", "a", "a", "b", "b", "c"], served);
+		// a takes turns with b, and c starts after the step of b that stands at the same tag and was scheduled before it.
+		Assert.Equal(["b", "b", "b", "b", "b", "a", "b", "a", "b", "c"], served);
 	}
 
 	// One instance and one checkpoint for a key; every payload is the key, and the response goes to an inbox nobody reads.

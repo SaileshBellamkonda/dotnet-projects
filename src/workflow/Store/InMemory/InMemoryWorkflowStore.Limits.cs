@@ -174,7 +174,8 @@ internal sealed partial class InMemoryWorkflowStore : IWorkflowLimitStore
 
 	/// <summary>
 	/// Applies changed limits, caps or weights: every admitted step that no lease is on waits again and is judged with
-	/// the rest. A leased step keeps its place, also when its lease expired or it was given up for later.
+	/// the rest. A leased step keeps its place, also when its lease expired or it was given up for later. The steps that
+	/// no lease is on are tagged anew, so that a tag taken from another queue's clock does not move with them.
 	/// </summary>
 	private void JudgeAgain(InMemoryHub hub, DateTime now)
 	{
@@ -182,6 +183,8 @@ internal sealed partial class InMemoryWorkflowStore : IWorkflowLimitStore
 		foreach (InMemoryStepMessage step in hub.StepMessages.Values.Where(step => step.LockToken is null))
 		{
 			step.VisibleAt = InMemoryStepMessage.WAITING;
+			step.FairTag = null;
+			step.IsFairReady = false;
 		}
 
 		AdmitWaiting(hub, now);
@@ -205,13 +208,13 @@ internal sealed partial class InMemoryWorkflowStore : IWorkflowLimitStore
 		bool isWeighted = IsWeighted(hub);
 		if (isWeighted)
 		{
-			TagSteps(hub, now);
+			TagSteps(hub);
+			RemoveIdleClocks(hub);
 		}
 
 		InMemoryStepMessage[] waiting = [.. hub.StepMessages.Values
 			.Where(step => step.IsWaiting)
 			.OrderBy(step => step.Priority)
-			.ThenBy(step => isWeighted ? step.FairTag : null)
 			.ThenBy(step => step.Sequence)];
 		if (waiting.Length == 0)
 		{
@@ -226,7 +229,7 @@ internal sealed partial class InMemoryWorkflowStore : IWorkflowLimitStore
 		}
 
 		int admitted = 0;
-		foreach (InMemoryStepMessage step in waiting)
+		foreach (InMemoryStepMessage step in isWeighted ? InWeightedOrder(hub, waiting) : waiting)
 		{
 			// A name the hub does not define keeps its steps waiting.
 			WorkflowLimitDefinition? definition = null;

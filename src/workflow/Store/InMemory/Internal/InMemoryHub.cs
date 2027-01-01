@@ -41,6 +41,12 @@ internal sealed class InMemoryHub
 	/// <summary>Gets the configured fairness keys, by key.</summary>
 	internal Dictionary<string, WorkflowFairnessKey> FairnessKeys { get; } = new(StringComparer.Ordinal);
 
+	/// <summary>
+	/// Gets the clock of each queue of weighted order, the tag of its latest service. The queue of a level without a limit
+	/// name is the one of its ready steps.
+	/// </summary>
+	internal Dictionary<(WorkflowStepPriority Priority, string? LimitName, string? LimitKey), long> Clocks { get; } = [];
+
 	/// <summary>Gets the run logs, by instance id and execution id.</summary>
 	internal Dictionary<(string InstanceId, string ExecutionId), InMemoryLogStream> Logs { get; } = [];
 

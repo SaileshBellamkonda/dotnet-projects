@@ -63,9 +63,6 @@ internal sealed class InMemoryStepMessage
 	/// <summary>Gets or sets the place of the step in weighted order, or <see langword="null"/> while it has none.</summary>
 	internal long? FairTag { get; set; }
 
-	/// <summary>Gets or sets the weight <see cref="FairTag"/> was made with.</summary>
-	internal int FairWeight { get; set; }
-
 	/// <summary>Gets or sets whether the step has entered the ready set of weighted order.</summary>
 	internal bool IsFairReady { get; set; }
 

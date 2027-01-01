@@ -241,6 +241,11 @@ internal sealed partial class InMemoryWorkflowStore
 		next.IsClaimed = true;
 		next.IsFairReady = false;
 		next.DequeueCount++;
+		if (isWeighted && next.FairTag is long served)
+		{
+			MoveClock(hub, (next.Priority, null, null), served);
+		}
+
 		_stepClaimTurn++;
 		Publish(WorkflowChangeKind.StepClaimed, next.InstanceId, next.ExecutionId);
 
