@@ -5,19 +5,27 @@
 
 using GoldBull.AgentDotNet.Evaluation;
 
-if (args is not ["measure", .. string[] arguments])
+if (args is not [("measure" or "inject" or "check-selection") and string verb, .. string[] arguments])
 {
 	await Console.Error.WriteLineAsync(MeasureOptions.USAGE).ConfigureAwait(false);
+	await Console.Error.WriteLineAsync(InjectVerb.USAGE).ConfigureAwait(false);
+	await Console.Error.WriteLineAsync(CheckSelectionVerb.USAGE).ConfigureAwait(false);
 	return 1;
 }
 
 using CancellationTokenSource cancellation = new();
 
-// Without this an interrupt ends the process before a changed source file is restored.
+// Without this an interrupt ends the process before a changed source file is restored or a worktree removed.
 Console.CancelKeyPress += (_, eventArgs) =>
 {
 	eventArgs.Cancel = true;
 	cancellation.Cancel();
 };
 
-return await MeasureVerb.RunAsync(arguments, new ProcessCommandRunner(), Console.Out, Console.Error, cancellation.Token).ConfigureAwait(false);
+ProcessCommandRunner runner = new();
+return verb switch
+{
+	"measure" => await MeasureVerb.RunAsync(arguments, runner, Console.Out, Console.Error, cancellation.Token).ConfigureAwait(false),
+	"inject" => await InjectVerb.RunAsync(arguments, runner, Console.Out, Console.Error, cancellation.Token).ConfigureAwait(false),
+	_ => await CheckSelectionVerb.RunAsync(arguments, Console.Out, Console.Error, cancellation.Token).ConfigureAwait(false),
+};

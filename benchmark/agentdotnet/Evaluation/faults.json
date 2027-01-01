@@ -1,0 +1,40 @@
+{
+	"faults": [
+		{
+			"id": "build-license",
+			"file": "build/AfterMicrosoftNetSdkProps.props",
+			"text": ">MIT</PackageLicenseExpression>",
+			"replacement": ">Apache-2.0</PackageLicenseExpression>"
+		},
+		{
+			"id": "schema-index-order",
+			"file": "database/postgresql/opsrotaplus/00003-acknowledge.pgsql",
+			"text": "(dedup_key, resolved_at DESC, id DESC)",
+			"replacement": "(dedup_key, resolved_at ASC, id DESC)"
+		},
+		{
+			"id": "leaf-netbox-fields",
+			"file": "src/nettiller/Inventory/NetBox/NetBoxInventorySource.cs",
+			"text": "primary_ip6,serial,tags,custom_fields",
+			"replacement": "primary_ip6,tags,serial,custom_fields"
+		},
+		{
+			"id": "foundation-csv-quote",
+			"file": "src/foundation/Utils/Csv/CsvWriter.cs",
+			"text": "[_options.Delimiter, '\"', '\\r', '\\n', .. splitting]",
+			"replacement": "[_options.Delimiter, '\\r', '\\n', .. splitting]"
+		},
+		{
+			"id": "foundation-capped-stream",
+			"file": "src/foundation/Utils/Files/CappedStream.cs",
+			"text": "requested <= left ? requested : (int)left + 1;",
+			"replacement": "requested <= left ? requested : (int)left;"
+		},
+		{
+			"id": "foundation-pointer-escape",
+			"file": "src/foundation/Json/Pointer/Internal/PointerSyntax.cs",
+			"text": "segment.Replace(\"~\", \"~0\", StringComparison.Ordinal).Replace(\"/\", \"~1\", StringComparison.Ordinal)",
+			"replacement": "segment.Replace(\"/\", \"~1\", StringComparison.Ordinal).Replace(\"~\", \"~0\", StringComparison.Ordinal)"
+		}
+	]
+}

@@ -108,57 +108,27 @@ internal sealed record MeasureOptions
 	{
 		ArgumentNullException.ThrowIfNull(arguments);
 
-		Dictionary<string, string> values = new(StringComparer.Ordinal);
-		List<string> prefix = [];
-		List<string> command = [];
-		for (int index = 0; index < arguments.Count; index++)
-		{
-			string name = arguments[index];
-			if (name == "--")
-			{
-				command.AddRange(arguments.Skip(index + 1));
-				break;
-			}
+		ArgumentReader values = new(arguments, "--prefix", "--scenario", "--target", "--file", "--configuration", "--directory", "--output");
+		IReadOnlyList<string> command = values.Rest;
 
-			if (name is not ("--prefix" or "--scenario" or "--target" or "--file" or "--configuration" or "--directory" or "--output"))
-			{
-				throw new ArgumentException($"Unknown argument '{name}'.");
-			}
-
-			if (++index == arguments.Count)
-			{
-				throw new ArgumentException($"'{name}' needs a value.");
-			}
-
-			if (name == "--prefix")
-			{
-				prefix.Add(arguments[index]);
-			}
-			else
-			{
-				values[name] = arguments[index];
-			}
-		}
-
-		string scenario = values.GetValueOrDefault("--scenario", COMMAND);
+		string scenario = values.Last("--scenario") ?? COMMAND;
 		if (scenario is not (COMMAND or CLEAN_BUILD or UNCHANGED_BUILD or ONE_FILE_CHANGE or TEST_PROJECT))
 		{
 			throw new ArgumentException($"Unknown scenario '{scenario}'.");
 		}
 
-		string? target = values.GetValueOrDefault("--target");
+		string? target = values.Last("--target");
 		if (scenario == COMMAND ? command.Count == 0 : command.Count > 0 || target is null)
 		{
 			throw new ArgumentException("Give either a command after '--' or a scenario with '--target'.");
 		}
 
-		string directory = Path.GetFullPath(values.GetValueOrDefault("--directory", "."));
+		string directory = Path.GetFullPath(values.Last("--directory") ?? ".");
 		string? file = null;
 		if (scenario == ONE_FILE_CHANGE)
 		{
-			file = values.TryGetValue("--file", out string? given)
-				? Path.GetFullPath(given, directory)
-				: throw new ArgumentException($"'{ONE_FILE_CHANGE}' needs '--file'.");
+			string given = values.Required("--file");
+			file = Path.GetFullPath(given, directory);
 			if (!file.EndsWith(".cs", StringComparison.OrdinalIgnoreCase) || !System.IO.File.Exists(file))
 			{
 				throw new ArgumentException($"'{given}' is not an existing C# file.");
@@ -169,12 +139,12 @@ internal sealed record MeasureOptions
 		{
 			Scenario = scenario,
 			Command = command,
-			Prefix = prefix,
+			Prefix = values.All("--prefix"),
 			Target = target,
 			File = file,
-			Configuration = values.GetValueOrDefault("--configuration") ?? (scenario == COMMAND ? null : "Debug"),
+			Configuration = values.Last("--configuration") ?? (scenario == COMMAND ? null : "Debug"),
 			Directory = directory,
-			Output = values.TryGetValue("--output", out string? output) ? Path.GetFullPath(output, directory) : null,
+			Output = values.Last("--output") is { } output ? Path.GetFullPath(output, directory) : null,
 		};
 	}
 }

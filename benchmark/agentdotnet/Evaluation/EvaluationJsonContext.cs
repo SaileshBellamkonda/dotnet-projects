@@ -10,4 +10,7 @@ namespace GoldBull.AgentDotNet.Evaluation;
 /// </summary>
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 [JsonSerializable(typeof(Measurement))]
+[JsonSerializable(typeof(FaultSet))]
+[JsonSerializable(typeof(TruthSet))]
+[JsonSerializable(typeof(SelectionReport))]
 internal sealed partial class EvaluationJsonContext : JsonSerializerContext;
