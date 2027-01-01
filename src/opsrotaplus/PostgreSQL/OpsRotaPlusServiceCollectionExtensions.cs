@@ -16,7 +16,8 @@ public static class OpsRotaPlusPostgreSQLServiceCollectionExtensions
 	/// <summary>
 	/// Registers infrastructure services required for OpsRotaPlus PostgreSQL data operations.
 	/// Enables dependency injection of <see cref="IOpsRotaPlusDataOperations"/>, <see cref="IOpsRotaPlusAlertStore"/>, <see cref="IOpsRotaPlusSlaStore"/>,
-	/// <see cref="IOpsRotaPlusAlertIntakeStore"/>, <see cref="IOpsRotaPlusAlertQueries"/> and <see cref="IOpsRotaPlusAcknowledgeTokenStore"/> using a keyed PostgreSQL data source.
+	/// <see cref="IOpsRotaPlusAlertIntakeStore"/>, <see cref="IOpsRotaPlusAlertQueries"/>, <see cref="IOpsRotaPlusAcknowledgeTokenStore"/>,
+	/// <see cref="IOpsRotaPlusOverrideStore"/> and <see cref="IOpsRotaPlusCalendarFeedStore"/> using a keyed PostgreSQL data source.
 	/// </summary>
 	/// <param name="serviceDescriptors">The <see cref="IServiceCollection"/> to add the services to. Must not be null.</param>
 	/// <param name="serviceKey">
@@ -94,6 +95,12 @@ public static class OpsRotaPlusPostgreSQLServiceCollectionExtensions
 		serviceDescriptors.TryAddKeyedSingleton<IOpsRotaPlusSlaStore>(key, (provider, _) => new OpsRotaPlusSlaStore(
 			provider.GetRequiredKeyedService<NpgsqlDataSource>(dataSourceKey),
 			provider.GetService<ILogger<OpsRotaPlusSlaStore>>()));
+		serviceDescriptors.TryAddKeyedSingleton<IOpsRotaPlusOverrideStore>(key, (provider, _) => new OpsRotaPlusOverrideStore(
+			provider.GetRequiredKeyedService<NpgsqlDataSource>(dataSourceKey),
+			provider.GetService<ILogger<OpsRotaPlusOverrideStore>>()));
+		serviceDescriptors.TryAddKeyedSingleton<IOpsRotaPlusCalendarFeedStore>(key, (provider, _) => new OpsRotaPlusCalendarFeedStore(
+			provider.GetRequiredKeyedService<NpgsqlDataSource>(dataSourceKey),
+			provider.GetService<ILogger<OpsRotaPlusCalendarFeedStore>>()));
 
 		SchemaVersionCheck.Register(serviceDescriptors, npgsqlDataSourceServiceKey);
 

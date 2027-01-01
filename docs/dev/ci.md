@@ -504,7 +504,7 @@ The gate measures line and branch coverage of the packages that `coverage-thresh
   them);
 - the Workflow, DTFx, LogMgmt and ServiceNow packages, the LogMgmt and Workflow PostgreSQL stores excepted;
 - the twelve `OpsRotaPlus.Notifications.<Vendor>` packages, `OpsRotaPlus.Alerts`, `OpsRotaPlus.Api`,
-  `OpsRotaPlus.Api.Client`, `OpsRotaPlus.Workflow` and `OpsRotaPlus.Workflow.Abstractions`, the two API packages fed by
+  `OpsRotaPlus.Api.Client`, `OpsRotaPlus.Ui`, `OpsRotaPlus.Workflow` and `OpsRotaPlus.Workflow.Abstractions`, the two API packages fed by
   the `opsrotaplus-api` leg and the last two by the `opsrotaplus-workflow` leg;
 - the foundation libraries `GoldBull.CodeTools` (the log-message generator), `GoldBull.Compliance.Abstractions`,
   `GoldBull.Http`, `GoldBull.Json`, `GoldBull.Logging.Abstractions`, `GoldBull.PostgreSQL`, `GoldBull.TextExtract`,
@@ -666,6 +666,7 @@ integration projects and the ContainerLab tiers do not add a Docker-backed figur
 | `opsrotaplus-alerts` | `opsrotaplus` | `OpsRotaPlus.Alerts.Tests` | the whole project |
 | `opsrotaplus-api` | `opsrotaplus` | `OpsRotaPlus.Api.Tests` | the whole project |
 | `opsrotaplus-workflow` | `opsrotaplus` | `OpsRotaPlus.Workflow.Tests` | the whole project |
+| `opsrotaplus-ui` | `opsrotaplus` | `OpsRotaPlus.Ui.Tests` | the whole project |
 | `logmgmt-grpc` | `dtfx-logmgmt-servicenow` | `LogMgmt.Grpc.Tests` | the whole project |
 | `logmgmt-serilog` | `dtfx-logmgmt-servicenow` | `LogMgmt.Serilog.Tests` | the whole project |
 | `servicenow-api-client` | `dtfx-logmgmt-servicenow` | `ServiceNow.Api.Client.Tests` | the whole project |
@@ -860,6 +861,7 @@ have no branch point, so their `branch` minimum is `null`, as is that of
   leg opsrotaplus-alerts test/opsrotaplus/Alerts/OpsRotaPlus.Alerts.Tests.csproj
   leg opsrotaplus-api test/opsrotaplus/Api/OpsRotaPlus.Api.Tests.csproj
   leg opsrotaplus-workflow test/opsrotaplus/Workflow/OpsRotaPlus.Workflow.Tests.csproj
+  leg opsrotaplus-ui test/opsrotaplus/Ui/OpsRotaPlus.Ui.Tests.csproj
   leg logmgmt-grpc test/logmgmt/Grpc/LogMgmt.Grpc.Tests.csproj
   leg logmgmt-serilog test/logmgmt/Serilog/LogMgmt.Serilog.Tests.csproj
   leg servicenow-api-client test/servicenow/Api/Client/ServiceNow.Api.Client.Tests.csproj

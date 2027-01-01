@@ -40,6 +40,20 @@ internal static class Samples
 			UpdatedAt = Time
 		};
 
+	public static OnCallOverride Override(Guid? replaced = null, Guid? userId = null, Guid? id = null, DateTime? cancelledAt = null)
+		=> new()
+		{
+			Id = id ?? Id,
+			AssignmentGroupId = Id,
+			ReplacedUserId = replaced,
+			UserId = userId ?? OtherId,
+			StartTime = Time,
+			EndTime = Time.AddHours(8),
+			CancelledAt = cancelledAt,
+			CreatedAt = Time,
+			CreatedBy = "alice"
+		};
+
 	public static EscalationMatrix Level(int level = 1)
 		=> new()
 		{

@@ -47,8 +47,10 @@
       "samples/Ui/ShellApp.Client/Ui.ShellApp.Client.csproj",
       "samples/Web/WorkflowApi/Web.WorkflowApi.csproj",
       "samples/Web/WorkflowWorker/Web.WorkflowWorker.csproj",
+      "src/apps/OpsRotaPlus/Server/Apps.OpsRotaPlus.Server.csproj",
       "src/apps/Workflow/Server/Apps.Workflow.Server.csproj",
       "src/apps/Workflow/Wasm/Apps.Workflow.Wasm.csproj",
+      "test/apps/OpsRotaPlus/Server/Apps.OpsRotaPlus.Server.Tests.csproj",
       "test/apps/Workflow/Server/Apps.Workflow.Server.Tests.csproj"
     ]
   },
@@ -970,6 +972,12 @@
           "coverage": true
         },
         {
+          "name": "opsrotaplus-ui",
+          "title": "OpsRotaPlus.Ui.Tests",
+          "project": "test/opsrotaplus/Ui/OpsRotaPlus.Ui.Tests.csproj",
+          "coverage": true
+        },
+        {
           "name": "opsrotaplus-workflow-abstractions",
           "title": "OpsRotaPlus.Workflow.Abstractions.Tests",
           "project": "test/opsrotaplus/Workflow/Abstractions/OpsRotaPlus.Workflow.Abstractions.Tests.csproj"
@@ -978,6 +986,51 @@
           "name": "opsrotaplus-postgresql",
           "title": "OpsRotaPlus.PostgreSQL.Tests",
           "project": "test/opsrotaplus/PostgreSQL/OpsRotaPlus.PostgreSQL.Tests.csproj"
+        },
+        {
+          "name": "opsrotaplus-samples-database",
+          "title": "OpsRotaPlus.Samples.Database.Tests",
+          "project": "test/samples/OpsRotaPlus/Database/OpsRotaPlus.Samples.Database.Tests.csproj"
+        },
+        {
+          "name": "opsrotaplus-samples-rotabasics",
+          "title": "OpsRotaPlus.RotaBasics.Tests",
+          "project": "test/samples/OpsRotaPlus/RotaBasics/OpsRotaPlus.RotaBasics.Tests.csproj"
+        },
+        {
+          "name": "opsrotaplus-samples-consolehost",
+          "title": "OpsRotaPlus.ConsoleHost.Tests",
+          "project": "test/samples/OpsRotaPlus/ConsoleHost/OpsRotaPlus.ConsoleHost.Tests.csproj"
+        },
+        {
+          "name": "opsrotaplus-samples-apiclientcli",
+          "title": "OpsRotaPlus.ApiClientCli.Tests",
+          "project": "test/samples/OpsRotaPlus/ApiClientCli/OpsRotaPlus.ApiClientCli.Tests.csproj"
+        },
+        {
+          "name": "opsrotaplus-samples-customnotifier",
+          "title": "OpsRotaPlus.CustomNotifier.Tests",
+          "project": "test/samples/OpsRotaPlus/CustomNotifier/OpsRotaPlus.CustomNotifier.Tests.csproj"
+        },
+        {
+          "name": "opsrotaplus-samples-escalationhost",
+          "title": "OpsRotaPlus.Workflow.EscalationHost.Tests",
+          "project": "test/samples/OpsRotaPlus/Workflow/EscalationHost/OpsRotaPlus.Workflow.EscalationHost.Tests.csproj"
+        },
+        {
+          "name": "opsrotaplus-samples-alertsources",
+          "title": "OpsRotaPlus.Workflow.AlertSources.Tests",
+          "project": "test/samples/OpsRotaPlus/Workflow/AlertSources/OpsRotaPlus.Workflow.AlertSources.Tests.csproj"
+        },
+        {
+          "name": "opsrotaplus-samples-ticketsla",
+          "title": "OpsRotaPlus.Workflow.TicketSla.Tests",
+          "project": "test/samples/OpsRotaPlus/Workflow/TicketSla/OpsRotaPlus.Workflow.TicketSla.Tests.csproj"
+        },
+        {
+          "name": "opsrotaplus-samples-customsteps",
+          "title": "OpsRotaPlus.Workflow.CustomSteps.Tests",
+          "project": "test/samples/OpsRotaPlus/Workflow/CustomSteps/OpsRotaPlus.Workflow.CustomSteps.Tests.csproj"
         }
       ]
     },
@@ -1791,6 +1844,11 @@
           "title": "Ui.DashboardHost.Selenium.Tests (Docker)",
           "project": "test/samples/Ui/DashboardHost/Ui.DashboardHost.Selenium.Tests.csproj",
           "filter": "--filter-trait Category=Docker"
+        },
+        {
+          "name": "apps-opsrotaplus-server-selenium",
+          "title": "Apps.OpsRotaPlus.Server.Selenium.Tests",
+          "project": "test/apps/OpsRotaPlus/Server/Selenium/Apps.OpsRotaPlus.Server.Selenium.Tests.csproj"
         },
         {
           "name": "ui-shellapp-selenium",

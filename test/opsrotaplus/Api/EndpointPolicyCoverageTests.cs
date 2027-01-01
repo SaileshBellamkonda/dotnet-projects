@@ -25,11 +25,12 @@ public sealed class EndpointPolicyCoverageTests
 	private static readonly string[] _anonymousRoutes =
 	[
 		"GET /opsrotaplus/v1/ack/{token}",
-		"POST /opsrotaplus/v1/ack/{token}"
+		"POST /opsrotaplus/v1/ack/{token}",
+		"GET /opsrotaplus/v1/calendar/{token}.ics"
 	];
 
 	[Fact]
-	public async Task EveryApiRoute_NamesAPolicyExceptTheAcknowledgeLink()
+	public async Task EveryApiRoute_NamesAPolicyExceptTheLinksWithASecret()
 	{
 		using ApiHost host = await ApiHost.StartAsync().ConfigureAwait(true);
 		IReadOnlyList<RouteEndpoint> endpoints = host.Endpoints();

@@ -1,0 +1,102 @@
+@page "/opsrotaplus/alerts"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Policy = OpsRotaPlusApiPolicyNames.READ)]
+@inherits OpsScreen
+
+<div class="ops-screen">
+	<PageHeader Title="Alerts" Description="The list refreshes by itself." />
+
+	<div class="ops-filters">
+		<fieldset>
+			<legend>Status</legend>
+			@foreach (string status in _statuses)
+			{
+				<label>
+					<input type="checkbox" checked="@_chosenStatuses.Contains(status)" @onchange="args => ChooseAsync(_chosenStatuses, status, args)" data-testid="@($"filter-status-{status}")" />
+					@status
+				</label>
+			}
+		</fieldset>
+		<fieldset>
+			<legend>Severity</legend>
+			@foreach (string severity in _severities)
+			{
+				<label>
+					<input type="checkbox" checked="@_chosenSeverities.Contains(severity)" @onchange="args => ChooseAsync(_chosenSeverities, severity, args)" data-testid="@($"filter-severity-{severity}")" />
+					@severity
+				</label>
+			}
+		</fieldset>
+		<label>
+			Assignment group
+			<select class="ops-field" @onchange="ChooseGroupAsync" data-testid="filter-group">
+				<option value="">All groups</option>
+				@foreach (AssignmentGroupResponse group in _groups.Values.OrderBy(group => group.GroupName, StringComparer.OrdinalIgnoreCase))
+				{
+					<option value="@group.Id" selected="@(group.Id == _group)">@group.GroupName</option>
+				}
+			</select>
+		</label>
+	</div>
+
+	@if (_alerts is null)
+	{
+		@if (_failed)
+		{
+			<StateView Kind="ApiCall.StateOf(_status)" Message="@ApiCall.Describe(_status)" OnRetry="ReloadAsync" />
+		}
+		else
+		{
+			<StateView Kind="ViewStateKind.Loading" />
+		}
+	}
+	else
+	{
+		@if (_failed)
+		{
+			<p role="status" data-testid="alerts-stale">The list could not be refreshed and may be out of date. @ApiCall.Describe(_status)</p>
+		}
+		@if (_alerts.Count == 0)
+		{
+			<StateView Kind="ViewStateKind.Empty" Title="No alerts" Message="No alerts match these filters." />
+		}
+		else
+		{
+			<ul class="ops-cards">
+				@foreach (AlertResponse alert in _alerts)
+				{
+					<li class="ops-card" data-testid="alert-card" @key="alert.Id">
+						<h2><a href="@($"{OpsRotaPlusUiModule.ALERTS_PATH}/{alert.Id}")" data-testid="alert-title">@AlertContent.Title(alert)</a></h2>
+						<div class="ops-row">
+							<span data-testid="alert-severity"><StatusChip Label="@alert.Severity" Tone="AlertContent.SeverityTone(alert.Severity)" /></span>
+							<StatusChip Label="@alert.Status" Tone="AlertContent.StatusTone(alert.Status)" />
+						</div>
+						@if (_groups.TryGetValue(alert.AssignmentGroupId, out AssignmentGroupResponse? owner))
+						{
+							<p class="ui-text-muted">@owner.GroupName</p>
+						}
+						<p data-testid="alert-deadline">
+							@if (alert.Deadline.ResolveBy is null)
+							{
+								<span class="ui-text-muted">No deadline</span>
+							}
+							else
+							{
+								<span>Resolve by <LocalTime Value="AlertContent.Instant(alert.Deadline.ResolveBy)" Format="@TIME_FORMAT" /></span>
+							}
+							@if (alert.Deadline.OnHoldSince is not null)
+							{
+								<span> (on hold)</span>
+							}
+						</p>
+					</li>
+				}
+			</ul>
+		}
+		@if (_next is not null)
+		{
+			<div>
+				<Button Variant="Button.ButtonVariant.Outline" OnClick="MoreAsync" Disabled="_loading" data-testid="alerts-more">Show more</Button>
+			</div>
+		}
+	}
+</div>

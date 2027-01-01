@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	OpsRotaPlus.RotaBasics
+	A console app on the libraries alone: it writes a group, people, an assignment group, shifts and overrides to
+	PostgreSQL and asks who is on call. No web host, no workflow engine and no notification.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<!-- Configuration and the container of services; the sample builds no host. -->
+		<PackageReference Include="Microsoft.Extensions.Hosting" />
+		<!-- Supplies AddNpgsqlDataSource; the Npgsql package alone carries no DI extensions. -->
+		<PackageReference Include="Npgsql.DependencyInjection" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\src\opsrotaplus\PostgreSQL\OpsRotaPlus.PostgreSQL.csproj" />
+		<ProjectReference Include="..\Database\OpsRotaPlus.Samples.Database.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)OpsRotaPlus.RotaBasics.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+</Project>

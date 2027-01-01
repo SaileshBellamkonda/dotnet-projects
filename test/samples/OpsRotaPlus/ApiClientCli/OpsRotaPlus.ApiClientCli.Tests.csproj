@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	OpsRotaPlus.ApiClientCli.Tests
+	The command line against the real API, which the test serves itself with a token of its own. The tests of
+	Category=Docker need a PostgreSQL container and skip without a container engine.
+-->
+<Project Sdk="Microsoft.NET.Sdk.Web">
+	<ItemGroup>
+		<PackageReference Include="Npgsql.DependencyInjection" />
+		<ProjectReference Include="..\..\..\..\samples\OpsRotaPlus\ApiClientCli\OpsRotaPlus.ApiClientCli.csproj" />
+		<!-- The database the API of the test runs on. -->
+		<ProjectReference Include="..\..\..\..\samples\OpsRotaPlus\Database\OpsRotaPlus.Samples.Database.csproj" />
+		<ProjectReference Include="..\..\..\..\src\opsrotaplus\Api\OpsRotaPlus.Api.csproj" />
+		<ProjectReference Include="..\..\..\..\src\opsrotaplus\PostgreSQL\OpsRotaPlus.PostgreSQL.csproj" />
+		<ProjectReference Include="..\..\..\..\src\opsrotaplus\Workflow\OpsRotaPlus.Workflow.csproj" />
+		<ProjectReference Include="..\..\..\..\src\workflow\Store\PostgreSQL\Workflow.Store.PostgreSQL.csproj" />
+		<ProjectReference Include="..\..\..\..\src\workflow\Workflow\Workflow.csproj" />
+		<!-- DockerEngineProbe: the container tests skip where no engine answers. -->
+		<ProjectReference Include="..\..\..\foundation\ContainerLab\Testing\ContainerLab.Testing.csproj" />
+	</ItemGroup>
+
+	<ItemGroup Label="Project Usings">
+		<Using Include="GoldBull.ContainerLab.Testing" />
+	</ItemGroup>
+</Project>

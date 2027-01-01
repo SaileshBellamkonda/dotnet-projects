@@ -60,7 +60,7 @@ public sealed class SchemaVersionCheckDatabaseTests(OpsRotaPlusPostgreSqlContain
 			InvalidOperationException exception = await Assert.ThrowsAsync<InvalidOperationException>(() => host.StartAsync(ct)).ConfigureAwait(true);
 
 			Assert.Contains("version 0", exception.Message, StringComparison.Ordinal);
-			Assert.Contains("version 3", exception.Message, StringComparison.Ordinal);
+			Assert.Contains("version 4", exception.Message, StringComparison.Ordinal);
 			Assert.Contains("database/postgresql/opsrotaplus", exception.Message, StringComparison.Ordinal);
 			Assert.DoesNotContain("prerelease", exception.Message, StringComparison.OrdinalIgnoreCase);
 			Assert.DoesNotContain("rebuilt", exception.Message, StringComparison.OrdinalIgnoreCase);
@@ -68,10 +68,11 @@ public sealed class SchemaVersionCheckDatabaseTests(OpsRotaPlusPostgreSqlContain
 		}
 	}
 
-	// The store needs the objects of every script: the alerts of 00002 and the tokens of 00003.
+	// The store needs the objects of every script: the alerts of 00002, the tokens of 00003 and the overrides of 00004.
 	[Theory]
 	[InlineData(1)]
 	[InlineData(2)]
+	[InlineData(3)]
 	public async Task Host_AndHealthCheck_OnADatabaseAtAnEarlierVersion_RefuseIt(int version)
 	{
 		CancellationToken ct = TestContext.Current.CancellationToken;
@@ -90,7 +91,7 @@ public sealed class SchemaVersionCheckDatabaseTests(OpsRotaPlusPostgreSqlContain
 
 			Assert.Contains("'opsrotaplus'", exception.Message, StringComparison.Ordinal);
 			Assert.Contains($"version {version}", exception.Message, StringComparison.Ordinal);
-			Assert.Contains("version 3", exception.Message, StringComparison.Ordinal);
+			Assert.Contains("version 4", exception.Message, StringComparison.Ordinal);
 			Assert.False(host.WorkerStarted);
 
 			ServiceCollection services = [];

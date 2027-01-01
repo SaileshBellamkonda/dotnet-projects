@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	OpsRotaPlus.Workflow.TicketSla
+	SLA deadlines from a ticket system: the escalation reads the deadline of the ticket of an alert, reminds the person who
+	acknowledged it, and pages again when it has passed. The ticket system is a stand-in inside the sample. Its endpoints take
+	no sign-in, so it listens on loopback only.
+-->
+<Project Sdk="Microsoft.NET.Sdk.Web">
+	<ItemGroup>
+		<!-- Supplies AddNpgsqlDataSource; the Npgsql package alone carries no DI extensions. -->
+		<PackageReference Include="Npgsql.DependencyInjection" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\src\opsrotaplus\PostgreSQL\OpsRotaPlus.PostgreSQL.csproj" />
+		<ProjectReference Include="..\..\..\..\src\opsrotaplus\Workflow\OpsRotaPlus.Workflow.csproj" />
+		<ProjectReference Include="..\..\..\..\src\workflow\Store\PostgreSQL\Workflow.Store.PostgreSQL.csproj" />
+		<ProjectReference Include="..\..\..\..\src\workflow\Workflow\Workflow.csproj" />
+		<ProjectReference Include="..\..\Database\OpsRotaPlus.Samples.Database.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)OpsRotaPlus.Workflow.TicketSla.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+</Project>

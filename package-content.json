@@ -89,7 +89,8 @@
 				"database/postgresql/core/00001-baseline.pgsql",
 				"database/postgresql/opsrotaplus/00001-baseline.pgsql",
 				"database/postgresql/opsrotaplus/00002-alerts.pgsql",
-				"database/postgresql/opsrotaplus/00003-acknowledge.pgsql"
+				"database/postgresql/opsrotaplus/00003-acknowledge.pgsql",
+				"database/postgresql/opsrotaplus/00004-console.pgsql"
 			]
 		},
 		"GoldBull.Ui": {
@@ -173,6 +174,17 @@
 			"files": [
 				"analyzers/dotnet/cs/GoldBull.Workflow.Analyzers.dll",
 				"analyzers/dotnet/cs/GoldBull.Workflow.Analyzers.pdb"
+			]
+		},
+		"GoldBull.OpsRotaPlus.Ui": {
+			"project": "src/opsrotaplus/Ui/OpsRotaPlus.Ui.csproj",
+			"readme": "README.md",
+			"files": [
+				"build/GoldBull.OpsRotaPlus.Ui.props",
+				"build/Microsoft.AspNetCore.StaticWebAssetEndpoints.props",
+				"build/Microsoft.AspNetCore.StaticWebAssets.props",
+				"buildTransitive/GoldBull.OpsRotaPlus.Ui.props",
+				"staticwebassets/opsrotaplus-ui.css"
 			]
 		},
 		"GoldBull.Workflow.Ui": {

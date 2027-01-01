@@ -34,6 +34,7 @@ public sealed class SampleHookTests(DatabaseFixture database)
 		Environment.SetEnvironmentVariable("OPSROTAPLUS_GRAFANA_SECRET", GRAFANA_SECRET);
 		Environment.SetEnvironmentVariable("OPSROTAPLUS_GENERIC_SECRET", GENERIC_SECRET);
 		Environment.SetEnvironmentVariable("OPSROTAPLUS_SMTP_PASSWORD", "invented-sample-smtp-password");
+		Environment.SetEnvironmentVariable("OPSROTAPLUS_CLIENT_SECRET", "invented-sample-client-secret");
 
 		// Only what a test cannot take from the file: its database. The baseline hook of the tests goes, so that the file's hooks stand.
 		await using ServiceHost host = await ServiceHost.StartAsync(

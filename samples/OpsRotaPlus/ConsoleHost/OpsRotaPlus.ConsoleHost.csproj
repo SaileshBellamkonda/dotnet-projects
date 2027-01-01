@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	OpsRotaPlus.ConsoleHost
+	A host of your own with the OpsRotaPlus screens: the REST API, the screens in a UI shell, the workflow worker that tells
+	people about hand-overs, and seeded data. It signs everybody in without a password, so it starts in the Development
+	environment only and listens on loopback only.
+-->
+<Project Sdk="Microsoft.NET.Sdk.Web">
+	<PropertyGroup>
+		<!--
+			The web SDK takes the Blazor script (_framework/blazor.web.js) only for a project with .razor files of its own.
+			This one has none: its pages are in OpsRotaPlus.Ui and the document comes from the shell.
+		-->
+		<RequiresAspNetWebAssets>true</RequiresAspNetWebAssets>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<!-- Supplies AddNpgsqlDataSource; the Npgsql package alone carries no DI extensions. -->
+		<PackageReference Include="Npgsql.DependencyInjection" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\src\foundation\Ui\Shell\Ui.Shell.csproj" />
+		<ProjectReference Include="..\..\..\src\foundation\Ui\Shell\Server\Ui.Shell.Server.csproj" />
+		<ProjectReference Include="..\..\..\src\opsrotaplus\Api\OpsRotaPlus.Api.csproj" />
+		<ProjectReference Include="..\..\..\src\opsrotaplus\PostgreSQL\OpsRotaPlus.PostgreSQL.csproj" />
+		<ProjectReference Include="..\..\..\src\opsrotaplus\Ui\OpsRotaPlus.Ui.csproj" />
+		<ProjectReference Include="..\..\..\src\opsrotaplus\Workflow\OpsRotaPlus.Workflow.csproj" />
+		<ProjectReference Include="..\..\..\src\workflow\Store\PostgreSQL\Workflow.Store.PostgreSQL.csproj" />
+		<ProjectReference Include="..\..\..\src\workflow\Workflow\Workflow.csproj" />
+		<ProjectReference Include="..\Database\OpsRotaPlus.Samples.Database.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)OpsRotaPlus.ConsoleHost.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+</Project>

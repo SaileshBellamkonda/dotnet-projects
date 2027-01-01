@@ -19,6 +19,20 @@ internal static class HostSettings
 
 	public const string IntakeWorkflowVersion = "V1";
 
+	/// <summary>Reads whether the host serves the screens.</summary>
+	/// <returns><see langword="true"/> unless a host that serves only the API says otherwise.</returns>
+	public static bool ReadScreens(IConfiguration configuration)
+	{
+		const string PATH = $"{SECTION}:Screens:Enabled";
+		string? value = configuration[PATH];
+		if (string.IsNullOrWhiteSpace(value))
+		{
+			return true;
+		}
+
+		return bool.TryParse(value, out bool enabled) ? enabled : throw new InvalidOperationException($"{PATH} must be true or false.");
+	}
+
 	/// <summary>Reads the identity provider of the API. There is no setting that turns authentication off.</summary>
 	/// <returns>The authority and the audience of the tokens the API accepts.</returns>
 	public static (string Authority, string Audience) ReadAuthentication(IConfiguration configuration)

@@ -1,0 +1,29 @@
+@* Names and texts from a monitoring system. Everything is text; only an http or https address becomes a link. *@
+
+<dl class="ops-pairs">
+	@foreach ((string name, string text) in Pairs)
+	{
+		<dt>@name</dt>
+		<dd data-testid="@ItemTestId">
+			@if (AlertContent.IsWebLink(text))
+			{
+				<a href="@text" target="_blank" rel="noopener noreferrer">@text</a>
+			}
+			else
+			{
+				@text
+			}
+		</dd>
+	}
+</dl>
+
+@code {
+	/// <summary>Gets or sets the names and texts.</summary>
+	[Parameter]
+	[EditorRequired]
+	public IReadOnlyList<KeyValuePair<string, string>> Pairs { get; set; } = [];
+
+	/// <summary>Gets or sets the test hook of each text.</summary>
+	[Parameter]
+	public string? ItemTestId { get; set; }
+}

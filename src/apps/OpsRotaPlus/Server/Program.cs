@@ -21,7 +21,7 @@ namespace GoldBull.Apps.OpsRotaPlus.Server;
 
 /// <summary>
 /// The on-call service, exposed so <c>WebApplicationFactory&lt;Program&gt;</c> can host it in tests: the OpsRotaPlus API,
-/// the webhook receiver, the worker that escalates and pages, and the notification adapters of the settings.
+/// the screens, the webhook receiver, the worker that escalates and pages, and the notification adapters of the settings.
 /// </summary>
 [SuppressMessage("Maintainability", "CA1515:Consider making public types internal",
 	Justification = "WebApplicationFactory<Program> needs to name this type from the test assembly.")]
@@ -39,6 +39,7 @@ public sealed class Program
 		IServiceCollection services = builder.Services;
 
 		(string authority, string audience) = HostSettings.ReadAuthentication(configuration);
+		bool screens = HostSettings.ReadScreens(configuration);
 		string taskHub = configuration[$"{HostSettings.SECTION}:TaskHub"] is { Length: > 0 } hub ? hub : "default";
 		WorkflowApiOptions workflowApi = HostSettings.ReadWorkflowApi(configuration, taskHub, authority, audience);
 
@@ -50,6 +51,11 @@ public sealed class Program
 			services.AddNpgsqlDataSource(rota, serviceKey: ROTA_DATA_SOURCE);
 			services.AddNpgsqlDataSource(workflow, serviceKey: WORKFLOW_DATA_SOURCE);
 			await services.AddNotificationAdaptersAsync(configuration, secrets).ConfigureAwait(false);
+			if (screens)
+			{
+				await HostScreens.ResolveClientSecretAsync(configuration, secrets).ConfigureAwait(false);
+			}
+
 			await HookSafety.CheckAsync(workflowApi, configuration, secrets, builder.Environment.IsDevelopment()).ConfigureAwait(false);
 		}
 
@@ -73,8 +79,17 @@ public sealed class Program
 		services.AddWorkflowApi(workflowApi, builder.Environment);
 
 		// The workflow API picks its API key scheme by header; this host accepts the tokens of the issuer and nothing else.
-		services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme);
 		services.AddOpsRotaPlusApi(configuration.GetSection($"{HostSettings.SECTION}:Api").Get<OpsRotaPlusApiOptions>());
+
+		// After the API, so that the default scheme set here is the one that stays.
+		if (screens)
+		{
+			builder.AddHostScreens(workflowApi.RoutePrefix);
+		}
+		else
+		{
+			services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme);
+		}
 
 		services.AddWorkflowStoreMaintenance(HostRetention.Configure);
 		services.AddWebhookRateLimit(workflowApi.RoutePrefix, configuration.GetValue($"{HostSettings.SECTION}:WebhookRequestsPerAddressPerMinute", 600));
@@ -92,10 +107,21 @@ public sealed class Program
 		app.UseStatusCodePages();
 		app.UseHttpsRedirection();
 		app.UseRateLimiter();
-		app.UseAuthentication();
-		app.UseAuthorization();
 
-		app.MapOpsRotaPlusApi();
+		if (screens)
+		{
+			app.MapHostScreens();
+		}
+		else
+		{
+			app.UseAuthentication();
+			app.UseAuthorization();
+		}
+
+		// Bearer tokens only: a browser sends a sign-in cookie with a request that another site makes it send.
+		RouteGroupBuilder api = app.MapGroup(string.Empty);
+		api.RequireAuthorization(new Microsoft.AspNetCore.Authorization.AuthorizeAttribute { AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme });
+		api.MapOpsRotaPlusApi();
 		app.MapWorkflowWebhookApi();
 		app.MapHealthChecks("/health").AllowAnonymous();
 

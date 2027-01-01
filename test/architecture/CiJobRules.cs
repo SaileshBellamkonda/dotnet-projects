@@ -140,6 +140,7 @@ internal static class CiJobRules
 		("test/samples/DTFx/", _smallProductGroups),
 		("test/dtfx/", _smallProductGroups),
 		("test/dashboards/", _smallProductGroups),
+		("test/samples/OpsRotaPlus/", ["opsrotaplus"]),
 		("test/opsrotaplus/", ["opsrotaplus"]),
 		("test/samples/LogMgmt/", _smallProductGroups),
 		("test/logmgmt/", _smallProductGroups),

@@ -19,6 +19,7 @@ internal static class OnCallEndpoints
 		int? skip,
 		int? take,
 		[FromServices] IOpsRotaPlusDataOperations data,
+		[FromServices] IOpsRotaPlusOverrideStore overrides,
 		[FromServices] IServiceProvider services,
 		CancellationToken cancellationToken)
 	{
@@ -46,17 +47,34 @@ internal static class OnCallEndpoints
 
 		TimeProvider clock = services.GetService<TimeProvider>() ?? TimeProvider.System;
 		DateTime instant = (at ?? clock.GetUtcNow()).UtcDateTime;
-		List<ShiftRoster> shifts = [];
+		List<OnCallResponse> onCall = [];
+
+		// A window of one microsecond, the resolution of the store, holds what covers the instant.
+		DateTime after = instant.AddTicks(TimeSpan.TicksPerMicrosecond);
 
 		foreach (Guid group in groups)
 		{
-			// A window of one microsecond, the resolution of the store, holds the shifts that cover the instant.
-			IReadOnlyList<ShiftRoster> covering = await data
-				.GetShiftRostersByAssignmentGroupAsync(group, instant, instant.AddTicks(TimeSpan.TicksPerMicrosecond), cancellationToken)
+			// Who is on call is what assignment and escalation read; the rows below only say why.
+			IReadOnlyList<Guid> users = await overrides.GetOnCallAsync(group, instant, cancellationToken).ConfigureAwait(false);
+
+			if (users.Count == 0)
+			{
+				continue;
+			}
+
+			IReadOnlyList<ShiftRoster> shifts = await data.GetShiftRostersByAssignmentGroupAsync(group, instant, after, cancellationToken).ConfigureAwait(false);
+			IReadOnlyList<OnCallOverride> handOvers = await overrides.ListAsync(instant, after, group, cancellationToken: cancellationToken).ConfigureAwait(false);
+
+			IReadOnlySet<Guid> inactive = await RotaSchedule
+				.InactiveAsync(data, shifts.Select(static shift => shift.UserId).Concat(handOvers.Select(static item => item.UserId)), cancellationToken)
 				.ConfigureAwait(false);
-			shifts.AddRange(covering.OrderByDescending(static shift => shift.Priority).ThenBy(static shift => shift.StartTime).ThenBy(static shift => shift.Id));
+			IReadOnlyList<OnCallReason> reasons = RotaSchedule.At(instant, shifts, handOvers, inactive);
+
+			onCall.AddRange(users.SelectMany(user => reasons
+				.Where(reason => reason.UserId == user)
+				.Select(static reason => reason.Override is { } handOver ? Responses.OnCall(handOver) : Responses.OnCall(reason.Shift!))));
 		}
 
-		return TypedResults.Ok(Paging.Cut(shifts, skip, take, Responses.OnCall));
+		return TypedResults.Ok(Paging.Cut(onCall, skip, take, static entry => entry));
 	}
 }

@@ -114,7 +114,7 @@ one only an `Apps.*` host consumes.
 | `foundation` | `Http`, `Json`, `PostgreSQL`, `Utils`, `WinNative`: bare names, no product segment |
 | `workflow` | `Workflow`, `Workflow.Abstractions`, `Workflow.Api`, `Workflow.Api.Client`, `Workflow.Steps.Http`, `Workflow.Store.PostgreSQL`, `Workflow.Ui`, `Workflow.Ui.Approvals` |
 | `dtfx` | `DTFx.Core`, `DTFx.Activities.Data`, `DTFx.Activities.Http`, `DTFx.Activities.Mail`, `DTFx.Activities.Ssh` |
-| `opsrotaplus` | `OpsRotaPlus.Abstractions`, `OpsRotaPlus.PostgreSQL`, `OpsRotaPlus.Notifications.Twilio` |
+| `opsrotaplus` | `OpsRotaPlus.Abstractions`, `OpsRotaPlus.PostgreSQL`, `OpsRotaPlus.Notifications.Twilio`, `OpsRotaPlus.Ui` |
 | `logmgmt` | `LogMgmt.Abstractions`, `LogMgmt.Grpc`, `LogMgmt.PostgreSQL`, `LogMgmt.Serilog` |
 | `servicenow` | `ServiceNow.Api.Client`, `ServiceNow.Workflow`, `ServiceNow.Workflow.Abstractions`, `ServiceNow.DTFx`, `ServiceNow.DTFx.Abstractions` |
 | `nettiller` | `NetTiller.Core`, `NetTiller.Profiles`, `NetTiller.Protocol.{NetConf,RestConf,Ssh,Telnet}`, `NetTiller.Templates.TextExtract`, `NetTiller.Drivers`, `NetTiller.Drivers.{Arista,Cisco,Fortinet,Frr,Huawei,Juniper,Linux,MikroTik,Nokia,PaloAlto,Vyos}`, `NetTiller.Health`, `NetTiller.Inventory`, `NetTiller.Inventory.Nautobot`, `NetTiller.Inventory.NetBox`, `NetTiller.Resilience`, `NetTiller.Leasing.InMemory`, `NetTiller.Leasing.PostgreSQL`, `NetTiller.Management.Archive`, `NetTiller.Management.Archive.PostgreSQL`, `NetTiller.Management.Compliance`, `NetTiller.Management.Compliance.Baselines`, `NetTiller.Management.Compliance.Workflow`, `NetTiller.Management.Compliance.Workflow.{Abstractions,Steps}`, `NetTiller.Management.Compliance.DTFx`, `NetTiller.Management.Compliance.DTFx.{Abstractions,Activities}`, `NetTiller.Governance.{Approval,AuditChain,DenyLists,PolicyEngine}`, `NetTiller.Testing`, `NetTiller.ContainerLab`, `NetTiller.Workflow`, `NetTiller.Workflow.Abstractions`, `NetTiller.Workflow.Steps`, `NetTiller.DTFx`, `NetTiller.DTFx.Abstractions`, `NetTiller.DTFx.Activities`, `NetTiller.Protocol.RestConf.Workflow.{Abstractions,Steps}`, `NetTiller.Protocol.RestConf.DTFx.{Abstractions,Activities}` |
@@ -374,15 +374,17 @@ Why, and what else is checked for this product: [the SSH libraries](ssh/README.m
 
 `src/foundation/Ui` holds the component kit (`Ui`), the contracts that UI modules and shells share
 (`Ui.Abstractions`), the default shell (`Ui.Shell`) and the server half of that shell (`Ui.Shell.Server`). These
-rules apply to them, to `Workflow.Ui`, `Workflow.Ui.Approvals`, `Workflow.Ui.Dashboards` and `Dashboards.Ui`
-(`UiLayeringRuleTests`); the workflow API projects are not judged. How to build on them is in [the UI shell guide](../guide/ui/shell.md).
+rules apply to them, to `Workflow.Ui`, `Workflow.Ui.Approvals`, `Workflow.Ui.Dashboards`, `Dashboards.Ui` and
+`OpsRotaPlus.Ui` (`UiLayeringRuleTests`); the API projects are not judged. How to build on them is in
+[the UI shell guide](../guide/ui/shell.md).
 
-- `Ui`, `Ui.Abstractions`, `Workflow.Ui`, `Workflow.Ui.Approvals`, `Workflow.Ui.Dashboards` and `Dashboards.Ui` never
-  reach `Ui.Shell` or a project below it, so any shell can host a UI module.
+- `Ui`, `Ui.Abstractions`, `Workflow.Ui`, `Workflow.Ui.Approvals`, `Workflow.Ui.Dashboards`, `Dashboards.Ui` and
+  `OpsRotaPlus.Ui` never reach `Ui.Shell` or a project below it, so any shell can host a UI module.
 - `Ui.Shell.Server` references `Ui.Abstractions` and nothing else, so another shell can reuse it.
 - Of these projects only `Ui.Shell.Server` takes the ASP.NET Core shared framework, which a browser build cannot take:
   no other one gets it from a `FrameworkReference`, the web SDK, a package that brings it or a referenced project.
 - `Workflow.Ui` references exactly `Ui`, `Ui.Abstractions` and `Workflow.Api.Client`.
+- `OpsRotaPlus.Ui` references exactly `Ui`, `Ui.Abstractions` and `OpsRotaPlus.Api.Client`.
 - `Workflow.Ui.Approvals` references no project besides those three and `Workflow.Ui`. Nothing among `Ui`,
   `Ui.Abstractions` and `Workflow.Ui` reaches it: a host routes every page of an assembly it loads, so only a separate
   project leaves the [approval inbox](../guide/ui/workflow-screens.md#approval-inbox-opt-in) out of a host that did not add it.

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	OpsRotaPlus.Samples.Database
+	What the OpsRotaPlus samples have in common: the PostgreSQL database a sample runs on, which is the one of its
+	configuration or a container it starts itself and removes at the end.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>The database of the OpsRotaPlus samples: a configured one, or a PostgreSQL container with the schema applied.</Description>
+		<!-- samples/Directory.Build.props makes every sample a runnable host; this one is a library the samples reference. -->
+		<OutputType>Library</OutputType>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Npgsql" />
+		<ProjectReference Include="..\..\..\src\berth\Modules\PostgreSql\Berth.Modules.PostgreSql.csproj" />
+	</ItemGroup>
+
+	<!-- The scripts applied to a container a sample starts. The build copies them beside every sample. -->
+	<ItemGroup Label="Schema scripts">
+		<None Include="..\..\..\database\postgresql\core\*.pgsql" Link="database\core\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+		<None Include="..\..\..\database\postgresql\opsrotaplus\*.pgsql" Link="database\opsrotaplus\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+		<None Include="..\..\..\database\postgresql\workflow\*.pgsql" Link="database\workflow\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+</Project>

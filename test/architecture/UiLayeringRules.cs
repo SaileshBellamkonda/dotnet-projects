@@ -6,16 +6,17 @@
 namespace GoldBull.Architecture;
 
 /// <summary>
-/// The dependency rules of the Blazor UI projects: those below <c>src/foundation/Ui</c>, <c>Workflow.Ui</c> and
-/// <c>Workflow.Ui.Approvals</c>.
+/// The dependency rules of the Blazor UI projects: those below <c>src/foundation/Ui</c>, <c>Workflow.Ui</c>,
+/// <c>Workflow.Ui.Approvals</c> and <c>OpsRotaPlus.Ui</c>.
 /// </summary>
 /// <remarks>
 /// <list type="bullet">
-/// <item><description><c>Ui</c>, <c>Ui.Abstractions</c>, <c>Workflow.Ui</c> and <c>Workflow.Ui.Approvals</c> never reach <c>Ui.Shell</c> or a project below it, so any shell can host a UI module.</description></item>
+/// <item><description><c>Ui</c>, <c>Ui.Abstractions</c>, <c>Workflow.Ui</c>, <c>Workflow.Ui.Approvals</c> and <c>OpsRotaPlus.Ui</c> never reach <c>Ui.Shell</c> or a project below it, so any shell can host a UI module.</description></item>
 /// <item><description><c>Ui.Shell.Server</c> references <c>Ui.Abstractions</c> and nothing else, so another shell can reuse it.</description></item>
 /// <item><description>Of the judged projects only <c>Ui.Shell.Server</c> takes the ASP.NET Core shared framework, which a browser build cannot take. The framework comes with a <c>FrameworkReference</c>, with the web SDK or with a package that declares it, in the project itself or in one it reaches. The workflow API projects are not judged: they are server code and keep theirs.</description></item>
 /// <item><description><c>Ui.Abstractions</c> declares no project, package or framework reference.</description></item>
 /// <item><description><c>Workflow.Ui</c> references no project besides the contracts, the component kit and the API client.</description></item>
+/// <item><description><c>OpsRotaPlus.Ui</c> references exactly the contracts, the component kit and its API client.</description></item>
 /// <item><description><c>Workflow.Ui.Approvals</c>, the opt-in inbox, references no project besides those three and <c>Workflow.Ui</c>.</description></item>
 /// <item><description>Neither <c>Ui</c>, <c>Ui.Abstractions</c> nor <c>Workflow.Ui</c> reaches <c>Workflow.Ui.Approvals</c> or <c>Workflow.Ui.Dashboards</c>: a host has them only when it adds them.</description></item>
 /// </list>
@@ -57,6 +58,12 @@ internal static class UiLayeringRules
 	/// <summary>The name of the server half of the dashboard screens.</summary>
 	public const string DASHBOARDS_SERVER = "Dashboards.Ui.Server";
 
+	/// <summary>The screens of the OpsRotaPlus product.</summary>
+	public const string OPSROTAPLUS_UI = "OpsRotaPlus.Ui";
+
+	/// <summary>The REST client of the OpsRotaPlus product.</summary>
+	public const string OPSROTAPLUS_API_CLIENT = "OpsRotaPlus.Api.Client";
+
 	/// <summary>
 	/// Whether <c>Workflow.Ui</c> must reference every one of the three projects that it may reference.
 	/// </summary>
@@ -68,7 +75,9 @@ internal static class UiLayeringRules
 
 	private const string WEB_SDK = "Microsoft.NET.Sdk.Web";
 
-	private static readonly ImmutableArray<string> _shellFreeProjects = [KIT, CONTRACTS, WORKFLOW_UI, APPROVALS_UI, DATA_SOURCE, DASHBOARDS_UI];
+	private static readonly ImmutableArray<string> _shellFreeProjects = [KIT, CONTRACTS, WORKFLOW_UI, APPROVALS_UI, DATA_SOURCE, DASHBOARDS_UI, OPSROTAPLUS_UI];
+
+	private static readonly ImmutableArray<string> _opsRotaPlusUiReferences = [KIT, CONTRACTS, OPSROTAPLUS_API_CLIENT];
 
 	private static readonly ImmutableArray<string> _workflowUiReferences = [KIT, CONTRACTS, API_CLIENT];
 
@@ -323,11 +332,38 @@ internal static class UiLayeringRules
 			: [];
 	}
 
+	/// <summary>
+	/// Finds every project reference of <c>OpsRotaPlus.Ui</c> that is not allowed and every allowed one that is missing.
+	/// </summary>
+	/// <param name="graph">The project graph.</param>
+	/// <returns>One line per foreign or missing reference; empty when the rule holds.</returns>
+	public static List<string> FindOpsRotaPlusUiReferenceViolations(ProjectReferenceGraph graph)
+	{
+		ArgumentNullException.ThrowIfNull(graph);
+
+		if (graph.Find(OPSROTAPLUS_UI) is not { } screens)
+		{
+			return [];
+		}
+
+		ImmutableArray<string> declared = [.. screens.References.Select(static edge => edge.Name)];
+
+		return
+		[
+			.. declared
+				.Where(static name => !_opsRotaPlusUiReferences.Contains(name, StringComparer.Ordinal))
+				.Select(static name => $"{OPSROTAPLUS_UI} -> {name}"),
+			.. _opsRotaPlusUiReferences
+				.Where(name => !declared.Contains(name, StringComparer.Ordinal))
+				.Select(static name => $"{OPSROTAPLUS_UI} lacks {name}"),
+		];
+	}
+
 	private static bool IsShell(string projectName) =>
 		projectName == SHELL || projectName.StartsWith(SHELL + ".", StringComparison.Ordinal);
 
 	private static bool IsJudged(ProjectNode project) =>
-		project.Name is WORKFLOW_UI or APPROVALS_UI or DATA_SOURCE or DASHBOARDS_UI || project.RelativePath.StartsWith(FOUNDATION_UI_FOLDER, StringComparison.Ordinal);
+		project.Name is WORKFLOW_UI or APPROVALS_UI or DATA_SOURCE or DASHBOARDS_UI or OPSROTAPLUS_UI || project.RelativePath.StartsWith(FOUNDATION_UI_FOLDER, StringComparison.Ordinal);
 
 	private static IEnumerable<string> Includes(XDocument projectFile, string item) =>
 		projectFile.Descendants(item).Select(static element => element.Attribute("Include")?.Value.Trim()).OfType<string>();

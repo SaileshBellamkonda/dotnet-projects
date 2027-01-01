@@ -69,6 +69,55 @@ internal static class Responses
 		IsVirtual = shift.IsVirtual
 	};
 
+	public static OnCallResponse OnCall(OnCallOverride item) => new()
+	{
+		AssignmentGroupId = item.AssignmentGroupId,
+		OverrideId = item.Id,
+		ReplacedUserId = item.ReplacedUserId,
+		UserId = item.UserId,
+		StartTime = item.StartTime,
+		EndTime = item.EndTime,
+		IsVirtual = false
+	};
+
+	public static ScheduleSegmentResponse From(OnCallStretch stretch) => new()
+	{
+		AssignmentGroupId = stretch.AssignmentGroupId,
+		UserId = stretch.UserId,
+		StartTime = stretch.Start,
+		EndTime = stretch.End,
+		ShiftId = stretch.Shift?.Id,
+		OverrideId = stretch.Override?.Id,
+		ReplacedUserId = stretch.Override?.ReplacedUserId,
+		Priority = stretch.Shift?.Priority
+	};
+
+	public static CalendarFeedResponse From(CalendarFeed feed) => new()
+	{
+		Id = feed.Id,
+		SubjectKind = feed.SubjectKind == CalendarFeedSubjectKind.User ? "user" : "group",
+		SubjectId = feed.SubjectId,
+		CreatedBy = feed.CreatedBy,
+		CreatedAt = feed.CreatedAt,
+		RevokedAt = feed.RevokedAt
+	};
+
+	public static OverrideResponse From(OnCallOverride item) => new()
+	{
+		Id = item.Id,
+		AssignmentGroupId = item.AssignmentGroupId,
+		ReplacedUserId = item.ReplacedUserId,
+		UserId = item.UserId,
+		StartTime = item.StartTime,
+		EndTime = item.EndTime,
+		Reason = item.Reason,
+		NotifiedAt = item.NotifiedAt,
+		CancelledAt = item.CancelledAt,
+		CancelledBy = item.CancelledBy,
+		CreatedAt = item.CreatedAt,
+		CreatedBy = item.CreatedBy
+	};
+
 	public static EscalationLevelResponse From(EscalationMatrix level) => new()
 	{
 		Id = level.Id,

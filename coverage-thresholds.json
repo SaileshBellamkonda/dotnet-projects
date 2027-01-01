@@ -1637,6 +1637,10 @@
           "line": 94.9,
           "branch": 82.3
         },
+        "Calendar": {
+          "line": 99.0,
+          "branch": 99.0
+        },
         "Endpoints": {
           "line": 85.6,
           "branch": 78.0
@@ -1848,6 +1852,10 @@
         "Escalation": {
           "line": 96.9,
           "branch": 94.8
+        },
+        "HandOver": {
+          "line": 99.0,
+          "branch": 75.4
         },
         "Intake": {
           "line": 93.5,
@@ -2616,6 +2624,32 @@
         "Internal": {
           "line": 98.2,
           "branch": 97.5
+        }
+      }
+    },
+    "GoldBull.OpsRotaPlus.Ui": {
+      "root": "src/opsrotaplus/Ui",
+      "feeds": [
+        "opsrotaplus-ui"
+      ],
+      "line": 94.4,
+      "branch": 83.2,
+      "folders": {
+        "(root)": {
+          "line": 99.0,
+          "branch": 84.7
+        },
+        "Components": {
+          "line": 96.3,
+          "branch": 85.5
+        },
+        "Pages": {
+          "line": 94.1,
+          "branch": 83.0
+        },
+        "Services": {
+          "line": 90.3,
+          "branch": 81.0
         }
       }
     },

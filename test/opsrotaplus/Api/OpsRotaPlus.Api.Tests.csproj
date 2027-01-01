@@ -18,6 +18,13 @@
 		<None Update="Goldens/OpenApiContract.txt" CopyToOutputDirectory="PreserveNewest" />
 	</ItemGroup>
 
+	<!-- One test compares the schedule with the on-call function of a real database. -->
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\src\opsrotaplus\PostgreSQL\OpsRotaPlus.PostgreSQL.csproj" />
+		<ProjectReference Include="..\..\..\src\berth\Modules\PostgreSql\Berth.Modules.PostgreSql.csproj" />
+		<ProjectReference Include="..\..\foundation\ContainerLab\Testing\ContainerLab.Testing.csproj" />
+	</ItemGroup>
+
 	<ItemGroup Label="Package Usings">
 		<Using Include="Microsoft.AspNetCore.Builder" />
 		<Using Include="Microsoft.AspNetCore.Http" />
@@ -27,5 +34,7 @@
 
 	<ItemGroup Label="Project Usings">
 		<Using Include="GoldBull.OpsRotaPlus.Api.Security" />
+		<Using Include="GoldBull.ContainerLab.Testing" />
+		<Using Include="GoldBull.Berth.Modules.PostgreSql" />
 	</ItemGroup>
 </Project>

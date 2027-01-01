@@ -32,6 +32,11 @@ internal sealed class ServerFactory(IReadOnlyDictionary<string, string?> setting
 		["ConnectionStrings:OpsRotaPlus"] = connectionString,
 		["Authentication:Authority"] = "https://login.example.test",
 		["Authentication:Audience"] = "opsrotaplus",
+		["Authentication:Mode"] = "Oidc",
+		["Authentication:Oidc:Authority"] = "https://login.example.test",
+		["Authentication:Oidc:ClientId"] = "opsrotaplus-screens",
+		// A name that never resolves: the screens of a test host show at once that the API cannot be reached.
+		["OpsRotaPlusApi:BaseAddress"] = "https://api.invalid",
 		["TestSecrets:SmtpPassword"] = "invented-smtp-password",
 		["TestSecrets:HookToken"] = HOOK_TOKEN,
 		["OpsRotaPlus:Notifications:Smtp:Host"] = "smtp.example.test",
