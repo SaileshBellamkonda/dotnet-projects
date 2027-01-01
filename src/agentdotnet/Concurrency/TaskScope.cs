@@ -12,21 +12,25 @@ namespace GoldBull.AgentDotNet.Concurrency;
 /// </summary>
 /// <remarks>
 /// <para>
-/// A scope fails when its body or one of its tasks throws. The first failure cancels <see cref="CancellationToken"/>,
-/// and <c>RunAsync</c> rethrows it after every task has ended. An <see cref="OperationCanceledException"/> thrown because
-/// the scope was cancelled is not a failure.
+/// A scope fails when its body or one of its tasks throws. The first failure cancels <see cref="CancellationToken"/>.
+/// After every task has ended, <c>RunAsync</c> rethrows the failure, or throws an <see cref="AggregateException"/> when
+/// there are several. An <see cref="OperationCanceledException"/> thrown because the scope was cancelled is not a
+/// failure. Without a failure, a caller that stopped the scope gets an <see cref="OperationCanceledException"/>, and a
+/// passed deadline gives a <see cref="TimeoutException"/>.
 /// </para>
 /// <para>
-/// Cancellation is cooperative: a task that ignores the token is still awaited, and delays the return of <c>RunAsync</c>
-/// until it ends.
+/// Cancellation is cooperative, and no task is abandoned: one that ignores the token is still awaited, and delays the
+/// return of <c>RunAsync</c>, also a <see cref="TimeoutException"/>, until it ends.
 /// </para>
 /// </remarks>
 public sealed class TaskScope
 {
+	private static readonly TaskScopeOptions _defaultOptions = new();
+
 	private readonly Lock _gate = new();
 	private readonly List<Task> _children = [];
 	private readonly CancellationTokenSource _cancellation;
-	private ExceptionDispatchInfo? _failure;
+	private readonly List<ExceptionDispatchInfo> _failures = [];
 	private Task _cancelling = Task.CompletedTask;
 	private bool _isCancelled;
 	private bool _hasEnded;
@@ -38,7 +42,7 @@ public sealed class TaskScope
 	}
 
 	/// <summary>
-	/// Gets the token of the scope, cancelled when the scope fails or its caller cancels.
+	/// Gets the token of the scope, cancelled when the scope fails, its caller cancels or its deadline passes.
 	/// </summary>
 	/// <value>The token that the body and the tasks of the scope observe.</value>
 	public CancellationToken CancellationToken { get; }
@@ -49,9 +53,25 @@ public sealed class TaskScope
 	/// <param name="body">The code that starts the tasks of the scope.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="Task"/> that completes when the body and every task of the scope have ended.</returns>
-	/// <exception cref="ArgumentNullException">Thrown when <paramref name="body"/> is <see langword="null"/>.</exception>
+	/// <exception cref="ArgumentNullException">Thrown when an argument is <see langword="null"/>.</exception>
 	/// <exception cref="OperationCanceledException">Thrown when <paramref name="cancellationToken"/> stopped the body or a task.</exception>
-	public static Task RunAsync(Func<TaskScope, Task> body, CancellationToken cancellationToken = default)
+	/// <exception cref="AggregateException">Thrown when the body and the tasks failed more than once.</exception>
+	public static Task RunAsync(Func<TaskScope, Task> body, CancellationToken cancellationToken = default) =>
+		RunAsync(body, _defaultOptions, cancellationToken);
+
+	/// <summary>
+	/// Runs a body in a new scope with settings, and waits for every task the scope starts.
+	/// </summary>
+	/// <param name="body">The code that starts the tasks of the scope.</param>
+	/// <param name="options">The settings of the scope.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+	/// <returns>A <see cref="Task"/> that completes when the body and every task of the scope have ended.</returns>
+	/// <exception cref="ArgumentNullException">Thrown when an argument is <see langword="null"/>.</exception>
+	/// <exception cref="ArgumentOutOfRangeException">Thrown when the deadline is negative, other than <see cref="Timeout.InfiniteTimeSpan"/>, or longer than a timer can measure.</exception>
+	/// <exception cref="TimeoutException">Thrown when the deadline passed and nothing else failed.</exception>
+	/// <exception cref="OperationCanceledException">Thrown when <paramref name="cancellationToken"/> stopped the body or a task.</exception>
+	/// <exception cref="AggregateException">Thrown when the body and the tasks failed more than once.</exception>
+	public static Task RunAsync(Func<TaskScope, Task> body, TaskScopeOptions options, CancellationToken cancellationToken = default)
 	{
 		if (body is null)
 		{
@@ -64,6 +84,7 @@ public sealed class TaskScope
 				await body(scope).ConfigureAwait(false);
 				return true;
 			},
+			options,
 			cancellationToken);
 	}
 
@@ -74,15 +95,40 @@ public sealed class TaskScope
 	/// <param name="body">The code that starts the tasks of the scope and produces the result.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="Task{TResult}"/> that returns the result of the body once every task of the scope has ended.</returns>
-	/// <exception cref="ArgumentNullException">Thrown when <paramref name="body"/> is <see langword="null"/>.</exception>
+	/// <exception cref="ArgumentNullException">Thrown when an argument is <see langword="null"/>.</exception>
 	/// <exception cref="OperationCanceledException">Thrown when <paramref name="cancellationToken"/> stopped the body or a task.</exception>
+	/// <exception cref="AggregateException">Thrown when the body and the tasks failed more than once.</exception>
+	public static Task<TResult> RunAsync<TResult>(Func<TaskScope, Task<TResult>> body, CancellationToken cancellationToken = default) =>
+		RunAsync(body, _defaultOptions, cancellationToken);
+
+	/// <summary>
+	/// Runs a body with a result in a new scope with settings, and waits for every task the scope starts.
+	/// </summary>
+	/// <typeparam name="TResult">The type of the result of the body.</typeparam>
+	/// <param name="body">The code that starts the tasks of the scope and produces the result.</param>
+	/// <param name="options">The settings of the scope.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+	/// <returns>A <see cref="Task{TResult}"/> that returns the result of the body once every task of the scope has ended.</returns>
+	/// <exception cref="ArgumentNullException">Thrown when an argument is <see langword="null"/>.</exception>
+	/// <exception cref="ArgumentOutOfRangeException">Thrown when the deadline is negative, other than <see cref="Timeout.InfiniteTimeSpan"/>, or longer than a timer can measure.</exception>
+	/// <exception cref="TimeoutException">Thrown when the deadline passed and nothing else failed.</exception>
+	/// <exception cref="OperationCanceledException">Thrown when <paramref name="cancellationToken"/> stopped the body or a task.</exception>
+	/// <exception cref="AggregateException">Thrown when the body and the tasks failed more than once.</exception>
 	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "The failure is kept and rethrown once the tasks have ended.")]
-	public static async Task<TResult> RunAsync<TResult>(Func<TaskScope, Task<TResult>> body, CancellationToken cancellationToken = default)
+	public static async Task<TResult> RunAsync<TResult>(Func<TaskScope, Task<TResult>> body, TaskScopeOptions options, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(body);
+		ArgumentNullException.ThrowIfNull(options);
 		cancellationToken.ThrowIfCancellationRequested();
 
-		using CancellationTokenSource cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+		using CancellationTokenSource? deadline = options.Deadline is { } limit ? new CancellationTokenSource(limit, options.TimeProvider) : null;
+
+		if (deadline is { IsCancellationRequested: true })
+		{
+			throw CreateTimeout();
+		}
+
+		using CancellationTokenSource cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, deadline?.Token ?? CancellationToken.None);
 		TaskScope scope = new(cancellation);
 
 		// Read only when the body succeeded: every other path throws below.
@@ -98,12 +144,18 @@ public sealed class TaskScope
 		}
 
 		await scope.WaitForChildrenAsync().ConfigureAwait(false);
+		bool hasTimedOut = deadline is { IsCancellationRequested: true };
 
 		// A token callback that threw does not replace the failure that caused the cancellation.
 		await scope._cancelling.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
-		scope._failure?.Throw();
+		scope.ThrowFailures();
 
-		return scope._isCancelled ? throw new OperationCanceledException(cancellationToken) : result;
+		if (scope._isCancelled && cancellationToken.IsCancellationRequested)
+		{
+			throw new OperationCanceledException(cancellationToken);
+		}
+
+		return hasTimedOut ? throw CreateTimeout() : result;
 	}
 
 	/// <summary>
@@ -165,13 +217,33 @@ public sealed class TaskScope
 			{
 				_isCancelled = true;
 			}
-			else if (_failure is null)
+			else if (!_failures.Exists(failure => ReferenceEquals(failure.SourceException, exception)))
 			{
-				_failure = ExceptionDispatchInfo.Capture(exception);
+				// A body that passes on the exception of a task reports the same failure, not another one.
+				_failures.Add(ExceptionDispatchInfo.Capture(exception));
 
-				// CancelAsync marks the token at once and runs its callbacks elsewhere, so none runs under the lock.
-				_cancelling = _cancellation.CancelAsync();
+				if (_failures.Count == 1)
+				{
+					// CancelAsync marks the token at once and runs its callbacks elsewhere, so none runs under the lock.
+					_cancelling = _cancellation.CancelAsync();
+				}
 			}
+		}
+	}
+
+	private static TimeoutException CreateTimeout() => new("The deadline of the task scope passed.");
+
+	// Called once every task has ended, so nothing records a failure any more.
+	private void ThrowFailures()
+	{
+		if (_failures.Count == 1)
+		{
+			_failures[0].Throw();
+		}
+
+		if (_failures.Count > 1)
+		{
+			throw new AggregateException(_failures.Select(static failure => failure.SourceException));
 		}
 	}
 

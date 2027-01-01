@@ -19,5 +19,13 @@ await TaskScope.RunAsync(
     cancellationToken);
 ```
 
-When the body or a task throws, the token given to the tasks is cancelled and the first failure is rethrown once they
-have all ended. Cancellation is cooperative: a task that ignores its token is still waited for.
+When the body or a task throws, the token given to the tasks is cancelled. Once they have all ended, a single failure is
+rethrown and several are thrown as an `AggregateException`. A caller that cancels gets an `OperationCanceledException`.
+
+`TaskScopeOptions` sets a deadline, which ends in a `TimeoutException`:
+
+```csharp
+await TaskScope.RunAsync(LoadAsync, new TaskScopeOptions { Deadline = TimeSpan.FromSeconds(30) }, cancellationToken);
+```
+
+Cancellation is cooperative: a task that ignores its token is still waited for, also past the deadline.

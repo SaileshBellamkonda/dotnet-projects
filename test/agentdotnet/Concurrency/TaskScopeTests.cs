@@ -109,19 +109,29 @@ public sealed class TaskScopeTests
 	}
 
 	[Fact]
-	public async Task RunAsync_SeveralFailures_RethrowsTheFirst()
+	public async Task RunAsync_SeveralFailures_ThrowsAllOfThemInOrder()
 	{
-		InvalidOperationException exception = await Assert.ThrowsAsync<InvalidOperationException>(() => TaskScope.RunAsync(
+		AggregateException exception = await Assert.ThrowsAsync<AggregateException>(() => TaskScope.RunAsync(
 			scope =>
 			{
 				_ = scope.Start(_ => throw new InvalidOperationException("first"));
-				_ = scope.Start(_ => throw new InvalidOperationException("second"));
+				_ = scope.Start(_ => throw new ArgumentException("second"));
 				throw new InvalidOperationException("body");
 			},
 			Token));
 
-		Assert.Equal("first", exception.Message);
+		Assert.Collection(
+			exception.InnerExceptions,
+			static first => Assert.Equal("first", first.Message),
+			static second => Assert.IsType<ArgumentException>(second),
+			static body => Assert.Equal("body", body.Message));
 	}
+
+	[Fact]
+	public async Task RunAsync_BodyPassesOnTheFailureOfAChild_ThrowsItOnce() =>
+		await Assert.ThrowsAsync<InvalidOperationException>(() => TaskScope.RunAsync(
+			scope => scope.Start(_ => throw new InvalidOperationException("boom")),
+			Token));
 
 	[Fact]
 	public async Task RunAsync_BodyCatchesTheFailureOfAChild_StillFails() =>
