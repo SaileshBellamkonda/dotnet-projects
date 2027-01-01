@@ -6,7 +6,6 @@
 namespace GoldBull.NetTiller.Protocol.Snmp.Security;
 
 /// <summary>Tests of the time window of the manager (RFC 3414 sections 2.3 and 3.2 step 7b), on a manual clock.</summary>
-[Trait("Category", "Pending")]
 public sealed class UsmTimeWindowTests
 {
 	private readonly ManualTimeProvider _time = new();
