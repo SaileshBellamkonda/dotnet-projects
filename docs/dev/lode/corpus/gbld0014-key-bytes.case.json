@@ -1,0 +1,14 @@
+{
+  "since": "1.0",
+  "level": "core",
+  "options": {
+    "MaxKeyBytes": 3
+  },
+  "diagnostics": [
+    {
+      "code": "GBLD0014",
+      "line": 1,
+      "column": 1
+    }
+  ]
+}

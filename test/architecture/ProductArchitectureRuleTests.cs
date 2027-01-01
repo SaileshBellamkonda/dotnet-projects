@@ -46,7 +46,7 @@ namespace GoldBull.Architecture;
 /// product it does not belong to, not a Contract project depending on an implementation as such.
 /// </para>
 /// </remarks>
-public partial class ProductArchitectureRuleTests
+public sealed partial class ProductArchitectureRuleTests
 {
 	/// <summary>
 	/// The products whose engine-facing layers (a project with a <c>Workflow</c> or <c>DTFx</c> name segment below a folder of that name) may reference the engine of their family. Another product's project that has such
@@ -67,7 +67,7 @@ public partial class ProductArchitectureRuleTests
 	/// <summary>
 	/// The projects checked by <see cref="DependencyFreeProjects_ShouldDeclareNoPackageReferences"/>.
 	/// </summary>
-	private static readonly ImmutableArray<string> _dependencyFreeProjects = ["Workflow.Abstractions", "TextExtract", "NetTiller.Protocol.Telnet"];
+	private static readonly ImmutableArray<string> _dependencyFreeProjects = ["Workflow.Abstractions", "TextExtract", "Lode", "Lode.Expressions", "Lode.Schema", "NetTiller.Protocol.Telnet"];
 
 	/// <summary>
 	/// Package name prefixes/exact names common enough across products that they never count as the one
@@ -93,7 +93,7 @@ public partial class ProductArchitectureRuleTests
 			.Select(static project => $"{project.RelativePath} ({project.Name})")];
 
 		// Assert
-		Assert.True(violations.Count == 0, ViolationMessage.Describe("Projects that resolve to no product", violations));
+		ViolationMessage.AssertNone("Projects that resolve to no product", violations);
 	}
 
 	/// <summary>
@@ -123,7 +123,7 @@ public partial class ProductArchitectureRuleTests
 		}
 
 		// Assert
-		Assert.True(violations.Count == 0, ViolationMessage.Describe("foundation/ projects declaring a reference outside foundation/", violations));
+		ViolationMessage.AssertNone("foundation/ projects declaring a reference outside foundation/", violations);
 	}
 
 	/// <summary>
@@ -142,7 +142,7 @@ public partial class ProductArchitectureRuleTests
 		List<string> violations = FindUnsanctionedCrossProductReferences(graph);
 
 		// Assert
-		Assert.True(violations.Count == 0, ViolationMessage.Describe("Projects declaring an unsanctioned cross-product reference", violations));
+		ViolationMessage.AssertNone("Projects declaring an unsanctioned cross-product reference", violations);
 	}
 
 	/// <summary>
@@ -171,7 +171,7 @@ public partial class ProductArchitectureRuleTests
 		List<string> violations = FindUnsanctionedCrossProductReaches(graph);
 
 		// Assert
-		Assert.True(violations.Count == 0, ViolationMessage.Describe("Projects transitively reaching an unsanctioned cross-product project", violations));
+		ViolationMessage.AssertNone("Projects transitively reaching an unsanctioned cross-product project", violations);
 	}
 
 	/// <summary>
@@ -337,7 +337,7 @@ public partial class ProductArchitectureRuleTests
 		];
 
 		// Assert
-		Assert.True(wrong.Count == 0, ViolationMessage.Describe("Engine-facing projects that the cross-product rule treats differently than expected", wrong));
+		ViolationMessage.AssertNone("Engine-facing projects that the cross-product rule treats differently than expected", wrong);
 	}
 
 	/// <summary>

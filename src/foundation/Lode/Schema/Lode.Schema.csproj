@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Lode.Schema
+	Loads schema documents and validates values against their types. It reads them with GoldBull.Lode.Expressions, through its internals.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>Schema validation for Lode: type declarations, constraints, defaults, tagged unions and where rules, with limits and no package dependencies.</Description>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\Lode.csproj" />
+		<ProjectReference Include="..\Expressions\Lode.Expressions.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Lode.Schema.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+
+	<ItemGroup Label="System Usings">
+	</ItemGroup>
+
+	<ItemGroup Label="Package Usings">
+	</ItemGroup>
+
+	<ItemGroup Label="Project Usings">
+	</ItemGroup>
+</Project>

@@ -1,0 +1,14 @@
+{
+  "since": "1.0",
+  "level": "schema",
+  "schema": "gbld0519-endless-default.schema.lode",
+  "type": "T",
+  "diagnostics": [
+    {
+      "code": "GBLD0519",
+      "line": 1,
+      "column": 22,
+      "source": "schema"
+    }
+  ]
+}

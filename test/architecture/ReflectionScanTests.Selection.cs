@@ -5,7 +5,7 @@
 
 namespace GoldBull.Architecture;
 
-public partial class ReflectionScanTests
+public sealed partial class ReflectionScanTests
 {
 	/// <summary>
 	/// Control: the files below a folder that holds the project of an engine layer (a project with a <c>Workflow</c> or <c>DTFx</c> name segment), at any depth below a scanned root, are outside the scope (the engine-facing layers of a pack
@@ -53,6 +53,15 @@ public partial class ReflectionScanTests
 	[InlineData("src/foundation/TextExtractLike/Sample.cs", false)]
 	[InlineData("src/nettiller/Templates/TextExtract/Sample.cs", false)]
 	[InlineData("src/nettiller/Workflow/Steps/Sample.cs", false)]
+	[InlineData("src/foundation/Lode/Sample.cs", true)]
+	[InlineData("src/foundation/Lode/Lode.csproj", true)]
+	[InlineData("src/foundation/Lode/Expressions/Sample.cs", true)]
+	[InlineData("src/foundation/Lode/Generators/Sample.cs", false)]
+	[InlineData("src/foundation/Lode/Schema/Sample.cs", true)]
+	[InlineData("src/foundation/Lode/AspNetCore/Sample.cs", false)]
+	[InlineData("src/foundation/Lode/Http/Sample.cs", false)]
+	[InlineData("src/foundation/Lode/HttpLike/Sample.cs", true)]
+	[InlineData("src/foundation/LodeLike/Sample.cs", false)]
 	public void SelectScanned_ShouldSkipTheFoldersOfEngineLayersBelowAScannedRootOnly(string path, bool scanned)
 	{
 		// Arrange
@@ -96,6 +105,15 @@ public partial class ReflectionScanTests
 			"src/foundation/TextExtractLike/Sample.cs",
 			"src/nettiller/Templates/TextExtract/Sample.cs",
 			"src/nettiller/Workflow/Steps/Sample.cs",
+			"src/foundation/Lode/Sample.cs",
+			"src/foundation/Lode/Lode.csproj",
+			"src/foundation/Lode/Expressions/Sample.cs",
+			"src/foundation/Lode/Generators/Sample.cs",
+			"src/foundation/Lode/Schema/Sample.cs",
+			"src/foundation/Lode/AspNetCore/Sample.cs",
+			"src/foundation/Lode/Http/Sample.cs",
+			"src/foundation/Lode/HttpLike/Sample.cs",
+			"src/foundation/LodeLike/Sample.cs",
 		];
 
 		// Act

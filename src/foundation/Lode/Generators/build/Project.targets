@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Project.targets
+	Packaged as build/GoldBull.Lode.Generators.targets (and buildTransitive/). It compares the registry listing that the generator writes into the compiled
+	code with the committed registry file, LodeRegistry.lode beside the project file, and fails the build with GBLD0703 when they differ, ignoring CR LF
+	against LF. Build with LodeUpdateRegistry=true to write the file instead.
+
+	The listing is read from the generated files, so EmitCompilerGeneratedFiles is switched on for the compilation.
+-->
+<Project>
+	<UsingTask TaskName="GoldBullLodeCheckRegistry" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">
+		<ParameterGroup>
+			<Listing ParameterType="System.String" Required="true" />
+			<RegistryFile ParameterType="System.String" Required="true" />
+			<Update ParameterType="System.Boolean" />
+		</ParameterGroup>
+		<Task>
+			<Using Namespace="System.IO" />
+			<Using Namespace="System.Text" />
+			<Code Type="Fragment" Language="cs"><![CDATA[
+				StringBuilder expected = null;
+				foreach (string line in File.ReadAllLines(Listing))
+				{
+					if (line.StartsWith("//|", StringComparison.Ordinal))
+					{
+						expected = expected ?? new StringBuilder();
+						expected.Append(line.Substring(3)).Append('\n');
+					}
+				}
+
+				string text = expected == null ? null : expected.ToString();
+				string actual = File.Exists(RegistryFile) ? File.ReadAllText(RegistryFile).Replace("\r\n", "\n") : null;
+				if (string.Equals(text, actual, StringComparison.Ordinal))
+				{
+				}
+				else if (Update && text != null)
+				{
+					File.WriteAllText(RegistryFile, text, new UTF8Encoding(false));
+					Log.LogMessage(MessageImportance.High, "Wrote the registry file " + RegistryFile + ".");
+				}
+				else
+				{
+					string hint = text == null ? "; delete it, the project declares no registry" : "; build with -p:LodeUpdateRegistry=true to write it";
+					Log.LogError(null, "GBLD0703", null, RegistryFile, 0, 0, 0, 0, "registry file " + RegistryFile + " is missing, out of date or not needed" + hint);
+				}
+			]]></Code>
+		</Task>
+	</UsingTask>
+
+	<!-- Before the compiler runs, so that it writes its generated files where the check reads them. -->
+	<Target Name="LodeEmitGeneratedFiles" BeforeTargets="CoreCompile">
+		<PropertyGroup>
+			<EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
+			<CompilerGeneratedFilesOutputPath Condition=" '$(CompilerGeneratedFilesOutputPath)' == '' ">$(IntermediateOutputPath)generated</CompilerGeneratedFilesOutputPath>
+		</PropertyGroup>
+		<MakeDir Directories="$(CompilerGeneratedFilesOutputPath)" />
+	</Target>
+
+	<!-- A listing exists only where the generator ran for a project that references GoldBull.Lode. -->
+	<Target Name="LodeCheckRegistryFile" AfterTargets="CoreCompile" Condition=" '$(DesignTimeBuild)' != 'true' ">
+		<PropertyGroup>
+			<_LodeListing>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(CompilerGeneratedFilesOutputPath)', 'GoldBull.Lode.Generators', 'GoldBull.Lode.Generators.LodeSerializerGenerator', 'LodeRegistry.g.cs'))</_LodeListing>
+			<_LodeUpdateRegistry>false</_LodeUpdateRegistry>
+			<_LodeUpdateRegistry Condition=" '$(LodeUpdateRegistry)' == 'true' ">true</_LodeUpdateRegistry>
+		</PropertyGroup>
+		<GoldBullLodeCheckRegistry
+			Condition=" Exists('$(_LodeListing)') "
+			Listing="$(_LodeListing)"
+			RegistryFile="$(MSBuildProjectDirectory)/LodeRegistry.lode"
+			Update="$(_LodeUpdateRegistry)"
+		/>
+	</Target>
+</Project>

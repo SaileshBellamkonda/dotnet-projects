@@ -13,13 +13,14 @@ namespace GoldBull.Architecture;
 internal sealed record ReflectionAllowance(string Path, string Reason);
 
 /// <summary>
-/// The reflection rule: the NetTiller libraries and the text-extraction engine are trim- and NativeAOT-clean, so they
-/// discover nothing by reflection.
+/// The reflection rule: the NetTiller libraries, the text-extraction engine and the Lode libraries without web, HTTP
+/// or generator concerns are trim- and NativeAOT-clean, so they discover nothing by reflection.
 /// </summary>
 /// <remarks>
 /// <para>
 /// Banned in <c>src/nettiller/Core</c>, <c>src/nettiller/Drivers</c> (the umbrella package of the device drivers and the vendor driver projects), <c>src/nettiller/Governance/Approval</c>, <c>src/nettiller/Governance/AuditChain</c>, <c>src/nettiller/Governance/DenyLists</c>, <c>src/nettiller/Governance/PolicyEngine</c>, <c>src/nettiller/Health</c>, <c>src/nettiller/Inventory</c>, <c>src/nettiller/Leasing</c>, <c>src/nettiller/Management</c>, <c>src/nettiller/Profiles</c>,
-/// <c>src/nettiller/Protocol</c>, <c>src/nettiller/Resilience</c>, <c>src/nettiller/Testing</c> and <c>src/foundation/TextExtract</c>:
+/// <c>src/nettiller/Protocol</c>, <c>src/nettiller/Resilience</c>, <c>src/nettiller/Testing</c>, <c>src/foundation/TextExtract</c> and <c>src/foundation/Lode</c>
+/// (without the folders of <see cref="ExcludedFolders"/>):
 /// <c>System.Reflection</c> (as a <c>using</c>, a qualified name or a project-level global using, and its member types,
 /// which the shared build props also import implicitly), <c>Activator.CreateInstance</c>, <c>ActivatorUtilities</c>,
 /// <c>Type.GetType</c>, <c>MakeGenericType</c> and <c>MakeGenericMethod</c>, <c>Assembly.Load*</c>,
@@ -94,9 +95,16 @@ internal static partial class ReflectionRules
 	/// Gets the optional roots for one state of the drivers folder.
 	/// </summary>
 	/// <param name="driversRootRequired">Whether <see cref="DRIVERS_ROOT"/> must yield a file.</param>
-	/// <returns>The text-extraction engine, with <see cref="DRIVERS_ROOT"/> among the roots when <paramref name="driversRootRequired"/> is <see langword="false"/>.</returns>
+	/// <returns>The text-extraction engine and the Lode folder, with <see cref="DRIVERS_ROOT"/> among the roots when <paramref name="driversRootRequired"/> is <see langword="false"/>.</returns>
 	public static ImmutableArray<string> OptionalRootsFor(bool driversRootRequired) =>
-		["src/foundation/TextExtract", .. driversRootRequired ? [] : new[] { DRIVERS_ROOT }];
+		["src/foundation/TextExtract", "src/foundation/Lode", .. driversRootRequired ? [] : new[] { DRIVERS_ROOT }];
+
+	/// <summary>
+	/// The folders below a root that the rule leaves out: the nested Lode projects that are not part of the core, namely the
+	/// source generator and the web and HTTP integrations.
+	/// </summary>
+	public static readonly ImmutableArray<string> ExcludedFolders =
+		["src/foundation/Lode/Generators", "src/foundation/Lode/AspNetCore", "src/foundation/Lode/Http"];
 
 	/// <summary>
 	/// The files that may use a banned construct: the one reader of embedded resources. Each entry needs a reason, and its file must exist and still use a banned construct.
@@ -136,7 +144,7 @@ internal static partial class ReflectionRules
 	/// </summary>
 	/// <param name="trackedPaths">The repository-relative paths (forward slashes), project files included.</param>
 	/// <returns>
-	/// The paths that lie below a scanned root and below no folder that holds the project file of an engine-facing layer (a project whose name has a <c>Workflow</c> or <c>DTFx</c> segment) between the root and the file, in the
+	/// The paths that lie below a scanned root, below no folder of <see cref="ExcludedFolders"/> and below no folder that holds the project file of an engine-facing layer (a project whose name has a <c>Workflow</c> or <c>DTFx</c> segment) between the root and the file, in the
 	/// order given. The root folders are matched as whole folders, so <c>src/nettiller/CoreLike</c> is not below <c>src/nettiller/Core</c>.
 	/// </returns>
 	public static IReadOnlyList<string> SelectScanned(IEnumerable<string> trackedPaths)
@@ -155,6 +163,11 @@ internal static partial class ReflectionRules
 
 	private static bool IsScanned(string path, HashSet<string> engineFolders)
 	{
+		if (ExcludedFolders.Any(folder => path.StartsWith(folder + "/", StringComparison.Ordinal)))
+		{
+			return false;
+		}
+
 		foreach (string root in RequiredRoots.Concat(OptionalRoots))
 		{
 			if (!path.StartsWith(root + "/", StringComparison.Ordinal))

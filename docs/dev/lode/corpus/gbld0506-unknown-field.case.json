@@ -1,0 +1,13 @@
+{
+  "since": "1.0",
+  "level": "schema",
+  "schema": "gbld0506-unknown-field.schema.lode",
+  "type": "T",
+  "diagnostics": [
+    {
+      "code": "GBLD0506",
+      "line": 2,
+      "column": 1
+    }
+  ]
+}

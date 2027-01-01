@@ -1,0 +1,15 @@
+%lode 1
+
+// maxConnections and logging.includeScopes are left out, so their defaults apply.
+serviceName: "orders-api"
+stage: "Production"
+requestTimeout: 1min30s
+startsAt: 2027-01-01T09:00:00+01:00
+maintenanceDay: 2027-02-14
+signingKey: b"c2FtcGxlLW9ubHkta2V5"
+maxUploadBytes: 10_485_760
+retryDelay: 250ms
+
+logging {
+  level: "Warning"
+}

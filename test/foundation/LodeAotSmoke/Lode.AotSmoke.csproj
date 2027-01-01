@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	The native-AOT smoke host of GoldBull.Lode. It is no test project: publishing it with PublishAot and running the native binary is the test.
+	It compares the lines it prints with expected-output.txt, which it embeds. It references GoldBull.Lode, Lode.Expressions, Lode.Schema and, as an analyzer, the source generator.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<OutputType>Exe</OutputType>
+		<IsPackable>false</IsPackable>
+
+		<!-- Native AOT. A warning of the trimming or AOT analysis of this host or of the Lode project fails the publish (IlcTreatWarningsAsErrors), and every distinct warning is listed
+			(TrimmerSingleWarn=false). IsAotCompatible also switches on the trim and AOT analyzers for this project; the test projects' default (off) is overridden here. -->
+		<IsAotCompatible>true</IsAotCompatible>
+		<PublishAot>true</PublishAot>
+		<TrimmerSingleWarn>false</TrimmerSingleWarn>
+		<IlcTreatWarningsAsErrors>true</IlcTreatWarningsAsErrors>
+		<InvariantGlobalization>true</InvariantGlobalization>
+		<SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\src\foundation\Lode\Lode.csproj" />
+		<ProjectReference Include="..\..\..\src\foundation\Lode\Expressions\Lode.Expressions.csproj" />
+		<ProjectReference Include="..\..\..\src\foundation\Lode\Schema\Lode.Schema.csproj" />
+		<ProjectReference Include="..\..\..\src\foundation\Lode\Generators\Lode.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+	</ItemGroup>
+
+	<!-- The whole of these assemblies is compiled, so that their claim is checked beyond what the program calls. -->
+	<ItemGroup>
+		<TrimmerRootAssembly Include="GoldBull.Lode.Expressions" />
+		<TrimmerRootAssembly Include="GoldBull.Lode.Schema" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<EmbeddedResource Include="expected-output.txt" LogicalName="expected-output.txt" />
+	</ItemGroup>
+</Project>

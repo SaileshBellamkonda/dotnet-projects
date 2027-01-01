@@ -1,0 +1,12 @@
+{
+  "since": "1.0",
+  "level": "core",
+  "convert": "json",
+  "diagnostics": [
+    {
+      "code": "GBLD0308",
+      "line": 1,
+      "column": 4
+    }
+  ]
+}

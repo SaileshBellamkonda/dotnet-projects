@@ -1,0 +1,14 @@
+{
+  "since": "1.0",
+  "level": "core",
+  "options": {
+    "MaxDocumentBytes": 4
+  },
+  "diagnostics": [
+    {
+      "code": "GBLD0010",
+      "line": 0,
+      "column": 0
+    }
+  ]
+}

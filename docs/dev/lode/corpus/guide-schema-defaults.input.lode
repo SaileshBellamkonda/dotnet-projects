@@ -1,0 +1,5 @@
+name: "orders-api"
+env: "prod"
+replicas: 3
+listen { port: 8080 }
+tags: ["eu"]

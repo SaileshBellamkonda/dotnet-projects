@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Lode.Http.Tests
+	Calls a fake message handler with Lode requests and responses.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<!-- The system under test. -->
+		<ProjectReference Include="..\..\..\..\src\foundation\Lode\Http\Lode.Http.csproj" />
+		<ProjectReference Include="..\..\..\..\src\foundation\Lode\Generators\Lode.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+	</ItemGroup>
+
+	<ItemGroup Label="Package Usings">
+		<Using Include="Microsoft.Extensions.Logging" />
+	</ItemGroup>
+</Project>

@@ -1,0 +1,13 @@
+{
+  "since": "1.0",
+  "level": "schema",
+  "schema": "gbld0505-required.schema.lode",
+  "type": "T",
+  "diagnostics": [
+    {
+      "code": "GBLD0505",
+      "line": 1,
+      "column": 4
+    }
+  ]
+}

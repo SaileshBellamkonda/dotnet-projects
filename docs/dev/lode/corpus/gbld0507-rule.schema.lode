@@ -1,0 +1,3 @@
+type T: { m: R }
+type R: { a: int }
+where (a > 1)

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Lode.Sample.MinimalApi
+	An ASP.NET Core minimal API that reads and writes Lode or JSON, chosen by Content-Type and Accept. Run it with the demo switch to see requests and responses.
+-->
+<Project Sdk="Microsoft.NET.Sdk.Web">
+	<PropertyGroup>
+		<Description>Sample ASP.NET Core minimal API that reads and writes Lode or JSON by content negotiation.</Description>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\src\foundation\Lode\AspNetCore\Lode.AspNetCore.csproj" />
+		<ProjectReference Include="..\..\..\src\foundation\Lode\Generators\Lode.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+	</ItemGroup>
+</Project>

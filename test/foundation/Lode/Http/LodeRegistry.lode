@@ -1,0 +1,10 @@
+%lode 1
+
+"GoldBull.Lode.Http.Shape" {
+  tags {
+    "Circle" {
+      type: "GoldBull.Lode.Http.Circle"
+      payload: "record"
+    }
+  }
+}

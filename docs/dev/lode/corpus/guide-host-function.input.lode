@@ -1,0 +1,4 @@
+%profile full
+
+env: (host.env("DEPLOY_ENV") ?? "dev")
+replicas: (env == "prod" ? 3 : 1)

@@ -1,0 +1,14 @@
+{
+  "since": "1.0",
+  "level": "core",
+  "options": {
+    "lenient": true
+  },
+  "diagnostics": [
+    {
+      "code": "GBLD0602",
+      "line": 1,
+      "column": 7
+    }
+  ]
+}

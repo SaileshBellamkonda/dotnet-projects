@@ -1,0 +1,4 @@
+name: "orders-api"
+replicas: 100
+listen { port: 70000 }
+tags: ["eu"]

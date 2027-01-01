@@ -1,0 +1,15 @@
+{
+  "since": "1.0",
+  "level": "schema",
+  "validate": true,
+  "schemas": {
+    "s.lode": "gbld0513-pin.ref-s.lode"
+  },
+  "diagnostics": [
+    {
+      "code": "GBLD0513",
+      "line": 1,
+      "column": 9
+    }
+  ]
+}

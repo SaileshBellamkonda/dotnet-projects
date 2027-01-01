@@ -1,0 +1,14 @@
+%lode 1
+
+"GoldBull.Lode.AspNetCore.Shape" {
+  tags {
+    "Circle" {
+      type: "GoldBull.Lode.AspNetCore.Circle"
+      payload: "record"
+    }
+    "Rect" {
+      type: "GoldBull.Lode.AspNetCore.Rect"
+      payload: "record"
+    }
+  }
+}

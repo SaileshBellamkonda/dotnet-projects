@@ -28,4 +28,16 @@ internal static class ViolationMessage
 			? string.Empty
 			: $"{headline} ({violations.Count}):{Environment.NewLine}  {string.Join(Environment.NewLine + "  ", violations)}";
 	}
+
+	/// <summary>Fails the test with the description of the violations, when there are any.</summary>
+	/// <param name="headline">What the violations have in common.</param>
+	/// <param name="violations">The violations.</param>
+	public static void AssertNone(string headline, IReadOnlyCollection<string> violations)
+	{
+		string description = Describe(headline, violations);
+		if (description.Length > 0)
+		{
+			Assert.Fail(description);
+		}
+	}
 }

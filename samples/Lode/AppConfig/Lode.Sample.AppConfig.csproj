@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Lode.Sample.AppConfig
+	Loads a typed settings file into records with the serializer metadata that the Lode source generator writes.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>Sample: a typed Lode settings file bound to C# records, with diagnostics for a bad file.</Description>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\src\foundation\Lode\Lode.csproj" />
+		<ProjectReference Include="..\..\..\src\foundation\Lode\Generators\Lode.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<None Update="settings.lode" CopyToOutputDirectory="PreserveNewest" />
+		<None Update="broken-syntax.lode" CopyToOutputDirectory="PreserveNewest" />
+		<None Update="broken-values.lode" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+</Project>

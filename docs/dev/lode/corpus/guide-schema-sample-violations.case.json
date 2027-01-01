@@ -1,0 +1,18 @@
+{
+  "since": "1.0",
+  "level": "schema",
+  "schema": "guide-schema-sample-violations.schema.lode",
+  "type": "Config",
+  "diagnostics": [
+    {
+      "code": "GBLD0502",
+      "line": 7,
+      "column": 33
+    },
+    {
+      "code": "GBLD0503",
+      "line": 8,
+      "column": 23
+    }
+  ]
+}

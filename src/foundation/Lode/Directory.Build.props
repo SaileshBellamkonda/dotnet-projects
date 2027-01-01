@@ -1,0 +1,13 @@
+<!--
+	Purpose: settings of the Lode packages.
+	Import Logic: imports src/foundation/Directory.Build.props first, which imports the root.
+-->
+<Project>
+	<Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+	<!-- The Lode packages work only at one version, so they depend on each other with [x.y.z] (build/PackageInternalDependencyRanges.targets). -->
+	<PropertyGroup Label="Packaging">
+		<ExactVersionDependencyRoot>$(MSBuildThisFileDirectory)</ExactVersionDependencyRoot>
+		<ExactVersionDependencyIdPrefix>$(RootNamespacePrefix)Lode</ExactVersionDependencyIdPrefix>
+	</PropertyGroup>
+</Project>

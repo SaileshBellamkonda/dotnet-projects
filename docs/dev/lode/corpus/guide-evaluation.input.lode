@@ -1,0 +1,9 @@
+%profile full
+
+let base-port: 8000
+replicas: 3
+listen {
+  host: "0.0.0.0"
+  port: (base-port + replicas)
+}
+url: t"http://${listen.host}:${listen.port}/"

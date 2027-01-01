@@ -1,0 +1,7 @@
+{
+  "name": "orders-api",
+  "ratio": 19.90,
+  "port": 8080,
+  "timeout": "30s",
+  "tags": ["eu", null]
+}

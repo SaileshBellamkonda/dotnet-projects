@@ -22,9 +22,10 @@ What is left out, from which filter (in brackets), and why:
 - `WinNative.Tests` (`test/foundation/WinNative`, Linux filter) targets `-windows` and tests the P/Invoke declarations of
   `WinNative`; its privilege lookup round trip runs on Windows only. The `winnative` test group runs it. `WinNative` itself
   is in both filters.
-- `NetTiller.Integration.AotSmoke` (`test/nettiller/Integration/AotSmoke`), `Json.AotSmoke` (`test/foundation/JsonAotSmoke`)
-  and `Ssh.AotSmoke` (`test/ssh/AotSmoke`) (Linux filter) are executables, not test projects, and are not packable. The
-  native-AOT jobs publish each native for Linux and Windows and run it.
+- `NetTiller.Integration.AotSmoke` (`test/nettiller/Integration/AotSmoke`), `Json.AotSmoke` (`test/foundation/JsonAotSmoke`),
+  `Lode.AotSmoke` (`test/foundation/LodeAotSmoke`), `Lode.AspNetCore.AotSmoke` (`test/foundation/LodeAspNetCoreAotSmoke`)
+  and `Ssh.AotSmoke` (`test/ssh/AotSmoke`) are executables, not test projects, and are not packable. The Linux filter
+  leaves them out, and the native-AOT jobs publish each native for Linux and Windows and run it.
 
 The benchmark projects under `benchmark/` are in all three filters: every build compiles them, and no job runs, tests or
 packs one, nor carries its output to another job.
@@ -468,10 +469,25 @@ artifacts/json-aot-smoke/GoldBull.Json.AotSmoke expect-native > actual.txt
 diff --strip-trailing-cr test/foundation/JsonAotSmoke/expected-output.txt actual.txt
 ```
 
+`Lode.AotSmoke` (`test/foundation/LodeAotSmoke`) is the same kind of program for `Lode`, `Lode.Expressions` and
+`Lode.Schema`, with serializers that `Lode.Generators` writes. `Lode.AspNetCore.AotSmoke`
+(`test/foundation/LodeAspNetCoreAotSmoke`) does the same for `Lode.AspNetCore` and `Lode.Http`: it listens on a loopback
+port and calls its own endpoints. Both take `expect-native`, and the `aot` jobs publish, run and compare them with the
+same triage. To run them locally:
+
+```bash
+dotnet publish test/foundation/LodeAotSmoke -c Release -f net10.0 -r linux-x64 -o artifacts/lode-aot-smoke
+artifacts/lode-aot-smoke/GoldBull.Lode.AotSmoke expect-native > actual.txt
+diff --strip-trailing-cr test/foundation/LodeAotSmoke/expected-output.txt actual.txt
+dotnet publish test/foundation/LodeAspNetCoreAotSmoke -c Release -f net10.0 -r linux-x64 -o artifacts/lode-aspnetcore-aot-smoke
+artifacts/lode-aspnetcore-aot-smoke/GoldBull.Lode.AspNetCore.AotSmoke expect-native > actual.txt
+diff --strip-trailing-cr test/foundation/LodeAspNetCoreAotSmoke/expected-output.txt actual.txt
+```
+
 `Ssh.AotSmoke` (`test/ssh/AotSmoke`) is the same kind of program for the SSH libraries: a server and a client over the
 loopback interface, with commands, SFTP and forwarding. It follows the same rules (exit code `0` every check held, `1` a
 check failed, `3` `expect-native` without a native build). The `aot` jobs publish, run and compare it like the
-other two. To run it locally:
+others. To run it locally:
 
 ```bash
 dotnet publish test/ssh/AotSmoke -c Release -f net10.0 -r linux-x64 -o artifacts/ssh-aot-smoke
@@ -493,6 +509,8 @@ The gate measures line and branch coverage of the packages that `coverage-thresh
 - the foundation libraries `GoldBull.CodeTools` (the log-message generator), `GoldBull.Compliance.Abstractions`,
   `GoldBull.Http`, `GoldBull.Json`, `GoldBull.Logging.Abstractions`, `GoldBull.PostgreSQL`, `GoldBull.TextExtract`,
   `GoldBull.Ui`, `GoldBull.Ui.Abstractions`, `GoldBull.Ui.Shell` and `GoldBull.Ui.Shell.Server`;
+- the Lode packages `GoldBull.Lode`, `GoldBull.Lode.AspNetCore`, `GoldBull.Lode.Expressions`, `GoldBull.Lode.Generators`,
+  `GoldBull.Lode.Http` and `GoldBull.Lode.Schema`;
 - the connection libraries `GoldBull.Connections`, `GoldBull.Connections.Abstractions` and
   `GoldBull.Connections.PostgreSQL`, the last fed by its hermetic and its Docker leg;
 - the database deployment tool `GoldBull.Apps.Cli.Database` and the converter app `GoldBull.Apps.Cli.TextExtract`.
@@ -576,6 +594,12 @@ integration projects and the ContainerLab tiers do not add a Docker-backed figur
 | `nettiller-ssh-hermetic` | `nettiller` | `NetTiller.Protocol.Ssh.Tests` | `--filter-not-trait Category=Docker` |
 | `http` | `foundation` | `Http.Tests` | the whole project |
 | `json` | `foundation` | `Json.Tests` | the whole project |
+| `lode` | `foundation` | `Lode.Tests` | the whole project |
+| `lode-expressions` | `foundation` | `Lode.Expressions.Tests` | the whole project |
+| `lode-schema` | `foundation` | `Lode.Schema.Tests` | the whole project |
+| `lode-aspnetcore` | `foundation` | `Lode.AspNetCore.Tests` | the whole project |
+| `lode-http` | `foundation` | `Lode.Http.Tests` | the whole project |
+| `lode-generators` | `foundation` | `Lode.Generators.Tests` | the whole project |
 | `postgresql-hermetic` | `foundation-containers` | `PostgreSQL.Tests` | `--filter-not-trait Category=Docker` |
 | `postgresql-docker` | `foundation-containers` | `PostgreSQL.Tests` | `--filter-trait Category=Docker` |
 | `ui` | `foundation` | `Ui.Tests` | the whole project |
@@ -759,6 +783,12 @@ have no branch point, so their `branch` minimum is `null`, as is that of
   leg nettiller-ssh-hermetic test/nettiller/Protocol/Ssh/NetTiller.Protocol.Ssh.Tests.csproj --filter-not-trait Category=Docker
   leg http test/foundation/Http/Http.Tests.csproj
   leg json test/foundation/Json/Json.Tests.csproj
+  leg lode test/foundation/Lode/Lode.Tests.csproj
+  leg lode-expressions test/foundation/Lode/Expressions/Lode.Expressions.Tests.csproj
+  leg lode-schema test/foundation/Lode/Schema/Lode.Schema.Tests.csproj
+  leg lode-aspnetcore test/foundation/Lode/AspNetCore/Lode.AspNetCore.Tests.csproj
+  leg lode-http test/foundation/Lode/Http/Lode.Http.Tests.csproj
+  leg lode-generators test/foundation/Lode/Generators/Lode.Generators.Tests.csproj
   leg postgresql-hermetic test/foundation/PostgreSQL/PostgreSQL.Tests.csproj --filter-not-trait Category=Docker
   leg postgresql-docker test/foundation/PostgreSQL/PostgreSQL.Tests.csproj --filter-trait Category=Docker
   leg ui test/foundation/Ui/Ui.Tests.csproj

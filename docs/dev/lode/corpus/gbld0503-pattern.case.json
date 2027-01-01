@@ -1,0 +1,13 @@
+{
+  "since": "1.0",
+  "level": "schema",
+  "schema": "gbld0503-pattern.schema.lode",
+  "type": "T",
+  "diagnostics": [
+    {
+      "code": "GBLD0503",
+      "line": 1,
+      "column": 4
+    }
+  ]
+}

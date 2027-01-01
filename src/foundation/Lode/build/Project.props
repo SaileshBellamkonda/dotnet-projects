@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project>
+	<ItemGroup Label="System Usings" Condition=" '$(DisableAutoUsings)' != 'true' ">
+	</ItemGroup>
+
+	<ItemGroup Label="Package Usings" Condition=" '$(DisableAutoUsings)' != 'true' ">
+	</ItemGroup>
+
+	<ItemGroup Label="Project Usings" Condition=" '$(DisableAutoUsings)' != 'true' ">
+		<Using Include="GoldBull.Lode" />
+		<Using Include="GoldBull.Lode.Canonical" />
+		<Using Include="GoldBull.Lode.Diagnostics" />
+		<Using Include="GoldBull.Lode.Interop" />
+		<Using Include="GoldBull.Lode.Model" />
+		<Using Include="GoldBull.Lode.Reading" />
+		<Using Include="GoldBull.Lode.Serialization" />
+		<Using Include="GoldBull.Lode.Serialization.Attributes" />
+		<Using Include="GoldBull.Lode.Serialization.Converters" />
+		<Using Include="GoldBull.Lode.Writing" />
+	</ItemGroup>
+</Project>

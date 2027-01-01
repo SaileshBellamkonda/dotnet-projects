@@ -1,0 +1,10 @@
+%lode 1
+
+id: "A-1"
+currency: "CHF"
+orderDate: "tomorrow"
+deliveryDate: 2027-01-08
+coupon: "FREE"
+lines: [
+  { sku: "abc-1"; quantity: 500; unitPrice: 0 }
+]

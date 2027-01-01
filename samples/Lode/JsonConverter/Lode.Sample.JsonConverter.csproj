@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Lode.Sample.JsonConverter
+	A command-line converter between JSON and Lode data, with a canonical formatter.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>Sample: convert JSON to Lode and back, and format Lode canonically.</Description>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\src\foundation\Lode\Lode.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<None Update="demo.json" CopyToOutputDirectory="PreserveNewest" />
+		<None Update="demo.lode" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+</Project>

@@ -1,0 +1,8 @@
+%lode 1
+%profile full
+
+timeout: 15s
+retry {
+  attempts: 3
+  delay: 250ms
+}

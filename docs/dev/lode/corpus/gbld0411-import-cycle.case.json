@@ -1,0 +1,16 @@
+{
+  "since": "1.0",
+  "level": "expressions",
+  "profile": "full",
+  "imports": {
+    "a.lode": "gbld0411-import-cycle.ref-a.lode"
+  },
+  "diagnostics": [
+    {
+      "code": "GBLD0411",
+      "line": 1,
+      "column": 8,
+      "source": "a.lode"
+    }
+  ]
+}

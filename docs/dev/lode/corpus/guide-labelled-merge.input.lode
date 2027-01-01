@@ -1,0 +1,4 @@
+service "billing" { port: 8080 }
+service "shipping" { port: 8081 }
+log.level: "info"
+log.file: "a.log"

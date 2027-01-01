@@ -1,0 +1,10 @@
+%lode 1
+%profile full
+
+let base-port: 8000
+type Listen: {
+  host: string = "127.0.0.1"
+  port: int & 1..65535
+  tls?: bool
+}
+listen { port: (base-port + 3) }

@@ -10,7 +10,7 @@ namespace GoldBull.Architecture;
 /// breaks.
 /// </summary>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-public partial class BuildSystemInvariantTests
+public sealed partial class BuildSystemInvariantTests
 {
 	/// <summary>
 	/// The shared props file that injects project references into projects which never declare them.
@@ -49,10 +49,9 @@ public partial class BuildSystemInvariantTests
 
 	/// <summary>
 	/// Projects intentionally missing from <see cref="LINUX_SOLUTION_FILTER_FILE_NAME"/>: <c>Sap.NCo</c> needs binaries CI cannot restore, the tests of <c>Sap.GuiScripting</c> and its testing package
-	/// target Windows, <c>WinNative.Tests</c> belongs to Windows, and the NetTiller, JSON and SSH AOT smoke hosts are published from source, outside the solution filter's build. Update this set — not
-	/// the filter alone — when adding or removing such a project.
+	/// target Windows, <c>WinNative.Tests</c> belongs to Windows, and the NetTiller, JSON, SSH and both Lode AOT smoke hosts are tested by publishing them from source, not by the solution filter's build.
 	/// </summary>
-	private static readonly ImmutableArray<string> ExcludedFromLinuxFilter =
+	private static readonly ImmutableArray<string> _excludedFromLinuxFilter =
 	[
 		"src/sap/NCo/Sap.NCo.csproj",
 		"test/sap/NCo/Sap.NCo.Tests.csproj",
@@ -60,6 +59,8 @@ public partial class BuildSystemInvariantTests
 		"test/sap/Testing/Sap.GuiScripting.Testing.Tests.csproj",
 		"test/foundation/WinNative/WinNative.Tests.csproj",
 		"test/foundation/JsonAotSmoke/Json.AotSmoke.csproj",
+		"test/foundation/LodeAspNetCoreAotSmoke/Lode.AspNetCore.AotSmoke.csproj",
+		"test/foundation/LodeAotSmoke/Lode.AotSmoke.csproj",
 		"test/nettiller/Integration/AotSmoke/NetTiller.Integration.AotSmoke.csproj",
 		"test/ssh/AotSmoke/Ssh.AotSmoke.csproj",
 	];
@@ -67,12 +68,12 @@ public partial class BuildSystemInvariantTests
 	/// <summary>
 	/// Projects intentionally missing from <see cref="WINDOWS_SOLUTION_FILTER_FILE_NAME"/>: none.
 	/// </summary>
-	private static readonly ImmutableArray<string> ExcludedFromWindowsFilter = [];
+	private static readonly ImmutableArray<string> _excludedFromWindowsFilter = [];
 
 	/// <summary>
 	/// Projects intentionally missing from <see cref="WINDOWS_CI_SOLUTION_FILTER_FILE_NAME"/>: <c>Sap.NCo</c> needs binaries CI cannot restore. A project that references it belongs here too.
 	/// </summary>
-	private static readonly ImmutableArray<string> ExcludedFromWindowsCiFilter =
+	private static readonly ImmutableArray<string> _excludedFromWindowsCiFilter =
 	[
 		"src/sap/NCo/Sap.NCo.csproj",
 		"test/sap/NCo/Sap.NCo.Tests.csproj",
@@ -81,17 +82,17 @@ public partial class BuildSystemInvariantTests
 	/// <summary>
 	/// The MSBuild file kinds under <c>test/</c> that may declare source items.
 	/// </summary>
-	private static readonly ImmutableArray<string> TestBuildFilePatterns = ["*.csproj", "*.props", "*.targets"];
+	private static readonly ImmutableArray<string> _testBuildFilePatterns = ["*.csproj", "*.props", "*.targets"];
 
 	/// <summary>
 	/// The MSBuild file kinds that may set a property.
 	/// </summary>
-	private static readonly ImmutableArray<string> MSBuildFilePatterns = ["*.csproj", "*.props", "*.targets"];
+	private static readonly ImmutableArray<string> _msBuildFilePatterns = ["*.csproj", "*.props", "*.targets"];
 
 	/// <summary>
 	/// The files a package of a Razor class library lists its static web assets in.
 	/// </summary>
-	private static readonly ImmutableArray<string> StaticWebAssetPropsFiles = ["Microsoft.AspNetCore.StaticWebAssets.props", "Microsoft.AspNetCore.StaticWebAssetEndpoints.props"];
+	private static readonly ImmutableArray<string> _staticWebAssetPropsFiles = ["Microsoft.AspNetCore.StaticWebAssets.props", "Microsoft.AspNetCore.StaticWebAssetEndpoints.props"];
 
 	/// <summary>
 	/// Verifies that every <c>ProjectReference</c> injected by the shared build props points at a foundation/
@@ -144,7 +145,7 @@ public partial class BuildSystemInvariantTests
 			.Select(static pair => $"{pair.Project.RelativePath} -> {pair.Edge.FullPath}")];
 
 		// Assert
-		Assert.True(violations.Count == 0, ViolationMessage.Describe("Project references pointing at a missing file", violations));
+		ViolationMessage.AssertNone("Project references pointing at a missing file", violations);
 	}
 
 	/// <summary>
@@ -170,6 +171,7 @@ public partial class BuildSystemInvariantTests
 				.Descendants("Project")
 				.Select(static element => element.Attribute("Path")?.Value)
 				.Where(static path => !string.IsNullOrWhiteSpace(path))
+				// The filter above leaves no null path.
 				.Select(static path => path!.Replace('\\', '/'))
 				.Where(static path => path.StartsWith("src/", StringComparison.OrdinalIgnoreCase)),
 			StringComparer.OrdinalIgnoreCase);
@@ -216,9 +218,9 @@ public partial class BuildSystemInvariantTests
 		string filterFile = Path.Combine(graph.RepositoryRoot, filterName);
 		ImmutableArray<string> excluded = filterName switch
 		{
-			LINUX_SOLUTION_FILTER_FILE_NAME => ExcludedFromLinuxFilter,
-			WINDOWS_SOLUTION_FILTER_FILE_NAME => ExcludedFromWindowsFilter,
-			WINDOWS_CI_SOLUTION_FILTER_FILE_NAME => ExcludedFromWindowsCiFilter,
+			LINUX_SOLUTION_FILTER_FILE_NAME => _excludedFromLinuxFilter,
+			WINDOWS_SOLUTION_FILTER_FILE_NAME => _excludedFromWindowsFilter,
+			WINDOWS_CI_SOLUTION_FILTER_FILE_NAME => _excludedFromWindowsCiFilter,
 			_ => throw new ArgumentOutOfRangeException(nameof(filterName), filterName, "No exclusion list is declared for this filter."),
 		};
 
@@ -227,11 +229,14 @@ public partial class BuildSystemInvariantTests
 				.Descendants("Project")
 				.Select(static element => element.Attribute("Path")?.Value)
 				.Where(static path => !string.IsNullOrWhiteSpace(path))
+				// The filter above leaves no null path.
 				.Select(static path => path!.Replace('\\', '/')),
 			StringComparer.OrdinalIgnoreCase);
 
 		HashSet<string> filtered = new(
+			// A solution filter has a solution object with a projects array.
 			JsonNode.Parse(File.ReadAllText(filterFile))!["solution"]!["projects"]!.AsArray()
+				// The projects array holds only strings.
 				.Select(static node => node!.GetValue<string>().Replace('\\', '/')),
 			StringComparer.OrdinalIgnoreCase);
 
@@ -279,6 +284,7 @@ public partial class BuildSystemInvariantTests
 		from element in XDocument.Load(projectFile).Descendants("ProjectReference")
 		let include = element.Attribute("Include")?.Value
 		where !string.IsNullOrWhiteSpace(include)
+		// A project file path has a directory.
 		let target = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(projectFile)!, include.Replace(SOLUTION_DIR_TOKEN, repositoryRoot + "/", StringComparison.Ordinal).Replace('\\', '/')))
 		select (project, Path.GetRelativePath(repositoryRoot, target).Replace('\\', '/'));
 
@@ -337,6 +343,7 @@ public partial class BuildSystemInvariantTests
 			.. graph.Projects
 				.Select(project => Path.Combine(graph.RepositoryRoot, project.RelativePath))
 				.Where(static projectFile => string.Equals((string?)XDocument.Load(projectFile).Root?.Attribute("Sdk"), "Microsoft.NET.Sdk.Razor", StringComparison.OrdinalIgnoreCase))
+				// A project file path has a directory.
 				.Select(static projectFile => Path.Combine(Path.GetDirectoryName(projectFile)!, "build", "Project.props"))
 				.Where(File.Exists)
 				.Order(StringComparer.Ordinal),
@@ -344,14 +351,14 @@ public partial class BuildSystemInvariantTests
 
 		List<string> missing =
 		[
-			.. shippedProps.SelectMany(props => StaticWebAssetPropsFiles
+			.. shippedProps.SelectMany(props => _staticWebAssetPropsFiles
 				.Where(file => !XDocument.Load(props).Descendants("Import")
 					.Any(import => import.Attribute("Project")?.Value.EndsWith("/build/" + file, StringComparison.Ordinal) == true))
 				.Select(file => $"{Path.GetRelativePath(graph.RepositoryRoot, props)} does not import {file}")),
 		];
 
 		Assert.NotEmpty(shippedProps);
-		Assert.True(missing.Count == 0, ViolationMessage.Describe("Razor class libraries whose package would not load its static web assets", missing));
+		ViolationMessage.AssertNone("Razor class libraries whose package would not load its static web assets", missing);
 	}
 
 	/// <summary>
@@ -368,14 +375,15 @@ public partial class BuildSystemInvariantTests
 	{
 		ProjectReferenceGraph graph = ProjectReferenceGraph.Instance;
 
-		var patterns =
+		List<(string RelativePath, List<string> Own, List<string> Shipped)> patterns =
 		(
 			from project in graph.Projects
 			let projectFile = Path.Combine(graph.RepositoryRoot, project.RelativePath)
 			let own = CompressionPatterns(projectFile)
 			where own.Count > 0
+			// A project file path has a directory.
 			let props = Path.Combine(Path.GetDirectoryName(projectFile)!, "build", "Project.props")
-			select new { project.RelativePath, Own = own, Shipped = File.Exists(props) ? CompressionPatterns(props) : [] }
+			select (project.RelativePath, Own: own, Shipped: File.Exists(props) ? CompressionPatterns(props) : [])
 		).ToList();
 
 		List<string> missing =
@@ -385,7 +393,7 @@ public partial class BuildSystemInvariantTests
 		];
 
 		Assert.NotEmpty(patterns);
-		Assert.True(missing.Count == 0, ViolationMessage.Describe("Razor class libraries whose package would be served uncompressed", missing));
+		ViolationMessage.AssertNone("Razor class libraries whose package would be served uncompressed", missing);
 	}
 
 	private static string Normalize(string? condition) => (condition ?? string.Empty).Replace(" ", string.Empty, StringComparison.Ordinal).Replace("\"", "'", StringComparison.Ordinal);
@@ -399,7 +407,7 @@ public partial class BuildSystemInvariantTests
 
 		return
 		[
-			.. TestBuildFilePatterns
+			.. _testBuildFilePatterns
 				.SelectMany(pattern => Directory.EnumerateFiles(testRoot, pattern, SearchOption.AllDirectories))
 				.Where(file => !ProjectReferenceGraph.IsInExcludedDirectory(repositoryRoot, file))
 				.Order(StringComparer.Ordinal)
@@ -411,6 +419,7 @@ public partial class BuildSystemInvariantTests
 			.Where(static item => item.Attribute("Include") is not null
 				&& (item.Attribute("Link") is not null
 					|| item.Element("Link") is not null
+					// The first condition requires the Include attribute, here and in the selection below.
 					|| item.Attribute("Include")!.Value.Replace('\\', '/').Contains("../", StringComparison.Ordinal)))
 			.Select(static item => $"Compile Include=\"{item.Attribute("Include")!.Value}\"");
 }

@@ -11,13 +11,13 @@ namespace GoldBull.Architecture;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The scope is every file below <c>src/nettiller/Core</c>, <c>src/nettiller/Governance/Approval</c>, <c>src/nettiller/Governance/AuditChain</c>, <c>src/nettiller/Governance/DenyLists</c>, <c>src/nettiller/Governance/PolicyEngine</c>, <c>src/nettiller/Health</c>, <c>src/nettiller/Inventory</c>, <c>src/nettiller/Leasing</c>, <c>src/nettiller/Management</c>, <c>src/nettiller/Profiles</c>, <c>src/nettiller/Protocol</c>, <c>src/nettiller/Resilience</c> and <c>src/nettiller/Testing</c>, plus <c>src/foundation/TextExtract</c>
-/// once that folder exists, except the files below a folder that holds the project of an engine-facing layer of a pack (a project with a <c>Workflow</c> or <c>DTFx</c> name segment). The template-parsing projects are not scanned. The controls below feed samples to the same rule
+/// The scope is every file below <c>src/nettiller/Core</c>, <c>src/nettiller/Governance/Approval</c>, <c>src/nettiller/Governance/AuditChain</c>, <c>src/nettiller/Governance/DenyLists</c>, <c>src/nettiller/Governance/PolicyEngine</c>, <c>src/nettiller/Health</c>, <c>src/nettiller/Inventory</c>, <c>src/nettiller/Leasing</c>, <c>src/nettiller/Management</c>, <c>src/nettiller/Profiles</c>, <c>src/nettiller/Protocol</c>, <c>src/nettiller/Resilience</c> and <c>src/nettiller/Testing</c>, plus <c>src/foundation/TextExtract</c> and
+/// <c>src/foundation/Lode</c> (without its generator, web and HTTP projects) once those folders exist, except the files below a folder that holds the project of an engine-facing layer of a pack (a project with a <c>Workflow</c> or <c>DTFx</c> name segment). The template-parsing projects are not scanned. The controls below feed samples to the same rule
 /// function, so a pattern that stopped matching turns the suite red.
 /// </para>
 /// </remarks>
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
-public partial class ReflectionScanTests
+public sealed partial class ReflectionScanTests
 {
 	/// <summary>
 	/// The path that the samples of the controls claim to have; it lies in a scanned folder.
@@ -43,7 +43,7 @@ public partial class ReflectionScanTests
 		];
 
 		// Assert
-		Assert.True(violations.Count == 0, ViolationMessage.Describe("Reflection in the AOT-first NetTiller sources", [.. violations.Select(static violation => violation.ToString())]));
+		ViolationMessage.AssertNone("Reflection in the AOT-first NetTiller sources", [.. violations.Select(static violation => violation.ToString())]);
 	}
 
 	/// <summary>
@@ -61,8 +61,8 @@ public partial class ReflectionScanTests
 		IReadOnlyList<SourceViolation> emptyRoots = ReflectionRules.FindEmptyRequiredRoots(sources.Keys);
 
 		// Assert
-		Assert.True(sources.Count > 100, $"The scan found only {sources.Count} source files.");
-		Assert.True(emptyRoots.Count == 0, ViolationMessage.Describe("Required reflection-scan roots without a scanned file", [.. emptyRoots.Select(static violation => violation.ToString())]));
+		Assert.InRange(sources.Count, 101, int.MaxValue);
+		ViolationMessage.AssertNone("Required reflection-scan roots without a scanned file", [.. emptyRoots.Select(static violation => violation.ToString())]);
 		Assert.Contains("src/nettiller/Core/NetTillerClient.cs", sources.Keys);
 		Assert.Contains("src/nettiller/Core/Drivers/DeviceDriver.cs", sources.Keys);
 		Assert.Contains("src/nettiller/Drivers/UmbrellaDriverExtensions.cs", sources.Keys);
@@ -105,7 +105,7 @@ public partial class ReflectionScanTests
 		IReadOnlyList<SourceViolation> violations = ReflectionRules.CheckAllowances(ReflectionRules.Allowances, sources);
 
 		// Assert
-		Assert.True(violations.Count == 0, ViolationMessage.Describe("Malformed reflection allow-list", [.. violations.Select(static violation => violation.ToString())]));
+		ViolationMessage.AssertNone("Malformed reflection allow-list", [.. violations.Select(static violation => violation.ToString())]);
 		Assert.Equal(["src/nettiller/Core/Parsing/EmbeddedTemplateSource.cs"], ReflectionRules.Allowances.Select(static allowance => allowance.Path));
 	}
 

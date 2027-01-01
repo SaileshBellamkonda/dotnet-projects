@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Lode.Sample.Polymorphism
+	Binds tagged values to a class hierarchy. LodeRegistry.lode records the tags; the build fails when it no longer matches.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>Sample: tagged Lode values bound to a closed class hierarchy, written back in both writer modes.</Description>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\src\foundation\Lode\Lode.csproj" />
+		<ProjectReference Include="..\..\..\src\foundation\Lode\Generators\Lode.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<None Update="floor-plan.lode" CopyToOutputDirectory="PreserveNewest" />
+		<None Update="unknown-tag.lode" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+</Project>

@@ -1,0 +1,18 @@
+%lode 1
+
+"Contoso.Shapes.Shape" {
+  default: "Circle"
+  tags {
+    "Circle" {
+      type: "Contoso.Shapes.Circle"
+      payload: "record"
+      aliases: [
+        "Disc"
+      ]
+    }
+    "Rect" {
+      type: "Contoso.Shapes.Rect"
+      payload: "record"
+    }
+  }
+}

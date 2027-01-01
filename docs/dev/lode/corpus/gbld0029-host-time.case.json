@@ -1,0 +1,20 @@
+{
+  "since": "1.0",
+  "level": "expressions",
+  "profile": "full",
+  "options": {
+    "HostTimeout": "00:00:00.001"
+  },
+  "hostFunctions": {
+    "host.wait": {
+      "waits": true
+    }
+  },
+  "diagnostics": [
+    {
+      "code": "GBLD0029",
+      "line": 1,
+      "column": 5
+    }
+  ]
+}

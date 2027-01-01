@@ -1,0 +1,14 @@
+{
+  "since": "1.0",
+  "level": "schema",
+  "schema": "gbld0516-type-cycle.schema.lode",
+  "type": "T",
+  "diagnostics": [
+    {
+      "code": "GBLD0516",
+      "line": 2,
+      "column": 9,
+      "source": "schema"
+    }
+  ]
+}

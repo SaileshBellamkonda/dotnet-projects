@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Lode.AspNetCore.Tests
+	Runs endpoints with Lode bodies and results in an in-memory test server.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<FrameworkReference Include="Microsoft.AspNetCore.App" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Microsoft.AspNetCore.TestHost" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<!-- The system under test. -->
+		<ProjectReference Include="..\..\..\..\src\foundation\Lode\AspNetCore\Lode.AspNetCore.csproj" />
+		<ProjectReference Include="..\..\..\..\src\foundation\Lode\Generators\Lode.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+	</ItemGroup>
+
+	<ItemGroup Label="Package Usings">
+		<Using Include="Microsoft.AspNetCore.Builder" />
+		<Using Include="Microsoft.AspNetCore.Http" />
+		<Using Include="Microsoft.AspNetCore.TestHost" />
+		<Using Include="Microsoft.Extensions.DependencyInjection" />
+	</ItemGroup>
+</Project>

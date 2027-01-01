@@ -1,0 +1,8 @@
+{
+  "since": "1.0",
+  "level": "expressions",
+  "profile": "full",
+  "imports": {
+    "a": "gram-import-comments.ref-a.lode"
+  }
+}

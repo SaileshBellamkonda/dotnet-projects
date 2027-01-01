@@ -1,0 +1,8 @@
+%lode 1
+name: "orders-api"
+env: "prod"
+replicas: 3
+build-id: @uuid("3f2b8c1e-4d5a-4c7e-9a10-2b6f0d8e7a11")
+allowed-ips: [@ip("10.0.0.1")]
+listen { host: "0.0.0.0"; port: 70000 }
+routes: [@Get({ path: "orders"; handler: "List" })]

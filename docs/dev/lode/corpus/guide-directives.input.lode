@@ -1,0 +1,4 @@
+%lode 1
+%schema "orders.schema.lode#Config"
+
+name: "orders-api"

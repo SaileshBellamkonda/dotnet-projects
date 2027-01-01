@@ -1,0 +1,14 @@
+{
+  "since": "1.0",
+  "level": "core",
+  "options": {
+    "MaxStringBytes": 3
+  },
+  "diagnostics": [
+    {
+      "code": "GBLD0013",
+      "line": 1,
+      "column": 4
+    }
+  ]
+}

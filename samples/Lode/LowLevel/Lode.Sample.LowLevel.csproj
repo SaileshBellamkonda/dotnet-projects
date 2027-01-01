@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Lode.Sample.LowLevel
+	Reads a document into the document model, walks it, edits it and writes it back, without any C# types of its own.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>Sample use of Utf8LodeReader, LodeWriter and the Lode document model.</Description>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\src\foundation\Lode\Lode.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<Content Include="service.lode" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+</Project>

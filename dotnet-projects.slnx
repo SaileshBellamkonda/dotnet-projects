@@ -110,6 +110,14 @@
     <Project Path="src/foundation/Logging/Abstractions/Logging.Abstractions.csproj" />
     <Project Path="src/foundation/TextExtract/TextExtract.csproj" />
   </Folder>
+  <Folder Name="/src/foundation/Lode/">
+    <Project Path="src/foundation/Lode/Lode.csproj" />
+    <Project Path="src/foundation/Lode/AspNetCore/Lode.AspNetCore.csproj" />
+    <Project Path="src/foundation/Lode/Generators/Lode.Generators.csproj" />
+    <Project Path="src/foundation/Lode/Http/Lode.Http.csproj" />
+    <Project Path="src/foundation/Lode/Expressions/Lode.Expressions.csproj" />
+    <Project Path="src/foundation/Lode/Schema/Lode.Schema.csproj" />
+  </Folder>
   <Folder Name="/src/foundation/Ui/">
     <Project Path="src/foundation/Ui/Ui.csproj" />
     <Project Path="src/foundation/Ui/Abstractions/Ui.Abstractions.csproj" />
@@ -380,6 +388,17 @@
     <Project Path="benchmark/workflow/Store/PostgreSQL/Workflow.Store.PostgreSQL.Benchmarks.csproj" />
   </Folder>
   <Folder Name="/samples/" />
+  <Folder Name="/samples/Lode/">
+    <Project Path="samples/Lode/AppConfig/Lode.Sample.AppConfig.csproj" />
+    <Project Path="samples/Lode/Expressions/Lode.Sample.Expressions.csproj" />
+    <Project Path="samples/Lode/HttpClientDemo/Lode.Sample.HttpClientDemo.csproj" />
+    <Project Path="samples/Lode/JsonConverter/Lode.Sample.JsonConverter.csproj" />
+    <Project Path="samples/Lode/LowLevel/Lode.Sample.LowLevel.csproj" />
+    <Project Path="samples/Lode/MinimalApi/Lode.Sample.MinimalApi.csproj" />
+    <Project Path="samples/Lode/NativeAot/Lode.Sample.NativeAot.csproj" />
+    <Project Path="samples/Lode/Polymorphism/Lode.Sample.Polymorphism.csproj" />
+    <Project Path="samples/Lode/SchemaValidation/Lode.Sample.SchemaValidation.csproj" />
+  </Folder>
   <Folder Name="/samples/NetTiller/">
     <Project Path="samples/NetTiller/ArchiveAndCompliance/NetTiller.ArchiveAndCompliance.csproj" />
     <Project Path="samples/NetTiller/FileTransfer/NetTiller.FileTransfer.csproj" />
@@ -542,6 +561,16 @@
   <Folder Name="/test/foundation/ContainerLab/">
     <Project Path="test/foundation/ContainerLab/ContainerLab.Tests.csproj" />
     <Project Path="test/foundation/ContainerLab/Testing/ContainerLab.Testing.csproj" />
+  </Folder>
+  <Folder Name="/test/foundation/Lode/">
+    <Project Path="test/foundation/Lode/Lode.Tests.csproj" />
+    <Project Path="test/foundation/Lode/AspNetCore/Lode.AspNetCore.Tests.csproj" />
+    <Project Path="test/foundation/Lode/Generators/Lode.Generators.Tests.csproj" />
+    <Project Path="test/foundation/Lode/Http/Lode.Http.Tests.csproj" />
+    <Project Path="test/foundation/Lode/Expressions/Lode.Expressions.Tests.csproj" />
+    <Project Path="test/foundation/Lode/Schema/Lode.Schema.Tests.csproj" />
+    <Project Path="test/foundation/LodeAspNetCoreAotSmoke/Lode.AspNetCore.AotSmoke.csproj" />
+    <Project Path="test/foundation/LodeAotSmoke/Lode.AotSmoke.csproj" />
   </Folder>
   <Folder Name="/test/foundation/Ui/">
     <Project Path="test/foundation/Ui/Ui.Tests.csproj" />

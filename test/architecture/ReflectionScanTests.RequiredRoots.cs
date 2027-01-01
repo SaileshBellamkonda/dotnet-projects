@@ -5,7 +5,7 @@
 
 namespace GoldBull.Architecture;
 
-public partial class ReflectionScanTests
+public sealed partial class ReflectionScanTests
 {
 	/// <summary>
 	/// Control: a scan that found no file below Core, below the approval, below the audit chain, below the deny lists, below the policy engine, below Health, below Inventory, below Leasing, below Management, below Profiles, below Protocol, below Resilience or below Testing is itself a finding, so the rule cannot pass on an
@@ -88,8 +88,8 @@ public partial class ReflectionScanTests
 		Assert.Empty(requiredAndPresent);
 		Assert.Equal(["src/nettiller/Core", "src/nettiller/Governance/Approval", "src/nettiller/Governance/AuditChain", "src/nettiller/Governance/DenyLists", "src/nettiller/Governance/PolicyEngine", "src/nettiller/Health", "src/nettiller/Inventory", "src/nettiller/Leasing", "src/nettiller/Management", "src/nettiller/Profiles", "src/nettiller/Protocol", "src/nettiller/Resilience", "src/nettiller/Testing"], ReflectionRules.RequiredRootsFor(driversRootRequired: false));
 		Assert.Equal(["src/nettiller/Core", "src/nettiller/Governance/Approval", "src/nettiller/Governance/AuditChain", "src/nettiller/Governance/DenyLists", "src/nettiller/Governance/PolicyEngine", "src/nettiller/Health", "src/nettiller/Inventory", "src/nettiller/Leasing", "src/nettiller/Management", "src/nettiller/Profiles", "src/nettiller/Protocol", "src/nettiller/Resilience", "src/nettiller/Testing", "src/nettiller/Drivers"], ReflectionRules.RequiredRootsFor(driversRootRequired: true));
-		Assert.Equal(["src/foundation/TextExtract", "src/nettiller/Drivers"], ReflectionRules.OptionalRootsFor(driversRootRequired: false));
-		Assert.Equal(["src/foundation/TextExtract"], ReflectionRules.OptionalRootsFor(driversRootRequired: true));
+		Assert.Equal(["src/foundation/TextExtract", "src/foundation/Lode", "src/nettiller/Drivers"], ReflectionRules.OptionalRootsFor(driversRootRequired: false));
+		Assert.Equal(["src/foundation/TextExtract", "src/foundation/Lode"], ReflectionRules.OptionalRootsFor(driversRootRequired: true));
 		Assert.Single(ReflectionRules.RequiredRoots.Concat(ReflectionRules.OptionalRoots), static root => string.Equals(root, "src/nettiller/Drivers", StringComparison.Ordinal));
 	}
 
@@ -142,7 +142,7 @@ public partial class ReflectionScanTests
 
 		// Assert
 		Assert.Equal(11, vendors.Count);
-		Assert.True(unscanned.Count == 0, ViolationMessage.Describe("Vendor driver projects without a scanned source", unscanned));
+		ViolationMessage.AssertNone("Vendor driver projects without a scanned source", unscanned);
 	}
 
 	/// <summary>

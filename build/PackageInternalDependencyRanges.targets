@@ -30,13 +30,22 @@
 	at pack time rather than by nuget.org. It only inspects dependencies whose id starts with $(RootNamespacePrefix):
 	external PackageReference dependencies (Npgsql, Serilog, etc.) are also emitted as bare versions and are not
 	part of what this file is trying to bound.
+
+	A folder whose packages work only at one version opts in from its Directory.Build.props with two properties:
+	ExactVersionDependencyRoot (a reference to a project below it becomes "[3.0.0]") and ExactVersionDependencyIdPrefix
+	(the verify target then requires that form of every dependency whose id starts with it). Both apply to references
+	between packages of the folder only; a reference out of it keeps the range.
 -->
 <Project>
 	<Target Name="BoundInternalProjectReferenceDependencyVersions" AfterTargets="_GetProjectReferenceVersions"
 			BeforeTargets="GenerateNuspec" Condition=" '$(IsPackable)' == 'true' ">
 		<ItemGroup>
 			<_ProjectReferencesWithVersions>
-				<ProjectVersion Condition=" '%(_ProjectReferencesWithVersions.ProjectVersion)' != '' ">[%(ProjectVersion), $(NextMajorVersion).0.0)</ProjectVersion>
+				<IsExactVersion Condition=" '$(ExactVersionDependencyRoot)' != '' And $(MSBuildProjectFullPath.StartsWith('$(ExactVersionDependencyRoot)')) And $([System.String]::new('%(FullPath)').StartsWith('$(ExactVersionDependencyRoot)')) ">true</IsExactVersion>
+			</_ProjectReferencesWithVersions>
+			<_ProjectReferencesWithVersions>
+				<ProjectVersion Condition=" '%(_ProjectReferencesWithVersions.ProjectVersion)' != '' And '%(_ProjectReferencesWithVersions.IsExactVersion)' == 'true' ">[%(ProjectVersion)]</ProjectVersion>
+				<ProjectVersion Condition=" '%(_ProjectReferencesWithVersions.ProjectVersion)' != '' And '%(_ProjectReferencesWithVersions.IsExactVersion)' != 'true' ">[%(ProjectVersion), $(NextMajorVersion).0.0)</ProjectVersion>
 			</_ProjectReferencesWithVersions>
 		</ItemGroup>
 	</Target>
@@ -51,16 +60,25 @@
 				Condition=" Exists('$(_InternalDependencyRangeNuspecPath)') ">
 			<Output TaskParameter="Result" ItemName="_InternalDependencyRangeVersions" />
 		</XmlPeek>
+		<XmlPeek XmlInputPath="$(_InternalDependencyRangeNuspecPath)"
+				Query="//*[local-name()='dependency' and starts-with(@id,'$(ExactVersionDependencyIdPrefix)')]/@version"
+				Condition=" '$(ExactVersionDependencyIdPrefix)' != '' And Exists('$(_InternalDependencyRangeNuspecPath)') ">
+			<Output TaskParameter="Result" ItemName="_ExactDependencyVersions" />
+		</XmlPeek>
 		<ItemGroup>
-			<!-- A bounded range always contains a comma-separated lower/upper pair; a bare version never does. -->
+			<_InexactDependency Include="%(_ExactDependencyVersions.Identity)"
+				Condition=" !$([System.Text.RegularExpressions.Regex]::IsMatch('%(_ExactDependencyVersions.Identity)', '^\[[^,\]]+\]$')) " />
+			<!-- A bare version has neither a comma nor the brackets of an exact version. -->
 			<_UnboundedInternalDependency Include="%(_InternalDependencyRangeVersions.Identity)"
-				Condition=" !$([MSBuild]::ValueOrDefault('%(_InternalDependencyRangeVersions.Identity)', '').Contains(',')) " />
+				Condition=" !$([System.Text.RegularExpressions.Regex]::IsMatch('%(_InternalDependencyRangeVersions.Identity)', ',|^\[')) " />
 			<!-- Only the text after the comma: a prerelease lower bound carries a '-' too. -->
 			<_PrereleaseUpperBoundInternalDependency Include="%(_InternalDependencyRangeVersions.Identity)"
 				Condition=" $([System.Text.RegularExpressions.Regex]::IsMatch('%(_InternalDependencyRangeVersions.Identity)', ',.*-')) " />
 		</ItemGroup>
 		<Error Condition=" '@(_UnboundedInternalDependency)' != '' "
 				Text="BoundInternalProjectReferenceDependencyVersions did not apply to one or more dependencies in $(_InternalDependencyRangeNuspecPath): @(_UnboundedInternalDependency). This usually means the .NET SDK renamed or removed the private _GetProjectReferenceVersions target this hook relies on - see build/PackageInternalDependencyRanges.targets." />
+		<Error Condition=" '@(_InexactDependency)' != '' "
+				Text="Dependencies on $(ExactVersionDependencyIdPrefix)* in $(_InternalDependencyRangeNuspecPath) must have the exact form [x.y.z]: @(_InexactDependency, '; '). See build/PackageInternalDependencyRanges.targets." />
 		<Error Condition=" '@(_PrereleaseUpperBoundInternalDependency)' != '' "
 				Text="One or more dependencies in $(_InternalDependencyRangeNuspecPath) have a prerelease upper bound, which nuget.org rejects: @(_PrereleaseUpperBoundInternalDependency, '; '). See build/PackageInternalDependencyRanges.targets." />
 	</Target>

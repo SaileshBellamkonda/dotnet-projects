@@ -1,0 +1,1 @@
+service:{billing:{port:8080};shipping:{port:8081}};log:{level:"info";file:"a.log"}

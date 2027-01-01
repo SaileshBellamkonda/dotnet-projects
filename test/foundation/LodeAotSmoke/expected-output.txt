@@ -1,0 +1,56 @@
+severity 0: Info
+severity 1: Warning
+severity 2: Error
+read: Circle { R = 2.5 } Matte x 2026-12-12T07:30:00.0000000Z 2
+name: "wheel"
+shape: @Circle({
+  r: 2.5
+})
+finish: "Matte"
+mark: "x"
+drawn: 2026-12-12T07:30:00Z
+layers: [
+  2
+  1
+]
+catalog: layout: [   "Left"   "Top" ] names: [   "a"   "b" ] frozen: [   1 ] array: [   1   2 ] stack: [   2   1 ] queue: [   1   2 ] sorted: {   "1": "a"   "2": "b" } finishes: {   Matte: 1 } data: b"AQID" pair: [   1   "a" ] long: [   1   2   3   4   5   6   7   8 ] entry: {   key: "id"   value: "x" } version: "1.2" endPoint: "[::1]:80" network: "10.0.0.0/8" pattern: {   pattern: "a+"   options: [     "IgnoreCase"   ] } 
+refused: GBLD0306 1:19 True
+written: True
+name: "gate"
+ports: [
+  80
+  443
+]
+wait: 1min30s
+data: b"AQID"
+at: 2026-12-12T09:30:00+02:00
+ratio: 19.90
+id: @uuid("3f2b8c1e-4d5a-4c7e-9a10-2b6f0d8e7a11")
+kind: @Disc({
+  r: 1
+})
+
+json diagnostics: 0
+{"name":"gate","ports":[80,443],"ratio":19.90,"wait":"00:01:30","data":"AQID"}
+from json: True
+name: "gate"
+ports: [
+  80
+  443
+]
+ratio: 19.90
+wait: "00:01:30"
+data: "AQID"
+
+GBLD0302 1:7 duplicate key a
+evaluated: True open:[887];name:"svc-2";wait:1min30s;merged:{a:1;b:true}
+GBLD0402 2:5 reference cycle: a -> b -> a
+validated: True name:"api";port:8080;mode:"safe";replicas:1
+validated: False
+GBLD0503 1:7 name API does not match ^[a-z-]+$
+GBLD0502 1:20 port 70000 is outside 1..65535
+GBLD0506 1:27 extra unknown field extra
+validated: False
+GBLD0507 1:1 - rule failed: (replicas < 10 || mode == "safe")
+file resolver: GBLD0512
+http resolver: Blocked

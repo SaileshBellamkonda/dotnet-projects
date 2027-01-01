@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<!--
+		Generators/, Expressions/, Schema/, AspNetCore/ and Http/ hold the test projects of the nested projects, so they are
+		removed from every default item glob. Without this, this assembly would compile their sources and generated files as
+		its own.
+	-->
+	<ItemGroup>
+		<Compile Remove="Generators\**\*" />
+		<Content Remove="Generators\**\*" />
+		<EmbeddedResource Remove="Generators\**\*" />
+		<None Remove="Generators\**\*" />
+
+		<Compile Remove="Expressions\**\*" />
+		<Content Remove="Expressions\**\*" />
+		<EmbeddedResource Remove="Expressions\**\*" />
+		<None Remove="Expressions\**\*" />
+
+		<Compile Remove="Schema\**\*" />
+		<Content Remove="Schema\**\*" />
+		<EmbeddedResource Remove="Schema\**\*" />
+		<None Remove="Schema\**\*" />
+
+		<Compile Remove="AspNetCore\**\*" />
+		<Content Remove="AspNetCore\**\*" />
+		<EmbeddedResource Remove="AspNetCore\**\*" />
+		<None Remove="AspNetCore\**\*" />
+
+		<Compile Remove="Http\**\*" />
+		<Content Remove="Http\**\*" />
+		<EmbeddedResource Remove="Http\**\*" />
+		<None Remove="Http\**\*" />
+	</ItemGroup>
+
+	<!-- The conformance corpus lives beside the contributor docs and is copied next to the tests, which read it. -->
+	<ItemGroup>
+		<Content Include="..\..\..\docs\dev\lode\corpus\**\*" Link="corpus\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\src\foundation\Lode\Lode.csproj" />
+	</ItemGroup>
+</Project>

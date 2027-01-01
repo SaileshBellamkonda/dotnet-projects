@@ -1,0 +1,10 @@
+{
+  "since": "1.0",
+  "level": "expressions",
+  "profile": "full",
+  "hostFunctions": {
+    "host.env": {
+      "returns": "\"prod\""
+    }
+  }
+}

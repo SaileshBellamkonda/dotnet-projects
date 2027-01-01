@@ -1,0 +1,18 @@
+%lode 1
+
+"GoldBull.Lode.Shape" {
+  default: "Circle"
+  tags {
+    "Circle" {
+      type: "GoldBull.Lode.Circle"
+      payload: "record"
+      aliases: [
+        "Disc"
+      ]
+    }
+    "Rect" {
+      type: "GoldBull.Lode.Rect"
+      payload: "record"
+    }
+  }
+}

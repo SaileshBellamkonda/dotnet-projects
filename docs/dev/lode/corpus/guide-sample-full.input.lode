@@ -1,0 +1,25 @@
+%lode 1
+%profile full
+%schema "orders.schema.lode#Config"
+
+name: "orders-api"
+env: (host.env("DEPLOY_ENV") ?? "dev")
+replicas: (env == "prod" ? 3 : 1)
+timeout: (30s * (env == "prod" ? 2 : 1))
+build-id: @uuid(host.env("BUILD_ID"))
+allowed-ips: ([@ip("10.0.0.1")] + extra-ips)
+
+let extra-ips: [@ip("10.0.0.2")]
+
+listen {
+  host: "0.0.0.0"
+  port: (base-port + replicas)
+}
+let base-port: 8000
+
+let endpoints: ["orders", "customers", "invoices"]
+routes: ([for e in endpoints:
+  @Get({ path: t"/${e}"; handler: t"List-${e}" })
+])
+
+url: t"http://${listen.host}:${listen.port}/"

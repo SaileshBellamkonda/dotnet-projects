@@ -1,0 +1,4 @@
+%lode 1
+
+serviceName: "orders-api"
+stage: "Production

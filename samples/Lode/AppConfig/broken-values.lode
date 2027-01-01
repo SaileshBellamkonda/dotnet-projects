@@ -1,0 +1,11 @@
+%lode 1
+
+serviceName: "orders-api"
+stage: "Live"
+requestTimeout: "90 seconds"
+startsAt: 2027-01-01T09:00:00+01:00
+signingKey: b"c2FtcGxlLW9ubHkta2V5"
+retries: 3
+logging {
+  level: "Warning"
+}

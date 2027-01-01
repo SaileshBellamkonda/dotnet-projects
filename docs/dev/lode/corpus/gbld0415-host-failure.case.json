@@ -1,0 +1,17 @@
+{
+  "since": "1.0",
+  "level": "expressions",
+  "profile": "full",
+  "hostFunctions": {
+    "host.fail": {
+      "fails": true
+    }
+  },
+  "diagnostics": [
+    {
+      "code": "GBLD0415",
+      "line": 1,
+      "column": 5
+    }
+  ]
+}

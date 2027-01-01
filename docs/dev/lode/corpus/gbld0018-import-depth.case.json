@@ -1,0 +1,20 @@
+{
+  "since": "1.0",
+  "level": "expressions",
+  "profile": "full",
+  "options": {
+    "MaxImportDepth": 1
+  },
+  "imports": {
+    "a.lode": "gbld0018-import-depth.ref-a.lode",
+    "b.lode": "gbld0018-import-depth.ref-b.lode"
+  },
+  "diagnostics": [
+    {
+      "code": "GBLD0018",
+      "line": 1,
+      "column": 1,
+      "source": "a.lode"
+    }
+  ]
+}

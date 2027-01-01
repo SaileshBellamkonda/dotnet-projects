@@ -1,0 +1,7 @@
+%lode 1
+motd: """
+    Welcome to orders-api.
+      Indented lines keep their extra indent.
+    Last line.
+    """
+description: "one line"

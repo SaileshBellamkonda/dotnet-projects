@@ -1,0 +1,12 @@
+{
+  "since": "1.0",
+  "level": "schema",
+  "validate": true,
+  "diagnostics": [
+    {
+      "code": "GBLD0511",
+      "line": 1,
+      "column": 9
+    }
+  ]
+}

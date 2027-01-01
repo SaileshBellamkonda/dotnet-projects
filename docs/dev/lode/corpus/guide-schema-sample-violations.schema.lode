@@ -1,0 +1,25 @@
+%lode 1
+
+type Env: "dev" | "staging" | "prod"
+
+type Handler: {
+  path: string & =~"^/[a-z0-9/{}-]*$"
+  handler: string & len(1..64)
+}
+
+type Route: @Get(Handler) | @Post(Handler) | @Delete(Handler)
+
+type Config: {
+  name: string & len(1..64)
+  env: Env = "dev"
+  replicas: int & 1..50 = 1
+  timeout: duration & 1s..5min = 30s
+  started?: datetime
+  build-id: uuid
+  allowed-ips: list<ip> & len(1..32)
+  listen: { host: string = "127.0.0.1"; port: int & 1..65535 }
+  routes: list<Route> & len(>= 1)
+  url?: string
+}
+where (env != "prod" || replicas >= 2)
+where (timeout <= 1min || replicas >= 3)
