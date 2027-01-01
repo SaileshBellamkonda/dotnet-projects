@@ -2,4 +2,4 @@
 
 Runs builds and tests, reads their diagnostics and selects the tests that a change affects.
 
-This package is in development. So far it reads the SARIF 2.1 error log of a compilation and the errors of a build log.
+This package is in development. So far it makes a build write a SARIF 2.1 error log per project and reads those logs and the errors of a build log.

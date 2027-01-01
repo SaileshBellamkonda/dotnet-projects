@@ -43,7 +43,7 @@ public static class SarifReader
 		}
 		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException or InvalidDataException or InvalidOperationException)
 		{
-			return result;
+			return result with { Detail = $"The SARIF log '{path}' is missing or is not a SARIF 2.1.0 log." };
 		}
 	}
 

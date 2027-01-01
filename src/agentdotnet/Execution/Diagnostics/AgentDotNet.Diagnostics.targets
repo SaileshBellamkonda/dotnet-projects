@@ -1,0 +1,25 @@
+<!--
+	Purpose: gives every compile a SARIF error log and records where it is, for agentdotnet.
+	Import Logic: passed as CustomAfterDirectoryBuildTargets, with AgentDotNetManifestDir naming the record folder.
+-->
+<Project>
+	<!-- Before CoreCompile, so that a compile that fails or is up to date is recorded too. -->
+	<Target Name="AgentDotNetRecordErrorLog" BeforeTargets="CoreCompile" Condition=" '$(AgentDotNetManifestDir)' != '' ">
+		<PropertyGroup>
+			<ErrorLog Condition=" '$(ErrorLog)' == '' ">$(IntermediateOutputPath)agentdotnet.sarif,version=2.1</ErrorLog>
+			<_AgentDotNetLogName>$(ErrorLog.Split(',')[0])</_AgentDotNetLogName>
+			<_AgentDotNetLog>$([MSBuild]::NormalizePath($(MSBuildProjectDirectory), $(_AgentDotNetLogName)))</_AgentDotNetLog>
+			<_AgentDotNetEntry>$(MSBuildProjectName)-$([MSBuild]::StableStringHash('$(MSBuildProjectFullPath)|$(Configuration)|$(TargetFramework)'))</_AgentDotNetEntry>
+		</PropertyGroup>
+		<ItemGroup>
+			<!-- A missing log then makes the project compile again; escaped, as a folder name may hold a ';'. -->
+			<CustomAdditionalCompileOutputs Include="$([MSBuild]::Escape($(_AgentDotNetLog)))" />
+			<_AgentDotNetLine Include="project=$([MSBuild]::Escape($(MSBuildProjectFullPath)))" />
+			<_AgentDotNetLine Include="configuration=$(Configuration)" />
+			<_AgentDotNetLine Include="framework=$(TargetFramework)" />
+			<_AgentDotNetLine Include="log=$([MSBuild]::Escape($(_AgentDotNetLog)))" />
+		</ItemGroup>
+		<MakeDir Directories="$([MSBuild]::Escape($(AgentDotNetManifestDir)))" />
+		<WriteLinesToFile File="$([MSBuild]::Escape($([System.IO.Path]::Combine($(AgentDotNetManifestDir), '$(_AgentDotNetEntry).entry'))))" Lines="@(_AgentDotNetLine)" Overwrite="true" />
+	</Target>
+</Project>
