@@ -109,7 +109,7 @@ in which no test is left to run fails.
 | Group | Test projects |
 |---|---|
 | `architecture` | `Architecture.Tests`: the rules of the repository itself. |
-| `foundation`, `foundation-containers` | `test/foundation` (`WinNative.Tests` excepted), the database deployment tool, the TextExtract converter app with the lint of the bundled templates, and the SSH command-line tool; `foundation-containers` holds the projects that wait for containers. |
+| `foundation`, `foundation-containers` | `test/foundation` (`WinNative.Tests` excepted), the database deployment tool, the TextExtract converter app with the lint of the bundled templates, the SSH command-line tool and the `agentdotnet` tool; `foundation-containers` holds the projects that wait for containers. |
 | `workflow`, `workflow-store`, `workflow-api`, `workflow-store-http` | `test/workflow`, the Workflow Server app, the agent samples and the workflow demo: `workflow-store` holds the stores, FTP and mail, the last two one long suite each. |
 | `dtfx-logmgmt-servicenow`, `opsrotaplus` | The tests of the products, their apps and samples; three small products share a job. |
 | `ssh`, `ssh-system`, `ssh-server`, `ssh-interop`, `ssh-root` | `test/ssh` without the `Category=Pending` cases: the tests that need SYSTEM on Windows run in `ssh-system`, `ssh-server` holds the server side, `ssh-interop` those against OpenSSH, `ssh-root` those that need root in a throwaway container. |
@@ -119,6 +119,7 @@ in which no test is left to run fails.
 | `clab-<lab>`, `clab-dtfx-<lab>`, `live-<lab>` | The ContainerLab tiers, one lab family per group; the mixed family has a second group, `-linkfault`, for some of its link-fault tests. |
 | `berth-core`, `berth-data`, `berth-search`, `berth-cloud`, `berth-messaging` | `test/berth` on the Docker of Ubuntu, Linux only ([Berth tests](#berth-tests-and-expected-skips)). |
 | `berth-nerdctl-*`, `berth-core-*`, `berth-modules-<leg>`, `berth-selection`, `berth-network-*`, `berth-windows-engine` | `test/berth` on the other runtimes. |
+| `agentdotnet` | `test/agentdotnet`. |
 | `winnative` | `WinNative.Tests`, on Windows from the Windows build. |
 
 #### Windows runs

@@ -35,6 +35,7 @@ src/
 ├── sap/           # The SAP product: SAP GUI scripting and SAP .NET Connector helpers
 ├── ssh/           # The SSH product: SSH-2 client and server libraries written from specifications (under development)
 ├── berth/         # The Berth product: throwaway test containers driven through an engine's command line
+├── agentdotnet/   # The AgentDotNet product: build and test feedback on C# solutions (under development)
 └── apps/          # Composition roots only — every project here is runnable (a hosted browser client counts)
 
 samples/           # Demo hosts (Web, Ui: an application on the UI shell), NetTiller and SSH samples (console programs and libraries of verbs)
@@ -45,7 +46,7 @@ benchmark/         # Mirrors test/: benchmarks of the libraries, run by hand
 
 `src/foundation/` holds every project with no product knowledge: `Cli`, `CodeTools`, `Compliance.Abstractions`,
 `Connections` (with `Connections.Abstractions` and `Connections.PostgreSQL`), `ContainerLab`, `ContainerRuntimes`, `Http`, `Json`, `Logging.Abstractions`, `Lode`, `Lode.Generators`, `Lode.Expressions`, `Lode.Schema`, `Lode.AspNetCore`, `Lode.Http`, `PostgreSQL`,
-`TextExtract`, `Ui`, `Ui.Abstractions`, `Ui.Shell`, `Ui.Shell.Server`, `Utils`, `WinNative`. Each of the nine
+`TextExtract`, `Ui`, `Ui.Abstractions`, `Ui.Shell`, `Ui.Shell.Server`, `Utils`, `WinNative`. Each of the ten
 product folders holds that product's own contracts, implementations, and (where applicable) presentation
 projects. For example, `src/workflow/` alone contains the engine (`Workflow`, `Workflow.Abstractions`), its REST
 API and client (`Workflow.Api`, `Workflow.Api.Client`), the step libraries
@@ -63,6 +64,10 @@ signers, audit and server operations. Each project and what it references is lis
 `src/berth/` holds the core `Berth` (in `Core/`), one `Berth.Modules.<Name>` project per module under `Modules/`, and
 the xunit helpers `Berth.Xunit` and `Berth.XunitV3`. It is a modified copy of Testcontainers for .NET
 ([Berth and its upstream](#berth-and-its-upstream)); how to use it is in [the Berth guide](../guide/berth/index.md).
+
+`src/agentdotnet/` holds the AgentDotNet libraries: `Abstractions`, `Annotations`, `Analyzers`, `Concurrency`,
+`Execution`, `Mcp`, `Verification` and `Workspace`. Its command line tool is `src/apps/Cli/AgentDotNet`. The projects are
+still skeletons; [the AgentDotNet design](agentdotnet/README.md) says what each one is to hold.
 
 The engines are driven by the foundation library `ContainerRuntimes` (`src/foundation/ContainerRuntimes`), which other
 foundation projects and products can use without Berth: `IContainerRuntime` and its operations, one class per runtime, the
@@ -89,7 +94,7 @@ project. This is enforced in code by `test/architecture/ProjectReferenceGraph.cs
 |------|------|---------|
 | **Foundation** | Project sits under `src/foundation/` | A dependency-sink utility with no product knowledge. Referenceable from every product, and itself referencing only other Foundation projects. |
 | **Contract** | Project name ends `.Abstractions` | Holds the interfaces its product's implementation satisfies, e.g. `Workflow.Abstractions` (the workflow product's storage SPI, and the shared infrastructure meter the storage providers and step libraries report on). |
-| **App** | Project sits under `src/apps/` | A runnable composition root. Not published, with two exceptions: the converter application `Apps.Cli.TextExtract` ships as the .NET tool `textextract` and the database deployment application `Apps.Cli.Database` as the .NET tool `goldbull-db` ([Package Management Rules](#package-management-rules)). Exempt from the cross-product rule every other tier enforces, since wiring DI across products is exactly what a composition root is for. A hosted browser client (the Blazor WebAssembly half that its server host serves, such as `Apps.Workflow.Wasm`) counts as runnable: it is the composition root of what runs in the browser, although it is not started on its own. |
+| **App** | Project sits under `src/apps/` | A runnable composition root. Not published, with three exceptions: the converter application `Apps.Cli.TextExtract` ships as the .NET tool `textextract`, the database deployment application `Apps.Cli.Database` as the .NET tool `goldbull-db` and the AgentDotNet application `Apps.Cli.AgentDotNet` as the .NET tool `agentdotnet` ([Package Management Rules](#package-management-rules)). Exempt from the cross-product rule every other tier enforces, since wiring DI across products is exactly what a composition root is for. A hosted browser client (the Blazor WebAssembly half that its server host serves, such as `Apps.Workflow.Wasm`) counts as runnable: it is the composition root of what runs in the browser, although it is not started on its own. |
 | **Library** | Everything else | A concrete implementation within one product, including that product's presentation projects. |
 
 Deriving the tier this way, rather than declaring `<ProjectTier>` per project, means an unclassified project is
@@ -116,6 +121,7 @@ one only an `Apps.*` host consumes.
 | `nettiller` | `NetTiller.Core`, `NetTiller.Profiles`, `NetTiller.Protocol.{NetConf,RestConf,Ssh,Telnet}`, `NetTiller.Templates.TextExtract`, `NetTiller.Drivers`, `NetTiller.Drivers.{Arista,Cisco,Fortinet,Frr,Huawei,Juniper,Linux,MikroTik,Nokia,PaloAlto,Vyos}`, `NetTiller.Health`, `NetTiller.Inventory`, `NetTiller.Inventory.Nautobot`, `NetTiller.Inventory.NetBox`, `NetTiller.Resilience`, `NetTiller.Leasing.InMemory`, `NetTiller.Leasing.PostgreSQL`, `NetTiller.Management.Archive`, `NetTiller.Management.Archive.PostgreSQL`, `NetTiller.Management.Compliance`, `NetTiller.Management.Compliance.Baselines`, `NetTiller.Management.Compliance.Workflow`, `NetTiller.Management.Compliance.Workflow.{Abstractions,Steps}`, `NetTiller.Management.Compliance.DTFx`, `NetTiller.Management.Compliance.DTFx.{Abstractions,Activities}`, `NetTiller.Governance.{Approval,AuditChain,DenyLists,PolicyEngine}`, `NetTiller.Testing`, `NetTiller.ContainerLab`, `NetTiller.Workflow`, `NetTiller.Workflow.Abstractions`, `NetTiller.Workflow.Steps`, `NetTiller.DTFx`, `NetTiller.DTFx.Abstractions`, `NetTiller.DTFx.Activities`, `NetTiller.Protocol.RestConf.Workflow.{Abstractions,Steps}`, `NetTiller.Protocol.RestConf.DTFx.{Abstractions,Activities}` |
 | `berth` | `Berth`, `Berth.Modules.<Name>`, `Berth.Xunit`, `Berth.XunitV3` |
 | `ssh` | `Ssh.Abstractions`, `Ssh.Protocol`, `Ssh.Client`, `Ssh.Server`, `Ssh.Sftp.Client`, `Ssh.Tunnels.Tcp`, `Ssh.Carriers.Tls`, `Ssh.Server.Policy` ([all of them](ssh/README.md)) |
+| `agentdotnet` | `AgentDotNet.Abstractions`, `AgentDotNet.Annotations`, `AgentDotNet.Analyzers`, `AgentDotNet.Concurrency`, `AgentDotNet.Execution`, `AgentDotNet.Mcp`, `AgentDotNet.Verification`, `AgentDotNet.Workspace` |
 | `apps` | `Apps.Cli.MemoryCleaner`, `Apps.Cli.TextExtract`, `Apps.OpsRotaPlus.Server`, `Apps.Workflow.Server`, `Apps.Workflow.Wasm` |
 
 Inside `nettiller`, a project that belongs to a family is named `NetTiller.<Area>.<Name>`: `NetTiller.Protocol.<Name>`,
@@ -365,6 +371,17 @@ whose authority interface is internal. A server with accounts is always separate
 
 Why, and what else is checked for this product: [the SSH libraries](ssh/README.md).
 
+### The agentdotnet product
+
+The `agentdotnet` product follows the general rules, with no sanctioned exception:
+
+- An `agentdotnet` project references only `agentdotnet` and `foundation` projects.
+- No project of another product references an `agentdotnet` project, not even as an analyzer. Apps are exempt, as
+  everywhere.
+- `AgentDotNet.Annotations` and `AgentDotNet.Analyzers` are meant for the product's own projects and samples only.
+
+`ProductArchitectureRuleTests` refuses the cross-product references. It does not judge apps or samples.
+
 ### Blazor UI Layering
 
 `src/foundation/Ui` holds the component kit (`Ui`), the contracts that UI modules and shells share
@@ -399,6 +416,8 @@ the outer project, in `src/` and in `test/`.
   `NetTiller.Protocol.RestConf` and `NetTiller.Protocol.NetConf` declare **zero** `PackageReference`: all seven must stay trivially embeddable regardless of a consumer's own package graph.
 - `Connections.Abstractions` declares **no** `PackageReference` and no `ProjectReference`, so that a step library takes
   the contracts alone (no test checks this).
+- `AgentDotNet.Abstractions` and `AgentDotNet.Annotations` declare **no** `PackageReference`, so that the contracts and
+  the attributes bring no package with them (`ProductArchitectureRuleTests`).
 - `Ui.Abstractions` declares **no** `PackageReference`, `ProjectReference` or `FrameworkReference` of its own: UI modules
   and shells share it, on the server and in the browser (`UiLayeringRuleTests`).
 - Each `OpsRotaPlus.Notifications.<Vendor>` reaches **at most one** distinguishing vendor SDK package (a vendor
@@ -738,9 +757,10 @@ publish, pack and CI): [the build commands](development-process.md#build-command
   SHA-256 repository. Only such a build also maps the paths of the build machine out of the
   assemblies and PDBs, except in the embedded generated source of a Razor component, which names its `.razor` file by
   full path.
-- Two applications are packed, each as a .NET tool: `Apps.Cli.TextExtract` as `textextract` (package
-  `GoldBull.Apps.Cli.TextExtract`) and `Apps.Cli.Database` as `goldbull-db` (package `GoldBull.Apps.Cli.Database`). Each
-  sets `IsPackable` in the `Directory.Build.props` of its folder, not in the project file.
+- Three applications are packed, each as a .NET tool: `Apps.Cli.TextExtract` as `textextract` (package
+  `GoldBull.Apps.Cli.TextExtract`), `Apps.Cli.Database` as `goldbull-db` (package `GoldBull.Apps.Cli.Database`) and
+  `Apps.Cli.AgentDotNet` as `agentdotnet` (package `GoldBull.Apps.Cli.AgentDotNet`). Each sets `IsPackable` in the
+  `Directory.Build.props` of its folder, not in the project file.
 - Every packable project sets its own `<Description>`, not the generic fallback of the root `Directory.Build.props`;
   `PackageDescriptionRuleTests` fails the build otherwise.
 - The `README.md` in a packable project's folder is packed as the package's read-me
@@ -753,7 +773,7 @@ publish, pack and CI): [the build commands](development-process.md#build-command
   one license declaration, so the file is content and not metadata. `Test-PackageContent.ps1` fails for a package
   without either.
 - `PackageTags` is `GoldBull` and a product tag derived from the project's path: the folder below `src/`, the folder below
-  `foundation/` for a foundation library, and the project folder name for the packed app. Project files do not set it.
+  `foundation/` for a foundation library, and the project folder name for a packed app. Project files do not set it.
   `PackageMetadataRuleTests` guards the license and tag properties.
 - The three PostgreSQL store packages carry their schema scripts under `database/postgresql/<schema>/` (their own
   schema and `core`), linked from the repository's folders by their project files and listed in `package-content.json`.

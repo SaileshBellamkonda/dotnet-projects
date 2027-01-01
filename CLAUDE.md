@@ -20,6 +20,7 @@ src/
 ├── sap/          # SAP GUI scripting and SAP .NET Connector helpers
 ├── ssh/          # SSH-2 client and server, from specifications only (docs/dev/ssh/README.md)
 ├── berth/        # throwaway test containers over engine CLIs; a changed copy of testcontainers-dotnet
+├── agentdotnet/  # build and test feedback on C# solutions for agents (docs/dev/agentdotnet/README.md)
 └── apps/         # composition roots only; every project is runnable
 
 test/        # mirrors src/ 1:1 (`.Tests` suffix); test/architecture enforces the rules below
@@ -136,6 +137,8 @@ ssh/               → ssh/ and foundation/ only; never referenced by another pr
                      reach what Ssh.Client reaches); test/nettiller may reference any ssh project; no SSH library; no
                      third-party cryptography package under src/ssh/, except BouncyCastle.Cryptography in
                      Ssh.Algorithms.BouncyCastle
+agentdotnet/       → agentdotnet/ and foundation/ only; no other product references it, not even as an analyzer
+                     (Apps.* exempt)
 protocol packages  ❌  under src/, except from Apps.* and from NetTiller.Protocol.<X>.Workflow.Steps /
                    .DTFx.Activities (their own NetTiller.Protocol.<X> only)
 Apps.*           → anything                    ✅  composition roots wire DI across products
@@ -148,7 +151,8 @@ Apps.*           → anything                    ✅  composition roots wire DI 
 - **Package-weight budget** (check before adding a reference or `InternalsVisibleTo`;
   [full table](docs/dev/architecture.md#package-weight-budget)):
   - No `PackageReference`: `Workflow.Abstractions`, `Ui.Abstractions`, `TextExtract`, `Lode`,
-    `Lode.Expressions`, `Lode.Schema`, `NetTiller.Protocol.Telnet`.
+    `Lode.Expressions`, `Lode.Schema`, `NetTiller.Protocol.Telnet`, `AgentDotNet.Abstractions`,
+    `AgentDotNet.Annotations`.
   - `Logging.Abstractions`, `Compliance.Abstractions`: exactly one (the matching `Microsoft.Extensions` abstractions
     package), no `ProjectReference`.
   - Each `OpsRotaPlus.Notifications.<Vendor>`: at most one vendor SDK.
