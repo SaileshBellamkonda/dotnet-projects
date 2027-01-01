@@ -121,16 +121,18 @@ A running cap works whether or not `Enabled` is on. A step must have room under 
 the two are checked together, so a step never holds one while it waits for the other. The default cap does not apply to
 the empty key; a cap configured for the empty key itself does.
 
-A changed limit, weight or cap applies to every step that no worker holds, including steps that were admitted but not
-yet claimed.
+A changed limit, weight or cap applies to every step that is not claimed, including admitted ones. A step whose lease
+expired, or that was given back for later, keeps its place.
 
 ## Priority
 
 A step is `High`, `Normal` (the default) or `Low`. Only workflow code sets it. Priority comes before fairness: weights
 order the tenants within one level.
 
-Lower levels are not starved. Of every ten claims that one store instance makes, eight start at `High`, one at `Normal`
-and one at `Low`, and a claim that finds nothing at its level takes another one.
+Free room under a limit or cap always goes to the highest level first, so a steady stream of `High` steps can keep
+`Normal` and `Low` ones waiting. Among admitted steps, lower levels are not starved: of every ten claims that one store
+instance makes, eight start at `High`, one at `Normal` and one at `Low`, and a claim that finds nothing at its level
+takes another one.
 
 ## How waiting works
 
@@ -142,13 +144,15 @@ and one at `Low`, and a claim that finds nothing at its level takes another one.
   deployment with remote workers only relies on it. A host that serves a store in another way can call
   `AddWorkflowLimitBackstop`.
 - A rate gives out start times up to 5 seconds ahead. Steps beyond that keep waiting.
-- A newer step does not get a free slot ahead of eligible steps of the same or a higher level that already wait.
+- Without weighted order, a newer step does not get a free slot ahead of eligible waiting steps of the same or a higher
+  level. With it, the order within a level follows the tenants' weights, not age.
 
 ## What you get exactly and what approximately
 
 Exact:
 
-- A limit or cap never has more steps admitted than it allows, so never more are running under a lease.
+- Admission never exceeds a limit or cap. After one is lowered, steps already claimed finish first, so more can run
+  until then.
 - A rate spaces admissions as configured.
 - With one claimer, a backlog is served in weighted order.
 
@@ -189,7 +193,8 @@ client is `IWorkflowLimitApiClient`.
 | `DELETE /{taskHub}/fairness/keys/{key}` | manage | `204`; the key takes the defaults again |
 | `GET /{taskHub}/fairness/usage` | read | running, waiting and oldest wait of the 100 keys with most waiting steps |
 
-A value that breaks a rule is `400`, an unknown hub `404`, and a hub whose store enforces no limits `501`.
+A value that breaks a rule is `400`, an unknown hub, or deleting a limit or key that does not exist, `404`, and a hub
+whose store enforces no limits `501`.
 
 ## Screens
 
