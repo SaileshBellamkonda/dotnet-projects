@@ -1,0 +1,186 @@
+{
+  "$schema": "http://json.schemastore.org/sarif-2.1.0",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "results": [
+        {
+          "ruleId": "CS1030",
+          "ruleIndex": 0,
+          "level": "warning",
+          "message": {
+            "text": "#warning: 'Replace the greeting'"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "file:///workspace/Sample/Sample.cs"
+                },
+                "region": {
+                  "startLine": 7,
+                  "startColumn": 10,
+                  "endLine": 7,
+                  "endColumn": 30
+                }
+              }
+            }
+          ],
+          "properties": {
+            "warningLevel": 1
+          }
+        },
+        {
+          "ruleId": "CS0168",
+          "ruleIndex": 1,
+          "level": "warning",
+          "message": {
+            "text": "The variable 'unused' is declared but never used"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "file:///workspace/Sample/Sample.cs"
+                },
+                "region": {
+                  "startLine": 8,
+                  "startColumn": 13,
+                  "endLine": 8,
+                  "endColumn": 19
+                }
+              }
+            }
+          ],
+          "properties": {
+            "warningLevel": 3
+          }
+        },
+        {
+          "ruleId": "CS0168",
+          "ruleIndex": 1,
+          "level": "warning",
+          "message": {
+            "text": "The variable 'hidden' is declared but never used"
+          },
+          "suppressions": [
+            {
+              "kind": "inSource",
+              "properties": {
+                "suppressionType": "Pragma Directive"
+              }
+            }
+          ],
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "file:///workspace/Sample/Sample.cs"
+                },
+                "region": {
+                  "startLine": 14,
+                  "startColumn": 13,
+                  "endLine": 14,
+                  "endColumn": 19
+                }
+              }
+            }
+          ],
+          "properties": {
+            "warningLevel": 3
+          }
+        },
+        {
+          "ruleId": "CS0029",
+          "ruleIndex": 2,
+          "level": "error",
+          "message": {
+            "text": "Cannot implicitly convert type 'string' to 'int'"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "file:///workspace/Sample/Sample.cs"
+                },
+                "region": {
+                  "startLine": 20,
+                  "startColumn": 16,
+                  "endLine": 20,
+                  "endColumn": 22
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "properties": {
+        "analyzerExecutionTime": "<0.001"
+      },
+      "tool": {
+        "driver": {
+          "name": "Microsoft (R) Visual C# Compiler",
+          "version": "5.9.0-1.26570.119 (13555f31c663b9fca05fc48a172e8be68c334d5c)",
+          "dottedQuadFileVersion": "5.9.0.0",
+          "semanticVersion": "5.9.0",
+          "rules": [
+            {
+              "id": "CS1030",
+              "shortDescription": {
+                "text": "#warning directive"
+              },
+              "helpUri": "https://msdn.microsoft.com/query/roslyn.query?appId=roslyn&k=k(CS1030)",
+              "properties": {
+                "category": "Compiler",
+                "executionTimeInSeconds": "<0.001",
+                "executionTimeInPercentage": "<1",
+                "tags": [
+                  "Compiler",
+                  "Telemetry"
+                ]
+              }
+            },
+            {
+              "id": "CS0168",
+              "shortDescription": {
+                "text": "Variable is declared but never used"
+              },
+              "helpUri": "https://msdn.microsoft.com/query/roslyn.query?appId=roslyn&k=k(CS0168)",
+              "properties": {
+                "category": "Compiler",
+                "isEverSuppressed": "true",
+                "suppressionKinds": [
+                  "inSource"
+                ],
+                "executionTimeInSeconds": "<0.001",
+                "executionTimeInPercentage": "<1",
+                "tags": [
+                  "Compiler",
+                  "Telemetry"
+                ]
+              }
+            },
+            {
+              "id": "CS0029",
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "helpUri": "https://msdn.microsoft.com/query/roslyn.query?appId=roslyn&k=k(CS0029)",
+              "properties": {
+                "category": "Compiler",
+                "executionTimeInSeconds": "<0.001",
+                "executionTimeInPercentage": "<1",
+                "tags": [
+                  "Compiler",
+                  "Telemetry",
+                  "NotConfigurable"
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "columnKind": "utf16CodeUnits"
+    }
+  ]
+}

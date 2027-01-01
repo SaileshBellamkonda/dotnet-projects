@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project Sdk="Microsoft.NET.Sdk">
 	<ItemGroup>
+		<None Update="Diagnostics\TestData\*.sarif" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+
+	<ItemGroup>
 		<ProjectReference Include="..\..\..\src\agentdotnet\Execution\AgentDotNet.Execution.csproj" />
 	</ItemGroup>
 </Project>
