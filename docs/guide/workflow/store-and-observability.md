@@ -254,6 +254,11 @@ documentation states the rules of a store.
 - **Intervals without a start** are counted from the next due time of the schedule, or from the last one when it is
   paused or has ended. A schedule with neither is counted from its creation.
 
+**Step limits** (`IWorkflowLimitStore`): an optional facet for [step limits, priority and fairness](limits.md). A store
+does all of it or none. One that does also answers `true` to `IWorkflowMessageTransport.SupportsStepLimits`; the default
+is `false`, and a step with a limit, a priority or a fairness key then fails with `WorkflowStoreConfigurationException`.
+The HTTP store answers `true` and has no such facet, because the server enforces the limits.
+
 **The engine's clock.** The worker and the client take the `TimeProvider` registered in the host, without a service key,
 and the system clock when none is registered. It drives polling, lease renewal, step attempt timeouts, heartbeats and
 `WaitForCompletionAsync`, sets the due times of timers, retries and schedules, and stamps new instances and turns. The
@@ -347,6 +352,10 @@ it would never deliver. That `404`, and the `501` of a server whose store does n
 from `SendMessagesAsync` as `WorkflowStoreConfigurationException`, with nothing sent. `HttpWorkflowStore` itself always
 claims the capability.
 
+A checkpoint or a send with a step that has a limit, a priority other than `Normal` or a fairness key goes to
+`POST /store/checkpoint/limits` or `POST /store/send-messages/limits`. A server that predates them answers `404` and
+queues nothing ([upgrading](limits.md#upgrading)).
+
 Treat store keys as fully trusted: whoever holds one can write any history ([approvals](authoring-guide.md#approvals)).
 
 ## 8. Observability
@@ -398,6 +407,9 @@ is on), which counts hidden instances too. The scheduler adds `schedule.round.co
 `schedule.missed.count`; none of them is tagged with a schedule id or a workflow name, and the missed count of one round
 stops at 10000. Durations are milliseconds, matching the repo's only other duration
 histograms, not OpenTelemetry's seconds convention, a deliberate, documented exception to keep the repo internally consistent.
+
+A worker whose store enforces limits also reports the gauges `limit.step.waiting` and `limit.step.admitted` and logs
+events 1701 to 1703 ([metrics](limits.md#metrics)).
 
 **Tracing** (`Engine/EngineTracing.cs`): one `ActivitySource` (`"GoldBull.Workflow.Engine"`), a span-name
 vocabulary of `{operation}:{resolved-name}` (`create_workflow:*`, `workflow:*`, `step:*`, `entity:*`, plus the

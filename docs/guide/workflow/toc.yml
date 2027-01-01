@@ -16,6 +16,8 @@
   href: webhooks.md
 - name: Schedules
   href: schedules.md
+- name: Step limits, priority and fairness
+  href: limits.md
 - name: Testing
   href: testing.md
 - name: Analyzers

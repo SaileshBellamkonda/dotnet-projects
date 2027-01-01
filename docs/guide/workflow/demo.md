@@ -179,6 +179,11 @@ there and nowhere else.
 
 The ending of an order id picks a failure: `-retry` makes the first charge fail, `-fail` makes the shipping fail.
 
+The hub also shows [limits and fairness](limits.md). Charges and refunds run under the limit `payments`, at most 2 at a
+time across all orders. Fairness is on with the keys `tenant-a` (weight 3) and `tenant-b` (weight 1): start an order with
+one of them, then open **Limits** to see or change the values. The demo lets the caller choose the key so that the start
+form can offer it. A real host [sets the key itself](limits.md#fairness-keys).
+
 Seeded instances:
 
 - `demo-order-waiting` waits for its carrier. Open each of its two shipments from it (or show hidden instances in the
@@ -234,6 +239,7 @@ something to map or resolve, again after `Build()`.
 | `workflow-maintenance` | The store maintenance of each hub. |
 | `workflow-api` | The REST API and the admin routes. |
 | `workflow-schedules` | The scheduler of each hub and the schedule routes. |
+| `workflow-limits` | The limit and fairness routes. |
 | `workflow-observability` | Telemetry. |
 | `workflow-health` | The health checks. |
 | `workflow-demo-seed` | The seeded instances. |

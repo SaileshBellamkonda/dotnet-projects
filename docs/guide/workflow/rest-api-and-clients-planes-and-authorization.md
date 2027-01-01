@@ -242,6 +242,15 @@ although the other due times were started. The creator and the last editor are t
 of its own. The routes need a keyed `IWorkflowScheduleClient` per hub, which `AddWorkflowClient` registers, and honour
 the same opt-in CORS policy as the control plane.
 
+### Limit routes (opt-in)
+
+`MapWorkflowLimitApi` serves the [step limits and fairness settings](limits.md#rest-routes) of a task hub. Reading takes
+`workflow.limits.read` and changing takes `workflow.limits.manage`. A caller
+[restricted to workflow names](rest-api-and-clients.md#8-restricting-callers-to-workflow-names) gets `403`.
+
+The start and schedule routes accept a `fairnessKey` in the body only with `WorkflowApiOptions.AllowCallerFairnessKey`.
+Otherwise the key comes from `IWorkflowFairnessKeyResolver` ([fairness keys](limits.md#fairness-keys)).
+
 ### Connector routes (opt-in)
 
 `MapWorkflowConnectorApi` serves the [connectors published to a task hub](rest-connectors.md#7-publish-connectors).
@@ -259,10 +268,10 @@ or token itself, and disabling authorization does not switch that check off. See
 ## 3. Authorization model
 
 Authorization is **fine-grained per operation**, not a coarse role model:
-`WorkflowApiPolicies` (`src/workflow/Api/Security/WorkflowApiPolicies.cs`) declares twenty-two named policies:
+`WorkflowApiPolicies` (`src/workflow/Api/Security/WorkflowApiPolicies.cs`) declares twenty-four named policies:
 `workflow.discovery.read`, `workflow.hubs.list`, `workflow.workflows.{list,read,create,control,raiseEvent,purge}`,
 `workflow.logs.read`, `workflow.entities.{read,clean,control,signal}`, `workflow.workers.read`,
-`workflow.approvals.{read,decide}`, `workflow.schedules.{read,manage}`, `workflow.connectors.{read,publish}`, plus the two coarse plane-level policies `workflow.store` and `workflow.admin`, one
+`workflow.approvals.{read,decide}`, `workflow.schedules.{read,manage}`, `workflow.connectors.{read,publish}`, `workflow.limits.{read,manage}`, plus the two coarse plane-level policies `workflow.store` and `workflow.admin`, one
 per route group above. Each requires a scope claim of the same name. Control-plane policies are fine-grained per
 operation. The store and admin planes each have a single policy, because their caller is a worker's or provisioner's
 credential and not a varying human or service scope. `EndpointPolicyCoverageTests` enumerates

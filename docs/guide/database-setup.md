@@ -530,6 +530,7 @@ The script adds what step limits, running caps and priority need:
 While the script builds its indexes on `step_messages`, writes to the step queue wait, so apply it at a quiet time when
 the queue is large. [Grant again](#routine-privileges) after it: the new routines have no earlier grant. A store of an
 older version keeps working on the upgraded schema; the steps it queues have no limit and the Normal priority.
+[Step limits, priority and fairness](workflow/limits.md#upgrading) says how to use them and in which order to upgrade.
 
 ### Workflow script 00012: weighted order
 
