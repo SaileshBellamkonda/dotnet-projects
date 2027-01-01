@@ -38,19 +38,14 @@ internal sealed class EffectAnalyzer : DiagnosticAnalyzer
 			OperationKind.Invocation,
 			OperationKind.MethodReference,
 			OperationKind.PropertyReference,
+			OperationKind.FieldReference,
+			OperationKind.EventReference,
 			OperationKind.ObjectCreation);
 	}
 
 	private static void Analyze(OperationAnalysisContext context)
 	{
-		if (MemberUse.From(context.Operation) is not { } use)
-		{
-			return;
-		}
-
-		DeclaredEffects effects = EffectCatalog.EffectsOf(use);
-
-		if (effects == DeclaredEffects.None
+		if (EffectCatalog.Match(context.Operation, context.ContainingSymbol, context.Compilation) is not var (effects, subject)
 			|| Mentions.IsOnlyNamed(context.Operation)
 			|| EffectDeclaration.Find(context.ContainingSymbol) is not { } declaration
 			|| (declaration.Effects & DeclaredEffects.Unknown) != 0)
@@ -65,7 +60,7 @@ internal sealed class EffectAnalyzer : DiagnosticAnalyzer
 			context.ReportDiagnostic(Diagnostic.Create(
 				DiagnosticDescriptors.UndeclaredEffect,
 				context.Operation.Syntax.GetLocation(),
-				use.Subject,
+				subject,
 				undeclared,
 				declaration.Subject));
 		}

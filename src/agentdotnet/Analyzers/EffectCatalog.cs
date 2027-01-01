@@ -6,16 +6,28 @@
 namespace GoldBull.AgentDotNet.Analyzers;
 
 /// <summary>
-/// Maps what a member use does, as the shared detection sources recognise it, to the kinds of effect.
+/// Maps what an operation does, as the shared detection sources recognise it, to the kinds of effect.
 /// </summary>
 internal static class EffectCatalog
 {
 	/// <summary>
-	/// Says which effects a member use has.
+	/// Finds the effects of an operation. What a member does wins over its being static state.
 	/// </summary>
-	/// <param name="use">The member use.</param>
-	/// <returns>The effects, or <see cref="DeclaredEffects.None"/> when the use has none that is catalogued.</returns>
-	public static DeclaredEffects EffectsOf(MemberUse use)
+	/// <param name="operation">The operation.</param>
+	/// <param name="containingSymbol">The member the operation is declared in.</param>
+	/// <param name="compilation">The compilation being analyzed.</param>
+	/// <returns>The effects and the name a message calls the use by, or <see langword="null"/> when the operation has no catalogued effect.</returns>
+	public static (DeclaredEffects Effects, string Subject)? Match(IOperation operation, ISymbol containingSymbol, Compilation compilation)
+	{
+		if (MemberUse.From(operation) is { } use && EffectsOf(use) is var effects && effects != DeclaredEffects.None)
+		{
+			return (effects, use.Subject);
+		}
+
+		return StaticState.Find(operation, containingSymbol, compilation) is { } state ? (DeclaredEffects.ExternalState, state) : null;
+	}
+
+	private static DeclaredEffects EffectsOf(MemberUse use)
 	{
 		DeclaredEffects effects = DeclaredEffects.None;
 
@@ -29,6 +41,27 @@ internal static class EffectCatalog
 			effects |= DeclaredEffects.Randomness;
 		}
 
-		return effects;
+		if (FileSystemUses.Matches(use))
+		{
+			effects |= DeclaredEffects.FileSystem;
+		}
+
+		if (NetworkUses.Matches(use))
+		{
+			effects |= DeclaredEffects.Network;
+		}
+
+		if (DatabaseUses.Matches(use))
+		{
+			effects |= DeclaredEffects.Database;
+		}
+
+		if (ProcessUses.Matches(use))
+		{
+			effects |= DeclaredEffects.Process;
+		}
+
+		// The tick count is a member of Environment that only reads the clock.
+		return effects == DeclaredEffects.None && HostEnvironmentUses.Matches(use) ? DeclaredEffects.ExternalState : effects;
 	}
 }

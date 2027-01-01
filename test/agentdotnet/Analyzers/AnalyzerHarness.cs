@@ -22,8 +22,14 @@ internal static class AnalyzerHarness
 	private const string USINGS = """
 		using System;
 		using System.Collections.Generic;
+		using System.Data;
+		using System.Data.Common;
 		using System.Diagnostics;
+		using System.IO;
 		using System.Linq;
+		using System.Net;
+		using System.Net.Http;
+		using System.Net.Sockets;
 		using System.Security.Cryptography;
 		using System.Threading.Tasks;
 		using GoldBull.AgentDotNet.Annotations;
