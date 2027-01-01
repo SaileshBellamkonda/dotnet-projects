@@ -7,10 +7,11 @@ using System.Buffers.Binary;
 using System.Collections.Concurrent;
 using System.Security.Cryptography;
 
+using GoldBull.NetTiller.Protocol.Snmp.Codec;
+
 namespace GoldBull.NetTiller.Protocol.Snmp.Security;
 
 /// <summary>Tests of AES privacy.</summary>
-[Trait("Category", "Pending")]
 public sealed class UsmAesCfbTests
 {
 	private const string KEY = "2b7e151628aed2a6abf7158809cf4f3c";
@@ -82,5 +83,39 @@ public sealed class UsmAesCfbTests
 		});
 
 		Assert.Equal(1000, seen.Count);
+	}
+
+	private static readonly SnmpLimits _limits = new();
+
+	private static SnmpV3Message Received(byte[] cipher, string salt) => new()
+	{
+		Security = new UsmSecurityParameters { EngineBoots = 1, EngineTime = 2, PrivacyParameters = UsmVectors.Hex(salt) },
+		EncryptedPdu = cipher,
+	};
+
+	[Fact]
+	public void AScopedPdu_IsEncrypted_AndComesBack()
+	{
+		SnmpScopedPdu scoped = SnmpScopedPdu.Decode(UsmVectors.Hex(UsmVectors.SCOPED), _limits);
+		UsmAesPrivacy privacy = new(0);
+		byte[] key = UsmVectors.Hex(UsmVectors.SHA_NEW);
+
+		byte[] cipher = scoped.Encrypt(privacy, key, 1, 2, UsmVectors.Hex("0000000000000001"), _limits);
+		SnmpScopedPdu back = SnmpScopedPdu.Decrypt(privacy, key, Received(cipher, "0000000000000001"), _limits);
+
+		Assert.Equal(UsmVectors.Hex(UsmVectors.AES_CIPHER), cipher);
+		Assert.Equal(UsmVectors.Hex(UsmVectors.SCOPED), back.Encode(_limits));
+	}
+
+	// A wrong key and a salt of another length are told apart by nothing.
+	[Theory]
+	[InlineData(UsmVectors.SHA_MAPLE, "0000000000000001")]
+	[InlineData(UsmVectors.SHA_NEW, "00000000000001")]
+	public void Decrypt_Failing_GivesOneMessage(string key, string salt)
+	{
+		SnmpDecodeException failure = Assert.Throws<SnmpDecodeException>(
+			() => SnmpScopedPdu.Decrypt(new UsmAesPrivacy(0), UsmVectors.Hex(key), Received(UsmVectors.Hex(UsmVectors.AES_CIPHER), salt), _limits));
+
+		Assert.Equal("The data does not decrypt to a scoped PDU.", failure.Message);
 	}
 }

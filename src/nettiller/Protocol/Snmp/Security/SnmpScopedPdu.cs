@@ -4,6 +4,7 @@
 // ----------------------------------------------------------------------------------
 
 using System.Buffers;
+using System.Security.Cryptography;
 
 using GoldBull.NetTiller.Protocol.Snmp.Codec;
 
@@ -41,6 +42,56 @@ internal sealed record SnmpScopedPdu(ReadOnlyMemory<byte> ContextEngineId, ReadO
 
 		BerReader reader = new(data.Span, limits);
 		return Read(ref reader, limits);
+	}
+
+	/// <summary>Encrypts the scoped PDU and clears the plain encoding.</summary>
+	/// <exception cref="ArgumentNullException"><paramref name="privacy"/> or <paramref name="limits"/> is <see langword="null"/>.</exception>
+	/// <exception cref="ArgumentException">The PDU is not one version 3 has, or a limit is passed.</exception>
+	public byte[] Encrypt(IUsmPrivacy privacy, ReadOnlySpan<byte> localizedKey, int boots, int time, ReadOnlySpan<byte> salt, SnmpLimits limits)
+	{
+		ArgumentNullException.ThrowIfNull(privacy);
+		ArgumentNullException.ThrowIfNull(limits);
+
+		ArrayBufferWriter<byte> output = new();
+		BerWriter writer = new(output, limits);
+		try
+		{
+			Write(writer, limits);
+			writer.Complete();
+			return privacy.Encrypt(localizedKey, boots, time, salt, output.WrittenSpan);
+		}
+		finally
+		{
+			writer.Erase();
+			output.Clear();
+		}
+	}
+
+	/// <summary>Decrypts the scoped PDU of a message, whose code the caller has verified.</summary>
+	/// <remarks>Every way of failing gives the same message, as a wrong key shows only as data that does not decode.</remarks>
+	/// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
+	/// <exception cref="SnmpDecodeException">The data does not decrypt to a scoped PDU.</exception>
+	public static SnmpScopedPdu Decrypt(IUsmPrivacy privacy, ReadOnlySpan<byte> localizedKey, SnmpV3Message message, SnmpLimits limits)
+	{
+		ArgumentNullException.ThrowIfNull(privacy);
+		ArgumentNullException.ThrowIfNull(message);
+		ArgumentNullException.ThrowIfNull(limits);
+
+		byte[] plaintext = [];
+		try
+		{
+			UsmSecurityParameters security = message.Security;
+			plaintext = privacy.Decrypt(localizedKey, security.EngineBoots, security.EngineTime, security.PrivacyParameters.Span, message.EncryptedPdu.Span);
+			return Decode(plaintext, limits);
+		}
+		catch (SnmpDecodeException)
+		{
+			throw new SnmpDecodeException("The data does not decrypt to a scoped PDU.", 0);
+		}
+		finally
+		{
+			CryptographicOperations.ZeroMemory(plaintext);
+		}
 	}
 
 	/// <summary>Writes the scoped PDU.</summary>

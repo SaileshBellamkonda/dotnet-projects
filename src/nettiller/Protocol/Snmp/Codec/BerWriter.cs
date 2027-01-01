@@ -214,6 +214,9 @@ internal sealed class BerWriter
 		_output.Write(_buffer.AsSpan(0, _position));
 	}
 
+	/// <summary>Clears the working buffer, for a message that holds what is to be encrypted.</summary>
+	public void Erase() => Array.Clear(_buffer);
+
 	private static int LengthSize(int length) => length < 0x80 ? 1 : length <= 0xFF ? 2 : length <= 0xFFFF ? 3 : length <= 0xFF_FFFF ? 4 : 5;
 
 	private static void WriteLength(Span<byte> destination, int length)
