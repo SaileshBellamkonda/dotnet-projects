@@ -42,6 +42,7 @@
 			move it together with the Resilience property when the band moves.
 		-->
 		<NuGet_Microsoft_Extensions_Compliance_Version>10.11.1</NuGet_Microsoft_Extensions_Compliance_Version>
+		<NuGet_Microsoft_Build_Version>18.9.6</NuGet_Microsoft_Build_Version>
 		<NuGet_OpenTelemetry_Version>1.21.0</NuGet_OpenTelemetry_Version>
 		<NuGet_Refit_Version>18.2.1</NuGet_Refit_Version>
 		<NuGet_Roslynator_Version>5.1.0</NuGet_Roslynator_Version>
@@ -121,7 +122,20 @@
 		<!-- Microsoft Software License Terms, restricted: test projects only. -->
 		<PackageVersion Include="Microsoft.Azure.Kusto.Data" Version="14.2.1" />
 		<PackageVersion Include="Microsoft.Azure.NotificationHubs" Version="4.2.0" />
+		<!--
+			Code loading and build evaluation of AgentDotNet (all MIT). Move the three MSBuild packages together, no newer than the
+			MSBuild of the SDK: a release without a net10.0 build restores the .NET Framework one (NU1701). A project references
+			them with ExcludeAssets="runtime", because MSBuildLocator takes the assemblies of the installed SDK (MSBL001).
+		-->
+		<PackageVersion Include="Microsoft.Build" Version="$(NuGet_Microsoft_Build_Version)" />
+		<PackageVersion Include="Microsoft.Build.Framework" Version="$(NuGet_Microsoft_Build_Version)" />
+		<PackageVersion Include="Microsoft.Build.Locator" Version="1.11.2" />
+		<!-- Same release line as the Microsoft.CodeAnalysis.CSharp 5.13.0 entry below; not for a project on Roslyn 4.4. -->
+		<PackageVersion Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="5.13.0" />
+		<PackageVersion Include="Microsoft.CodeAnalysis.Workspaces.MSBuild" Version="5.13.0" />
 		<PackageVersion Include="Microsoft.Data.Sqlite" Version="$(NuGet_Microsoft_Extensions_Version)" />
+		<!-- The AgentDotNet concurrency testing helpers (MIT). It carries telemetry, which a user of it has to turn off. -->
+		<PackageVersion Include="Microsoft.Coyote.Test" Version="1.8.0" />
 		<PackageVersion Include="Microsoft.Extensions.Compliance.Abstractions" Version="$(NuGet_Microsoft_Extensions_Compliance_Version)" />
 		<PackageVersion Include="Microsoft.Extensions.Compliance.Redaction" Version="$(NuGet_Microsoft_Extensions_Compliance_Version)" />
 		<PackageVersion Include="Microsoft.Extensions.Configuration" Version="$(NuGet_Microsoft_Extensions_Version)" />
@@ -137,10 +151,13 @@
 		<PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="$(NuGet_Microsoft_Extensions_Version)" />
 		<PackageVersion Include="Microsoft.Extensions.Options" Version="$(NuGet_Microsoft_Extensions_Version)" />
 		<PackageVersion Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="$(NuGet_Microsoft_Extensions_Version)" />
+		<PackageVersion Include="Microsoft.NET.StringTools" Version="$(NuGet_Microsoft_Build_Version)" />
 		<PackageVersion Include="Microsoft.Graph" Version="6.12.0" />
 		<PackageVersion Include="Microsoft.Playwright" Version="1.62.0" />
 		<!-- The package names no licence; the LICENSE file at the commit it records is Apache-2.0. -->
 		<PackageVersion Include="Milvus.Client" Version="2.3.0-preview.1" />
+		<!-- The Model Context Protocol SDK (Apache-2.0). 2.5.0 asks for Microsoft.Extensions 11, above the band pinned here. -->
+		<PackageVersion Include="ModelContextProtocol" Version="2.4.1" />
 		<PackageVersion Include="net-questdb-client" Version="4.0.0" />
 		<PackageVersion Include="Npgsql" Version="10.0.4" />
 		<PackageVersion Include="Npgsql.DependencyInjection" Version="10.0.4" />
@@ -221,6 +238,8 @@
 
 	<ItemGroup Label="Test Dependencies">
 		<PackageVersion Include="bunit" Version="2.15.2" />
+		<!-- Property-based tests (Apache-2.0): test projects only, no package of this repository depends on it. -->
+		<PackageVersion Include="CsCheck" Version="5.0.2" />
 		<PackageVersion Include="Deque.AxeCore.Selenium" Version="4.14.0" />
 		<!--
 			The Docker Engine API client of the NetTiller tests that manage images and containers themselves, brought by

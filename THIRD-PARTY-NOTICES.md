@@ -2073,3 +2073,31 @@ The directory test/ssh/Protocol/Vectors/AesGcm/Wycheproof holds the file aes_gcm
 (https://github.com/C2SP/wycheproof), unmodified. It is used only by the repository's test projects and is not part of any
 package. Wycheproof is licensed under the Apache License, Version 2.0; its upstream LICENSE file is kept beside the file,
 and the full license text is also reproduced in the ntc-templates section above.
+
+## MSBuild and Roslyn libraries of AgentDotNet (repository only, not packaged)
+
+AgentDotNet uses the packages Microsoft.Build, Microsoft.Build.Framework, Microsoft.NET.StringTools and
+Microsoft.Build.Locator (https://github.com/dotnet/msbuild and https://github.com/microsoft/MSBuildLocator), and
+Microsoft.CodeAnalysis.CSharp.Workspaces and Microsoft.CodeAnalysis.Workspaces.MSBuild
+(https://github.com/dotnet/roslyn). They are NuGet dependencies, and none of their files is copied into a package of this
+repository. They are licensed under the MIT License, which their NuGet packages declare; the license text is in the
+upstream repositories.
+
+## Model Context Protocol C# SDK (repository only, not packaged)
+
+AgentDotNet offers its tools over the Model Context Protocol with the NuGet package ModelContextProtocol
+(https://github.com/modelcontextprotocol/csharp-sdk). It is a NuGet dependency, and none of its files is copied into a
+package of this repository. Its NuGet package declares the Apache License, Version 2.0; the upstream project is moving
+from the MIT License to it, and its license file, which gives both texts, is in the upstream repository.
+
+## Coyote (repository only, not packaged)
+
+The concurrency testing of AgentDotNet uses the NuGet package Microsoft.Coyote.Test
+(https://github.com/microsoft/coyote), under the MIT License, whose text the package carries. It is a NuGet dependency,
+and none of its files is copied into a package of this repository.
+
+## CsCheck (repository only, not packaged)
+
+Property-based tests use the NuGet package CsCheck (https://github.com/AnthonyLloyd/CsCheck), under the Apache License,
+Version 2.0, which it declares. It is a dependency of test projects only: no package of this repository references or
+contains it.

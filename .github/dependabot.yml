@@ -48,6 +48,19 @@ updates:
         update-types: ["version-update:semver-major"]
       # CodeTools stays on the 4.4 API (CS9057 otherwise) and shares the name with the current entry. Update by hand.
       - dependency-name: "Microsoft.CodeAnalysis.CSharp"
+      # Same release line as the entry above, which is moved by hand.
+      - dependency-name: "Microsoft.CodeAnalysis.CSharp.Workspaces"
+      - dependency-name: "Microsoft.CodeAnalysis.Workspaces.MSBuild"
+      # Follow the MSBuild of the SDK that global.json pins: a newer one has no net10.0 build (NU1701).
+      - dependency-name: "Microsoft.Build"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "Microsoft.Build.Framework"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "Microsoft.NET.StringTools"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      # 2.5.0 asks for Microsoft.Extensions 11, above the band of .NET 10.
+      - dependency-name: "ModelContextProtocol"
+        versions: [">= 2.5"]
       # Moved by hand (Directory.Packages.props explains).
       - dependency-name: "Docker.DotNet.Enhanced"
       # Transitive pins that stay within their major, for the consumers built against it.
