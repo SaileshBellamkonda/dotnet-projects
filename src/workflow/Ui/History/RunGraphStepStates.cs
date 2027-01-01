@@ -13,15 +13,15 @@ namespace GoldBull.Workflow.Ui.History;
 /// </remarks>
 public static class RunGraphStepStates
 {
-	/// <summary>Marks the scheduled steps of a graph as queued or running.</summary>
+	/// <summary>Marks the scheduled steps of a graph as queued, waiting for a limit or running.</summary>
 	/// <param name="graph">The graph, as <see cref="RunGraphBuilder"/> built it for the execution the queue was read for.</param>
 	/// <param name="steps">
 	/// The steps the queue holds, or <see langword="null"/> when that is not known. A step is matched by its task id and
 	/// its name.
 	/// </param>
 	/// <returns>
-	/// The graph with those steps <see cref="RunGraphNodeState.Queued"/> or <see cref="RunGraphNodeState.Running"/>, or
-	/// <paramref name="graph"/> itself when nothing in it changes.
+	/// The graph with those steps <see cref="RunGraphNodeState.Queued"/>, <see cref="RunGraphNodeState.Waiting"/> or
+	/// <see cref="RunGraphNodeState.Running"/>, or <paramref name="graph"/> itself when nothing in it changes.
 	/// </returns>
 	/// <exception cref="ArgumentNullException"><paramref name="graph"/> is <see langword="null"/>.</exception>
 	public static RunGraph Apply(RunGraph graph, IReadOnlyList<WorkflowPendingStepResponse>? steps)
@@ -59,6 +59,7 @@ public static class RunGraphStepStates
 				{
 					"Queued" => RunGraphNodeState.Queued,
 					"Running" => RunGraphNodeState.Running,
+					"Waiting" => RunGraphNodeState.Waiting,
 					_ => node.State,
 				}
 				: node.State;

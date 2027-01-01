@@ -34,6 +34,7 @@ public sealed partial class ScheduleEditDialog
 	private bool _stale;
 	private bool _busy;
 	private bool _canHide;
+	private bool _canSetKey;
 	private bool _inputValid = true;
 	private bool _showInputErrors;
 
@@ -75,6 +76,7 @@ public sealed partial class ScheduleEditDialog
 		try
 		{
 			_canHide = await Permissions.IsGrantedAsync(WorkflowApiFeatureNames.WORKFLOW_HIDDEN, _lifetimeToken).ConfigureAwait(true);
+			_canSetKey = await Permissions.IsGrantedAsync(WorkflowApiFeatureNames.WORKFLOW_FAIRNESS_KEY, _lifetimeToken).ConfigureAwait(true);
 
 			if (await Permissions.IsGrantedAsync(WorkflowApiFeatureNames.DEFINITION_LIST, _lifetimeToken).ConfigureAwait(true))
 			{

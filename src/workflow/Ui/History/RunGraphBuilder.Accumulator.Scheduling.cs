@@ -34,7 +34,14 @@ public static partial class RunGraphBuilder
 
 		private void ScheduleStep(WorkflowHistoryEventResponse entry, JsonElement raw)
 		{
-			RunGraphNode node = CreateNode(entry, RunGraphNodeKind.Step, RunGraphNodeState.Scheduled, raw) with { Attempt = ReadInt(raw, "attempt") };
+			_ = TryRead(raw, "limit", out JsonElement limit);
+			RunGraphNode node = CreateNode(entry, RunGraphNodeKind.Step, RunGraphNodeState.Scheduled, raw) with
+			{
+				Attempt = ReadInt(raw, "attempt"),
+				LimitName = ReadString(limit, "name"),
+				LimitKey = ReadString(limit, "key"),
+				FairnessKey = ReadString(raw, "fairnessKey"),
+			};
 			if (node.Attempt is not { } attempt)
 			{
 				Schedule(entry, node);

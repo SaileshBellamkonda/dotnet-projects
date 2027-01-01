@@ -71,6 +71,10 @@ else if (_canCreate is true)
 		@RenderField("version", "Version (optional)", _version, value => _version = value)
 	}
 	@RenderField("id", "Instance id (optional)", _instanceId, value => _instanceId = value)
+	@if (_canSetKey)
+	{
+		@RenderField("fairness-key", "Fairness key (optional)", _fairnessKey, value => _fairnessKey = value, hint: LimitText.KEY_NOTE)
+	}
 
 	<div class="wf-section" data-testid="wf-start-input">
 		<SchemaForm @key="_definition" Schema="@SelectedSchema()" Value="@_input" ValueChanged="@(value => _input = value)"
@@ -187,6 +191,8 @@ else
 	private bool _submitting;
 	private bool? _canCreate;
 	private bool _canHide;
+	private bool _canSetKey;
+	private string? _fairnessKey;
 	private bool _startHidden;
 	private bool _copiedHidden;
 	private IReadOnlyList<DefinitionResponse>? _definitions;
@@ -236,6 +242,9 @@ else
 
 			// An API that does not know the flag would ignore it and start a visible instance, so it is not offered there.
 			_canHide = allowed && await Permissions.IsGrantedAsync(WorkflowApiFeatureNames.WORKFLOW_HIDDEN, _cancellationToken).ConfigureAwait(true);
+
+			// The API ignores a key the host does not let callers choose, so the field is offered only where it counts.
+			_canSetKey = allowed && await Permissions.IsGrantedAsync(WorkflowApiFeatureNames.WORKFLOW_FAIRNESS_KEY, _cancellationToken).ConfigureAwait(true);
 
 			if (allowed && _copiedFrom is { } instanceId)
 			{
@@ -393,6 +402,7 @@ else
 			StartAt = startAt,
 			ReuseIfStatus = ReuseIfStatus,
 			IsHidden = _canHide && _startHidden,
+			FairnessKey = _canSetKey && !string.IsNullOrWhiteSpace(_fairnessKey) ? _fairnessKey : null,
 		};
 
 		ApiResponse<StartWorkflowResponse>? response = await WorkflowApiCall

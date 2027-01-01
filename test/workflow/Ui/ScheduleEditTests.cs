@@ -218,6 +218,23 @@ public sealed class ScheduleEditTests : WorkflowUiTestContext
 		Assert.Equal(2, ScheduleClient.Calls.Count(static call => call == "get:default:nightly"));
 	}
 
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public void ASavedSchedule_KeepsItsFairnessKey_AndShowsItOnlyWhereCallersMaySetIt(bool callerKeys)
+	{
+		OfferFeatures([WorkflowApiFeatureNames.SCHEDULES, .. callerKeys ? new[] { WorkflowApiFeatureNames.WORKFLOW_FAIRNESS_KEY } : []]);
+		ScheduleClient.GetResponse = Loaded(static definition => definition with { FairnessKey = "tenant-a" });
+
+		(IRenderedComponent<OverlayProvider> dialog, _) = OpenEdit();
+
+		Assert.Equal(callerKeys, dialog.FindAll("[data-testid=wf-schedule-edit-fairness-key]").Count == 1);
+		Press(dialog, "save");
+
+		dialog.WaitForAssertion(() => Assert.Contains("update:default:nightly", ScheduleClient.Calls));
+		Assert.Equal("tenant-a", ScheduleClient.LastDefinition!.FairnessKey);
+	}
+
 	private static ApiResponse<WorkflowScheduleResponse> Loaded(Func<WorkflowScheduleDefinitionModel, WorkflowScheduleDefinitionModel> change)
 	{
 		WorkflowScheduleResponse schedule = FakeWorkflowScheduleApiClient.Sample("nightly");

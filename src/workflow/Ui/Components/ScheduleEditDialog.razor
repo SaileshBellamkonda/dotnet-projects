@@ -78,6 +78,11 @@
 		<Alert Variant="Alert.AlertVariant.Warning">Terminating a run runs no compensation: what it has done stays done.</Alert>
 	}
 
+	@if (_canSetKey)
+	{
+		@Field("fairness-key", "Fairness key (optional)", _form.FairnessKey, value => _form.FairnessKey = value, LimitText.KEY_NOTE)
+	}
+
 	@Field("catch-up", "Catch-up window (optional)", _form.CatchUpWindow, value => _form.CatchUpWindow = value, $"How late a run may still start, written as {ScheduleForm.DURATION_HINT}.")
 
 	<SchemaForm Schema="@SelectedSchema()" Value="@_form.Input" ValueChanged="@(value => Change(() => _form.Input = value))"

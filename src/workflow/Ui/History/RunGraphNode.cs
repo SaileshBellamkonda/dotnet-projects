@@ -45,6 +45,18 @@ public sealed record RunGraphNode
 	/// </summary>
 	public int? Attempt { get; init; }
 
+	/// <summary>Gets the name of the limit a step was scheduled under.</summary>
+	/// <value>The name, or <see langword="null"/> for a step without a limit and for any other node.</value>
+	public string? LimitName { get; init; }
+
+	/// <summary>Gets the key of the limit a step was scheduled under.</summary>
+	/// <value>The key, or <see langword="null"/> when the limit has none.</value>
+	public string? LimitKey { get; init; }
+
+	/// <summary>Gets the fairness key a step was scheduled with.</summary>
+	/// <value>The key, or <see langword="null"/> when none is recorded.</value>
+	public string? FairnessKey { get; init; }
+
 	/// <summary>
 	/// Gets the <see cref="Id"/> of the failed step this one is the next attempt of, when history lets one be told.
 	/// </summary>
