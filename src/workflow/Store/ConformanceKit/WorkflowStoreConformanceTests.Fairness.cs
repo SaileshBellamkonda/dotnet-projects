@@ -257,6 +257,66 @@ public abstract partial class WorkflowStoreConformanceTests
 	}
 
 	/// <summary>
+	/// A key that its running cap held back takes its share of a shared limit once the cap has room again, although each
+	/// admission of a heavier key moves the limit on by less than one turn of the lighter one.
+	/// </summary>
+	[Fact]
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+	public async Task Fairness_AFreedKey_BehindASharedLimit_TakesItsShare()
+	{
+		IWorkflowLimitStore limits = RequireWeightedStore();
+		WorkflowStepLimit limit = new("api");
+		await SetConcurrencyAsync(limits, "api", 1).ConfigureAwait(false);
+		await SwitchFairnessAsync(limits, enabled: true).ConfigureAwait(false);
+		await SetCapAsync(limits, "a", 1).ConfigureAwait(false);
+		await SetWeightAsync(limits, "b", 3).ConfigureAwait(false);
+		// A step of a without a limit holds the cap of a, so that only b uses the limit.
+		await ScheduleBacklogAsync("a", 1).ConfigureAwait(false);
+		List<StepClaim> held = await HoldAsync(1).ConfigureAwait(false);
+		await ScheduleBacklogAsync("a", 12, limit).ConfigureAwait(false);
+		await ScheduleBacklogAsync("b", 60, limit).ConfigureAwait(false);
+		Assert.Equal(new string('b', 20), await ServeAsync(20).ConfigureAwait(false));
+
+		await CompleteAsync(held[0]).ConfigureAwait(false);
+		string served = await ServeAsync(24).ConfigureAwait(false);
+
+		// Weights 1 and 3: a takes one start of four.
+		AssertShare(served, window: 8, key: 'a', expected: 2);
+	}
+
+	/// <summary>A freed key takes its turn also when one call admits several steps of a shared limit.</summary>
+	[Fact]
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+	public async Task Fairness_AFreedKey_WhenSeveralSlotsOpenAtOnce_TakesOneOfThem()
+	{
+		IWorkflowLimitStore limits = RequireWeightedStore();
+		WorkflowStepLimit limit = new("api");
+		await SetConcurrencyAsync(limits, "api", 4).ConfigureAwait(false);
+		await SwitchFairnessAsync(limits, enabled: true).ConfigureAwait(false);
+		await SetCapAsync(limits, "a", 1).ConfigureAwait(false);
+		await SetWeightAsync(limits, "b", 3).ConfigureAwait(false);
+		await ScheduleBacklogAsync("a", 1).ConfigureAwait(false);
+		List<StepClaim> held = await HoldAsync(1).ConfigureAwait(false);
+		await ScheduleBacklogAsync("a", 8, limit).ConfigureAwait(false);
+		Writer first = await ScheduleBacklogAsync("b", 24, limit).ConfigureAwait(false);
+		await ScheduleBacklogAsync("b", 24, limit).ConfigureAwait(false);
+		Assert.Equal(new string('b', 20), await ServeAsync(20).ConfigureAwait(false));
+		// The four slots go to the last steps of the first backlog of b.
+		_ = await HoldAsync(4).ConfigureAwait(false);
+		await CompleteAsync(held[0]).ConfigureAwait(false);
+
+		// Purging their instance removes the four running steps, which opens all four slots in one call.
+		await TerminateAsync(first).ConfigureAwait(false);
+		WorkflowPurgeResult result = await Store.PurgeInstancesAsync(
+			new WorkflowPurgeFilter { CreatedTimeFrom = DateTime.UnixEpoch, RuntimeStatus = [WorkflowStatus.Terminated], InstanceIds = [first.InstanceId] },
+			TestContext.Current.CancellationToken).ConfigureAwait(false);
+		Assert.Equal(1, result.DeletedInstanceCount);
+		string served = await ServeAsync(4).ConfigureAwait(false);
+
+		Assert.Contains('a', served);
+	}
+
+	/// <summary>
 	/// A backlog that a cap holds back does not place a key that arrives ahead of a key that has been running beside it.
 	/// </summary>
 	[Fact]

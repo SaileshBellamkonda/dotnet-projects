@@ -87,52 +87,75 @@ internal sealed partial class InMemoryWorkflowStore
 	}
 
 	/// <summary>
+	/// Gets the tag a waiting step competes with for admission. One that fell behind the clock of its queue keeps the place
+	/// it was last compared at, until the clock passes that too.
+	/// </summary>
+	private static long TagForAdmission(InMemoryHub hub, InMemoryStepMessage step)
+	{
+		(WorkflowStepPriority, string?, string?) queue = QueueOf(step);
+		long clock = hub.Clocks.GetValueOrDefault(queue);
+		return step.FairTag < clock && step.AdmissionTag >= clock ? step.AdmissionTag.Value : CompetingTag(hub, queue, step);
+	}
+
+	/// <summary>
 	/// Gives the waiting steps in weighted order: the higher level first, then the smallest competing tag among the first
 	/// steps of each key in each queue. The clock of a limit moves to the tag of each step the caller admits from it. The
-	/// caller holds the lock of the database.
+	/// first step of a key that fell behind and is left waiting for a limit stores the tag it competed with. The caller
+	/// holds the lock of the database.
 	/// </summary>
 	/// <remarks>
-	/// The caller admits a step, or leaves it waiting, before it takes the next one. A clock only moves forward, so a
-	/// competing tag read earlier is never too large and is looked at again when the step is reached.
+	/// The caller admits a step, or leaves it waiting, before it takes the next one. A head keeps the tag it had when it
+	/// joined the comparison, so that the admissions of other keys in the same call do not push it further back. Without the
+	/// stored tag, every admission of a heavier key would move the clock and put a lighter one behind it again.
 	/// </remarks>
-	private static IEnumerable<InMemoryStepMessage> InWeightedOrder(InMemoryHub hub, IEnumerable<InMemoryStepMessage> waiting)
+	/// <param name="hub">The hub of the steps.</param>
+	/// <param name="waiting">The waiting steps.</param>
+	/// <param name="hasRoom">Tells whether the limit and the cap of a step have room as the call begins.</param>
+	private static IEnumerable<InMemoryStepMessage> InWeightedOrder(
+		InMemoryHub hub,
+		IEnumerable<InMemoryStepMessage> waiting,
+		Func<InMemoryStepMessage, bool> hasRoom)
 	{
-		PriorityQueue<Queue<InMemoryStepMessage>, (WorkflowStepPriority Priority, long Tag, long Sequence)> lanes = new();
+		PriorityQueue<(Queue<InMemoryStepMessage> Steps, bool Competes), (WorkflowStepPriority Priority, long Tag, long Sequence)> lanes = new();
 		foreach (IGrouping<((WorkflowStepPriority, string?, string?), string), InMemoryStepMessage> group
 			in waiting.GroupBy(step => (QueueOf(step), step.FairnessKey)))
 		{
-			Add(new Queue<InMemoryStepMessage>(group.OrderBy(step => step.FairTag).ThenBy(step => step.Sequence)));
+			Queue<InMemoryStepMessage> steps = new(group.OrderBy(step => step.FairTag).ThenBy(step => step.Sequence));
+			Add((steps, hasRoom(steps.Peek())));
 		}
 
-		while (lanes.TryDequeue(out Queue<InMemoryStepMessage>? lane, out (WorkflowStepPriority Priority, long Tag, long Sequence) order))
+		// One stored tag for each limit and fairness key, on the highest level passed over.
+		HashSet<(string?, string?, string)> stored = [];
+		while (lanes.TryDequeue(
+			out (Queue<InMemoryStepMessage> Steps, bool Competes) lane,
+			out (WorkflowStepPriority Priority, long Tag, long Sequence) order))
 		{
-			InMemoryStepMessage step = lane.Peek();
-			long tag = CompetingTag(hub, QueueOf(step), step);
-			if (tag > order.Tag)
-			{
-				Add(lane);
-				continue;
-			}
-
-			lane.Dequeue();
+			InMemoryStepMessage step = lane.Steps.Dequeue();
 			yield return step;
 
 			// Steps without a limit share the clock of the ready steps, which only a claim moves.
-			if (!step.IsWaiting && step.LimitName is not null)
+			if (step.LimitName is not null)
 			{
-				MoveClock(hub, QueueOf(step), tag);
+				if (!step.IsWaiting)
+				{
+					MoveClock(hub, QueueOf(step), order.Tag);
+				}
+				else if (lane.Competes && order.Tag > step.FairTag && stored.Add((step.LimitName, step.LimitKey, step.FairnessKey)))
+				{
+					step.AdmissionTag = order.Tag;
+				}
 			}
 
-			if (lane.Count > 0)
+			if (lane.Steps.Count > 0)
 			{
 				Add(lane);
 			}
 		}
 
-		void Add(Queue<InMemoryStepMessage> lane)
+		void Add((Queue<InMemoryStepMessage> Steps, bool Competes) lane)
 		{
-			InMemoryStepMessage head = lane.Peek();
-			lanes.Enqueue(lane, (head.Priority, CompetingTag(hub, QueueOf(head), head), head.Sequence));
+			InMemoryStepMessage head = lane.Steps.Peek();
+			lanes.Enqueue(lane, (head.Priority, TagForAdmission(hub, head), head.Sequence));
 		}
 	}
 

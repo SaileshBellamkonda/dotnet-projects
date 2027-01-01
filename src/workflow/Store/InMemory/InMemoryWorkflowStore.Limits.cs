@@ -184,6 +184,7 @@ internal sealed partial class InMemoryWorkflowStore : IWorkflowLimitStore
 		{
 			step.VisibleAt = InMemoryStepMessage.WAITING;
 			step.FairTag = null;
+			step.AdmissionTag = null;
 			step.IsFairReady = false;
 		}
 
@@ -229,7 +230,7 @@ internal sealed partial class InMemoryWorkflowStore : IWorkflowLimitStore
 		}
 
 		int admitted = 0;
-		foreach (InMemoryStepMessage step in isWeighted ? InWeightedOrder(hub, waiting) : waiting)
+		foreach (InMemoryStepMessage step in isWeighted ? InWeightedOrder(hub, waiting, HasRoom) : waiting)
 		{
 			// A name the hub does not define keeps its steps waiting.
 			WorkflowLimitDefinition? definition = null;
@@ -276,5 +277,11 @@ internal sealed partial class InMemoryWorkflowStore : IWorkflowLimitStore
 			underLimit[(step.LimitName, step.LimitKey)] = underLimit.GetValueOrDefault((step.LimitName, step.LimitKey)) + 1;
 			underKey[step.FairnessKey] = underKey.GetValueOrDefault(step.FairnessKey) + 1;
 		}
+
+		bool HasRoom(InMemoryStepMessage step)
+			=> (step.LimitName is null
+					|| (hub.Limits.TryGetValue(step.LimitName, out WorkflowLimitDefinition? limit)
+						&& !(underLimit.GetValueOrDefault((step.LimitName, step.LimitKey)) >= limit.MaxConcurrent)))
+				&& !(underKey.GetValueOrDefault(step.FairnessKey) >= RunningCapOf(hub, step.FairnessKey));
 	}
 }
