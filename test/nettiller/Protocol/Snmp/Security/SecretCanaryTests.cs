@@ -272,30 +272,61 @@ public sealed class SecretCanaryTests : IAsyncDisposable
 		AssertClean(failure);
 	}
 
-	// A text that quotes the secrets by accident is masked by the credentials of the call.
-	[Fact]
-	public async Task ASecretThatReachesATranscript_IsMasked()
+	// A text that quotes the secrets by accident. The descriptor of the package declares no redaction of payloads, so the runner keeps only the length of one; a protocol that declares it has the credentials of
+	// the call masked.
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public async Task ASecretThatReachesATranscript_IsWithheldOrMasked(bool redacts)
 	{
+		string echo = $"echo {COMMUNITY} {AUTH} {PRIV} end";
+		DeviceEndpointDescriptor registered = _services.GetRequiredService<IDeviceEndpointRegistry>().Descriptors.Single();
+		Assert.False(registered.PayloadRedaction);
 		DeviceEndpointRequest request = new()
 		{
 			Target = new DeviceTarget(HOST, 161, Credentials: Credentials(), DeviceKey: HOST),
-			Descriptor = _services.GetRequiredService<IDeviceEndpointRegistry>().Descriptors.Single(),
+			Descriptor = redacts ? Redacting(registered) : registered,
 			Connect = (context, _) => ValueTask.FromResult(new DeviceEndpointConnection(OpenUser(context.Credentials, _patient), new DeviceEndpointInfo())),
 		};
 
 		_ = await _services.GetRequiredService<IDeviceOperationRunner>().RunAsync(
 			request,
 			new DeviceOperationSpec { Name = "snmp.get", Access = DeviceOperationAccess.Read, Summary = "snmp get" },
-			static (scope, _) =>
+			(scope, _) =>
 			{
-				scope.Transcript.Record(TranscriptDirection.Read, new OperationPayload(PayloadFormat.Text, $"echo {COMMUNITY} {AUTH} {PRIV} end"));
+				scope.Transcript.Record(TranscriptDirection.Read, new OperationPayload(PayloadFormat.Text, echo));
 				return ValueTask.FromResult(string.Empty);
 			},
 			TestContext.Current.CancellationToken);
 
-		Assert.Contains(_sinks.TranscriptEntries, static entry => entry.Text?.Contains("echo ", StringComparison.Ordinal) == true);
+		// The entry must be there: a transcript that records nothing would hold no secret either.
+		string recorded = Assert.Single(_sinks.TranscriptEntries, static entry => entry.Direction == TranscriptDirection.Read).Text!; // a read entry has a text
+		if (redacts)
+		{
+			Assert.StartsWith("echo ", recorded, StringComparison.Ordinal);
+			Assert.EndsWith(" end", recorded, StringComparison.Ordinal);
+		}
+		else
+		{
+			Assert.Equal(OperationPayload.Withheld(Encoding.UTF8.GetByteCount(echo)).Content, recorded);
+		}
+
 		AssertClean();
 	}
+
+	private static DeviceEndpointDescriptor Redacting(DeviceEndpointDescriptor descriptor) => new()
+	{
+		Key = descriptor.Key,
+		TelemetryName = descriptor.TelemetryName,
+		DefaultPort = descriptor.DefaultPort,
+		Carrier = descriptor.Carrier,
+		NetworkTransport = descriptor.NetworkTransport,
+		AcceptedSecrets = descriptor.AcceptedSecrets,
+		LeaseGroup = descriptor.LeaseGroup,
+		DefaultCapacity = descriptor.DefaultCapacity,
+		GuardEveryOperation = descriptor.GuardEveryOperation,
+		PayloadRedaction = true,
+	};
 
 	// The fingerprint is what keeps one credential from another in the pool and in the lockout of a guard.
 	[Fact]
