@@ -220,7 +220,7 @@ public sealed partial class PostgreSqlLimitDeadlockTests
 				break;
 			case 3:
 				_ = await limits.SetFairnessKeyAsync(
-					new WorkflowFairnessKey { Key = CHANGING_TENANT, MaxRunning = Random.Shared.Next(1, CHANGING_TENANT_CAP + 1) },
+					new WorkflowFairnessKey { Key = CHANGING_TENANT, MaxRunning = Random.Shared.Next(1, CHANGING_TENANT_CAP + 1), Weight = Random.Shared.Next(1, 1001) },
 					cancellationToken: cancellationToken).ConfigureAwait(false);
 				Count("cap changed");
 				break;

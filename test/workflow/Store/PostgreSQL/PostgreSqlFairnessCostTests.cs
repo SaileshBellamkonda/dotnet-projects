@@ -26,11 +26,11 @@ public sealed class PostgreSqlFairnessCostTests(PostgreSqlContainerFixture fixtu
 
 	private const string APPLICATION = "fairness-cost";
 
-	// The indexes that hold only tagged steps, found by their condition: the ready steps, the chain of each key and the
-	// steps that come due.
+	// The indexes that hold only tagged steps, found by their condition: the ready steps, the chain of each key, the
+	// steps that come due and the waiting ones without a place.
 	private const string TAG_INDEXES = """
 		SELECT i.indexrelid::REGCLASS::TEXT FROM pg_index AS i
-		WHERE i.indrelid = 'workflow.step_messages'::REGCLASS AND pg_get_expr(i.indpred, i.indrelid) ~ '(fair_ready|fair_tag IS NOT NULL)'
+		WHERE i.indrelid = 'workflow.step_messages'::REGCLASS AND pg_get_expr(i.indpred, i.indrelid) ~ '(fair_ready|fair_tag IS NOT NULL|fair_tag = )'
 		""";
 
 	private const string TAGGED = "SELECT count(*)::TEXT FROM workflow.step_messages WHERE hub = '@hub' AND (fair_tag IS NOT NULL OR fair_ready)";
@@ -64,7 +64,7 @@ public sealed class PostgreSqlFairnessCostTests(PostgreSqlContainerFixture fixtu
 			await WaitForBackendsToEndAsync(database.DataSource, ct).ConfigureAwait(true);
 
 			string[] indexes = await SqlStatements.ReadStringsAsync(database.DataSource, TAG_INDEXES, ct).ConfigureAwait(true);
-			Assert.True(indexes.Length >= 3, $"Expected the ready, chain and due indexes of tagged steps, found: {string.Join(", ", indexes)}");
+			Assert.True(indexes.Length >= 5, $"Expected the five indexes of tagged steps, found: {string.Join(", ", indexes)}");
 			Assert.Equal(
 				["0"],
 				await SqlStatements.ReadStringsAsync(
