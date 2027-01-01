@@ -169,6 +169,11 @@ The numbered cases the Lode tests are written from.
 | [Compliance](dev/compliance.md) | Rules for contributors |
 | [ITSM ticket dedup](dev/itsm-ticket-dedup.md) | Adding another ITSM product, testing, the Durable Task projects |
 
+### AgentDotNet
+
+[AgentDotNet](dev/agentdotnet/README.md) is the design of a planned tool that reports diagnostics, affected tests and
+replayable failures after a change to a C# solution. None of it is implemented yet.
+
 ### SSH libraries
 
 [SSH libraries](dev/ssh/README.md) covers the scope, the algorithms, the specification-only rule and the architecture
