@@ -11,6 +11,9 @@ It also reports a `Task` or `ValueTask` that is neither awaited nor handed on (G
 statement the compiler does not already report with CS4014, or a local that is never read. A task that `TaskScope.Start`
 returns belongs to its scope and is not reported.
 
+Two more rules cover `TaskScope` itself: a scope that is stored or returned, also inside a delegate (GBAG102), and a
+lambda given to `TaskScope.Start` that ignores its cancellation token (GBAG104).
+
 ## Install
 
 ```bash

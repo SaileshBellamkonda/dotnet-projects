@@ -57,7 +57,7 @@ internal sealed class FireAndForgetAnalyzer : DiagnosticAnalyzer
 
 		IOperation value = Unwrap(assignment.Value);
 
-		if (value is not IAwaitOperation && IsTask(value.Type) && !IsOfScope(value))
+		if (value is not IAwaitOperation && IsTask(value.Type) && !TaskScopes.IsStart(value))
 		{
 			Report(context.ReportDiagnostic, assignment.Value);
 		}
@@ -135,7 +135,7 @@ internal sealed class FireAndForgetAnalyzer : DiagnosticAnalyzer
 	{
 		IOperation produced = Unwrap(value);
 
-		return produced is IInvocationOperation or IObjectCreationOperation && IsTask(produced.Type) && !IsOfScope(produced);
+		return produced is IInvocationOperation or IObjectCreationOperation && IsTask(produced.Type) && !TaskScopes.IsStart(produced);
 	}
 
 	// Looks through conversions and conditional access to the operation that produces the value.
@@ -148,10 +148,6 @@ internal sealed class FireAndForgetAnalyzer : DiagnosticAnalyzer
 
 	private static bool IsTask(ITypeSymbol? type)
 		=> TypeNames.DerivesFrom(type, TASKS, "Task") || TypeNames.Is(type, TASKS, "ValueTask");
-
-	private static bool IsOfScope(IOperation value)
-		=> value is IInvocationOperation { TargetMethod: { Name: "Start", ContainingType: var type } }
-			&& TypeNames.Is(type, "GoldBull.AgentDotNet.Concurrency", "TaskScope");
 
 	// CS4014: a call, not behind a conditional access, whose method is async or whose statement is in async code.
 	private static bool IsReportedByTheCompiler(IOperation statement, IOperation expression, ISymbol containingSymbol)

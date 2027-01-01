@@ -12,7 +12,13 @@ namespace GoldBull.AgentDotNet.Analyzers;
 public sealed class ReleaseTrackingTests
 {
 	private static IEnumerable<DiagnosticDescriptor> Rules =>
-		[.. new EffectAnalyzer().SupportedDiagnostics, .. new FireAndForgetAnalyzer().SupportedDiagnostics];
+
+	[
+		.. new EffectAnalyzer().SupportedDiagnostics,
+		.. new FireAndForgetAnalyzer().SupportedDiagnostics,
+		.. new ScopeEscapeAnalyzer().SupportedDiagnostics,
+		.. new ScopeTokenAnalyzer().SupportedDiagnostics,
+	];
 
 	[Fact]
 	public void ReleaseRows_MatchTheSupportedDiagnostics()

@@ -28,6 +28,22 @@ internal static class DiagnosticDescriptors
 		"Fire-and-forget task",
 		"This task is neither awaited nor handed on, so nothing observes its failure");
 
+	/// <summary>
+	/// GBAG102: a task scope can be used after its block.
+	/// </summary>
+	public static readonly DiagnosticDescriptor ScopeEscape = Create(
+		"GBAG102",
+		"Escaping task scope",
+		"The task scope '{0}' can be used after the block that awaits its tasks");
+
+	/// <summary>
+	/// GBAG104: a task of a scope ignores the cancellation token.
+	/// </summary>
+	public static readonly DiagnosticDescriptor IgnoredScopeToken = Create(
+		"GBAG104",
+		"Ignored scope token",
+		"This task does not use its cancellation token, so cancelling the scope does not reach it");
+
 	private static DiagnosticDescriptor Create(string id, string title, string messageFormat)
 		=> new(id, title, messageFormat, CATEGORY, DiagnosticSeverity.Warning, isEnabledByDefault: true);
 }
