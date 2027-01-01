@@ -17,7 +17,7 @@
 		<Select Value="@(_form.Level.Length == 0 ? ANY_LEVEL : _form.Level)" ValueChanged="@(value => _form.Level = value is null || value == ANY_LEVEL ? string.Empty : value)">
 			<SelectTrigger id="lm-level" />
 			<SelectContent>
-				@foreach (string level in s_levels)
+				@foreach (string level in _levels)
 				{
 					<SelectItem Value="@level">@level</SelectItem>
 				}

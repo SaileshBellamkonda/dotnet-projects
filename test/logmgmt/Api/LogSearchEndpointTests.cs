@@ -19,9 +19,9 @@ public sealed class LogSearchEndpointTests
 {
 	private const string SENSITIVE = "logmgmt.read logmgmt.read.sensitive";
 
-	private static readonly DateTimeOffset s_from = LogApiHost.Start;
+	private static readonly DateTimeOffset _from = LogApiHost.Start;
 
-	private static readonly DateTimeOffset s_to = LogApiHost.Start.AddDays(1);
+	private static readonly DateTimeOffset _to = LogApiHost.Start.AddDays(1);
 
 	private static CancellationToken Token => TestContext.Current.CancellationToken;
 
@@ -54,7 +54,7 @@ public sealed class LogSearchEndpointTests
 				.Select(static name => name == "first" ? LogApiHost.FirstApplication : LogApiHost.SecondApplication)
 				.ToArray();
 
-			(HttpStatusCode status, JsonElement body) = await SearchAsync(client, new { from = s_from, to = s_to, applicationIds }).ConfigureAwait(true);
+			(HttpStatusCode status, JsonElement body) = await SearchAsync(client, new { from = _from, to = _to, applicationIds }).ConfigureAwait(true);
 
 			Assert.Equal(HttpStatusCode.OK, status);
 			Assert.Equal(expected, string.Join(',', Messages(body)));
@@ -71,8 +71,8 @@ public sealed class LogSearchEndpointTests
 
 			(HttpStatusCode status, _) = await SearchAsync(client, new
 			{
-				from = s_from,
-				to = s_to,
+				from = _from,
+				to = _to,
 				minimumLevel = "Error",
 				traceId = "t",
 				spanId = "s",
@@ -85,7 +85,7 @@ public sealed class LogSearchEndpointTests
 			Assert.Equal(HttpStatusCode.OK, status);
 			LogQuery query = Assert.Single(host.Repository.Queries);
 			Assert.Equal(
-				((DateTimeOffset?)s_from, (DateTimeOffset?)s_to, "Error", "t", "s", "disk", (bool?)true, 7, false),
+				((DateTimeOffset?)_from, (DateTimeOffset?)_to, "Error", "t", "s", "disk", (bool?)true, 7, false),
 				(query.From, query.To, query.MinimumLevel, query.TraceId, query.SpanId, query.Text, query.HasException, query.PageSize, query.SearchExceptionText));
 			Assert.Equal("web-1", query.Properties["host"]);
 		}
@@ -132,11 +132,11 @@ public sealed class LogSearchEndpointTests
 			host.Add("request failed", 1, "TimeoutException", properties: ("password", "hunter2"));
 			using HttpClient reader = host.Client(applications: LogApiHost.FirstApplication);
 			using HttpClient sensitive = host.Client(scopes: SENSITIVE, applications: LogApiHost.FirstApplication);
-			var search = new { from = s_from, to = s_to, text = "TimeoutException" };
+			var search = new { from = _from, to = _to, text = "TimeoutException" };
 
 			(_, JsonElement hidden) = await SearchAsync(reader, search).ConfigureAwait(true);
 			(_, JsonElement shown) = await SearchAsync(sensitive, search).ConfigureAwait(true);
-			(_, JsonElement all) = await SearchAsync(reader, new { from = s_from, to = s_to }).ConfigureAwait(true);
+			(_, JsonElement all) = await SearchAsync(reader, new { from = _from, to = _to }).ConfigureAwait(true);
 
 			Assert.Empty(Messages(hidden));
 			Assert.Equal("TimeoutException", Assert.Single(shown.GetProperty("entries").EnumerateArray()).GetProperty("exception").GetString());
@@ -157,7 +157,7 @@ public sealed class LogSearchEndpointTests
 		{
 			using HttpClient reader = host.Client(applications: LogApiHost.FirstApplication);
 			using HttpClient sensitive = host.Client(scopes: SENSITIVE, applications: LogApiHost.FirstApplication);
-			var search = new { from = s_from, to = s_to, properties = new Dictionary<string, string> { [key] = "hunter2" } };
+			var search = new { from = _from, to = _to, properties = new Dictionary<string, string> { [key] = "hunter2" } };
 
 			(HttpStatusCode refused, _) = await SearchAsync(reader, search).ConfigureAwait(true);
 			Assert.Empty(host.Repository.Queries);
@@ -176,7 +176,7 @@ public sealed class LogSearchEndpointTests
 			LogRecord record = host.Add("disk full", 1);
 			using HttpClient client = host.Client(applications: LogApiHost.FirstApplication);
 
-			await SearchAsync(client, new { from = s_from, to = s_to, text = "disk" }).ConfigureAwait(true);
+			await SearchAsync(client, new { from = _from, to = _to, text = "disk" }).ConfigureAwait(true);
 			using HttpResponseMessage read = await client.GetAsync(ReadUri(record), Token).ConfigureAwait(true);
 
 			Assert.Equal(HttpStatusCode.OK, read.StatusCode);
@@ -200,8 +200,8 @@ public sealed class LogSearchEndpointTests
 			using HttpClient first = host.Client(new string('a', 300) + "1");
 			using HttpClient second = host.Client(new string('a', 300) + "2");
 
-			await SearchAsync(first, new { from = s_from, to = s_to }).ConfigureAwait(true);
-			await SearchAsync(second, new { from = s_from, to = s_to }).ConfigureAwait(true);
+			await SearchAsync(first, new { from = _from, to = _to }).ConfigureAwait(true);
+			await SearchAsync(second, new { from = _from, to = _to }).ConfigureAwait(true);
 
 			Assert.All(host.Audits.Audits, static audit => Assert.Equal(255, audit.Actor.Length));
 			Assert.NotEqual(host.Audits.Audits[0].Actor, host.Audits.Audits[1].Actor);
@@ -217,7 +217,7 @@ public sealed class LogSearchEndpointTests
 			host.Add("disk full", 1);
 			using HttpClient client = host.Client(subject: " ", applications: LogApiHost.FirstApplication);
 
-			(HttpStatusCode status, _) = await SearchAsync(client, new { from = s_from, to = s_to }).ConfigureAwait(true);
+			(HttpStatusCode status, _) = await SearchAsync(client, new { from = _from, to = _to }).ConfigureAwait(true);
 
 			using HttpResponseMessage read = await client.GetAsync(ReadUri(host.Repository.Records[0]), Token).ConfigureAwait(true);
 
@@ -237,7 +237,7 @@ public sealed class LogSearchEndpointTests
 			host.Audits.Fails = true;
 			using HttpClient client = host.Client(applications: LogApiHost.FirstApplication);
 
-			using HttpResponseMessage search = await client.PostAsJsonAsync(Relative("logmgmt/v1/logs/search"), new { from = s_from, to = s_to }, Token).ConfigureAwait(true);
+			using HttpResponseMessage search = await client.PostAsJsonAsync(Relative("logmgmt/v1/logs/search"), new { from = _from, to = _to }, Token).ConfigureAwait(true);
 			using HttpResponseMessage read = await client.GetAsync(ReadUri(record), Token).ConfigureAwait(true);
 
 			foreach (HttpResponseMessage response in new[] { search, read })
@@ -279,11 +279,11 @@ public sealed class LogSearchEndpointTests
 			host.Add("two", 2);
 			using HttpClient first = host.Client(applications: LogApiHost.FirstApplication);
 			using HttpClient other = host.Client("bob", applications: LogApiHost.SecondApplication);
-			(_, JsonElement page) = await SearchAsync(first, new { from = s_from, to = s_to, pageSize = 1 }).ConfigureAwait(true);
+			(_, JsonElement page) = await SearchAsync(first, new { from = _from, to = _to, pageSize = 1 }).ConfigureAwait(true);
 			string cursor = page.GetProperty("nextCursor").GetString()!;
 
-			(HttpStatusCode refused, _) = await SearchAsync(other, new { from = s_from, to = s_to, pageSize = 1, cursor }).ConfigureAwait(true);
-			(_, JsonElement next) = await SearchAsync(first, new { from = s_from, to = s_to, pageSize = 1, cursor }).ConfigureAwait(true);
+			(HttpStatusCode refused, _) = await SearchAsync(other, new { from = _from, to = _to, pageSize = 1, cursor }).ConfigureAwait(true);
+			(_, JsonElement next) = await SearchAsync(first, new { from = _from, to = _to, pageSize = 1, cursor }).ConfigureAwait(true);
 
 			Assert.Equal(HttpStatusCode.BadRequest, refused);
 			Assert.Equal(["one"], Messages(next));
@@ -301,7 +301,7 @@ public sealed class LogSearchEndpointTests
 		{
 			using HttpClient client = host.Client(scopes: sensitive ? SENSITIVE : "logmgmt.read", applications: LogApiHost.FirstApplication);
 
-			await SearchAsync(client, new { from = s_from, to = s_to, text = "disk" }).ConfigureAwait(true);
+			await SearchAsync(client, new { from = _from, to = _to, text = "disk" }).ConfigureAwait(true);
 
 			Assert.Equal("disk", Assert.Single(host.Repository.Queries).Text);
 		}
@@ -319,8 +319,8 @@ public sealed class LogSearchEndpointTests
 			host.Add("paid cash ok", 2);
 			using HttpClient client = host.Client(applications: LogApiHost.FirstApplication);
 
-			(HttpStatusCode firstStatus, string first) = await SearchRawAsync(client, new { from = s_from, to = s_to, text = masked }).ConfigureAwait(true);
-			(HttpStatusCode secondStatus, string second) = await SearchRawAsync(client, new { from = s_from, to = s_to, text = absent }).ConfigureAwait(true);
+			(HttpStatusCode firstStatus, string first) = await SearchRawAsync(client, new { from = _from, to = _to, text = masked }).ConfigureAwait(true);
+			(HttpStatusCode secondStatus, string second) = await SearchRawAsync(client, new { from = _from, to = _to, text = absent }).ConfigureAwait(true);
 
 			Assert.Equal((HttpStatusCode.OK, """{"entries":[]}"""), (firstStatus, first));
 			Assert.Equal((firstStatus, first), (secondStatus, second));
@@ -337,7 +337,7 @@ public sealed class LogSearchEndpointTests
 			host.Add("paid card=4711 ok", 1);
 			using HttpClient client = host.Client(applications: LogApiHost.FirstApplication);
 
-			(_, JsonElement body) = await SearchAsync(client, new { from = s_from, to = s_to, text = "paid" }).ConfigureAwait(true);
+			(_, JsonElement body) = await SearchAsync(client, new { from = _from, to = _to, text = "paid" }).ConfigureAwait(true);
 
 			Assert.Equal(["paid *** ok"], Messages(body));
 			Assert.Equal(1, Assert.Single(host.Audits.Audits).RowCount);
@@ -362,7 +362,7 @@ public sealed class LogSearchEndpointTests
 			int pages = 0;
 			do
 			{
-				(_, JsonElement body) = await SearchAsync(client, new { from = s_from, to = s_to, text = "wanted", pageSize = 200, cursor }).ConfigureAwait(true);
+				(_, JsonElement body) = await SearchAsync(client, new { from = _from, to = _to, text = "wanted", pageSize = 200, cursor }).ConfigureAwait(true);
 				found.AddRange(Messages(body));
 				cursor = body.TryGetProperty("nextCursor", out JsonElement next) ? next.GetString() : null;
 				pages++;
@@ -389,10 +389,10 @@ public sealed class LogSearchEndpointTests
 			host.Add("wanted new", 5001);
 			using HttpClient client = host.Client(applications: LogApiHost.FirstApplication);
 
-			(_, JsonElement first) = await SearchAsync(client, new { from = s_from, to = s_to, text = "wanted" }).ConfigureAwait(true);
+			(_, JsonElement first) = await SearchAsync(client, new { from = _from, to = _to, text = "wanted" }).ConfigureAwait(true);
 			int examined = host.Repository.Queries.Sum(static query => query.PageSize);
 			string cursor = first.GetProperty("nextCursor").GetString()!;
-			(_, JsonElement later) = await SearchAsync(client, new { from = s_from, to = s_to, text = "wanted", cursor }).ConfigureAwait(true);
+			(_, JsonElement later) = await SearchAsync(client, new { from = _from, to = _to, text = "wanted", cursor }).ConfigureAwait(true);
 
 			Assert.Equal(["wanted new"], Messages(first));
 			Assert.Equal(5000, examined);
@@ -418,7 +418,7 @@ public sealed class LogSearchEndpointTests
 				using HttpClient client = host.Client(applications: LogApiHost.FirstApplication);
 				foreach (string text in new[] { "paid", "1001", "2000", "A", "-paid" })
 				{
-					(HttpStatusCode status, string body) = await SearchRawAsync(client, new { from = s_from, to = s_to, text, pageSize = 2 }).ConfigureAwait(true);
+					(HttpStatusCode status, string body) = await SearchRawAsync(client, new { from = _from, to = _to, text, pageSize = 2 }).ConfigureAwait(true);
 					responses[store].Add($"{status} {body}");
 				}
 			}
@@ -437,9 +437,9 @@ public sealed class LogSearchEndpointTests
 			host.Add("login with hunter2 failed", 1, properties: ("password", "hunter2"));
 			using HttpClient client = host.Client(applications: LogApiHost.FirstApplication);
 
-			(_, string secret) = await SearchRawAsync(client, new { from = s_from, to = s_to, text = "hunter2" }).ConfigureAwait(true);
-			(_, string absent) = await SearchRawAsync(client, new { from = s_from, to = s_to, text = "hunter9" }).ConfigureAwait(true);
-			(_, JsonElement found) = await SearchAsync(client, new { from = s_from, to = s_to, text = "login" }).ConfigureAwait(true);
+			(_, string secret) = await SearchRawAsync(client, new { from = _from, to = _to, text = "hunter2" }).ConfigureAwait(true);
+			(_, string absent) = await SearchRawAsync(client, new { from = _from, to = _to, text = "hunter9" }).ConfigureAwait(true);
+			(_, JsonElement found) = await SearchAsync(client, new { from = _from, to = _to, text = "login" }).ConfigureAwait(true);
 
 			Assert.Equal(absent, secret);
 			Assert.Equal(["login with *** failed"], Messages(found));
@@ -456,10 +456,10 @@ public sealed class LogSearchEndpointTests
 			host.Add("two", 2, properties: [("Password", "hunter2"), ("host", "web-1")]);
 			using HttpClient client = host.Client(scopes: SENSITIVE, applications: LogApiHost.FirstApplication);
 			Dictionary<string, string> properties = new() { ["Password"] = "hunter2", ["host"] = "web-1" };
-			(_, JsonElement page) = await SearchAsync(client, new { from = s_from, to = s_to, properties, pageSize = 1 }).ConfigureAwait(true);
+			(_, JsonElement page) = await SearchAsync(client, new { from = _from, to = _to, properties, pageSize = 1 }).ConfigureAwait(true);
 			string cursor = page.GetProperty("nextCursor").GetString()!;
 
-			await SearchAsync(client, new { from = s_from, to = s_to, properties, pageSize = 1, cursor }).ConfigureAwait(true);
+			await SearchAsync(client, new { from = _from, to = _to, properties, pageSize = 1, cursor }).ConfigureAwait(true);
 
 			Assert.All(host.Audits.Audits, audit =>
 			{
@@ -483,7 +483,7 @@ public sealed class LogSearchEndpointTests
 			using HttpClient client = host.Client(applications: LogApiHost.FirstApplication);
 			Guid[] applicationIds = [LogApiHost.SecondApplication, LogApiHost.FirstApplication];
 
-			await SearchAsync(client, new { from = s_from, to = s_to, applicationIds }).ConfigureAwait(true);
+			await SearchAsync(client, new { from = _from, to = _to, applicationIds }).ConfigureAwait(true);
 
 			using JsonDocument filter = JsonDocument.Parse(Assert.Single(host.Audits.Audits).Filter);
 			Assert.Equal(applicationIds, filter.RootElement.GetProperty("applicationIds").EnumerateArray().Select(static id => id.GetGuid()));
@@ -502,8 +502,8 @@ public sealed class LogSearchEndpointTests
 			LogRecord record = host.Add("disk full", 1, "IOException");
 			using HttpClient client = host.Client(scopes: scopes, applications: LogApiHost.FirstApplication);
 
-			await SearchAsync(client, new { from = s_from, to = s_to }).ConfigureAwait(true);
-			await SearchAsync(client, new { from = s_from, to = s_to, text = "disk" }).ConfigureAwait(true);
+			await SearchAsync(client, new { from = _from, to = _to }).ConfigureAwait(true);
+			await SearchAsync(client, new { from = _from, to = _to, text = "disk" }).ConfigureAwait(true);
 			using HttpResponseMessage read = await client.GetAsync(ReadUri(record), Token).ConfigureAwait(true);
 
 			Assert.All(host.Repository.Queries, query => Assert.Equal(excluded, query.ExcludeException));

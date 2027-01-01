@@ -19,18 +19,18 @@ namespace GoldBull.LogMgmt;
 [SuppressMessage("Security", "CA2100:Review SQL queries for security vulnerabilities", Justification = "Every statement is a literal of a test or the built search statement.")]
 public sealed class LogQueryRepositoryTests(LogMgmtPostgreSqlContainerFixture fixture) : IAsyncDisposable
 {
-	private static readonly Guid s_first = Guid.Parse("11111111-2222-3333-4444-555555555555");
+	private static readonly Guid _first = Guid.Parse("11111111-2222-3333-4444-555555555555");
 
-	private static readonly Guid s_second = Guid.Parse("22222222-2222-3333-4444-555555555555");
+	private static readonly Guid _second = Guid.Parse("22222222-2222-3333-4444-555555555555");
 
 	// The script creates the partitions of the previous and the current month, so entries on both sides of this exist.
-	private static readonly DateTimeOffset s_month = new(DateTime.UtcNow.Year, DateTime.UtcNow.Month, 1, 0, 0, 0, TimeSpan.Zero);
+	private static readonly DateTimeOffset _month = new(DateTime.UtcNow.Year, DateTime.UtcNow.Month, 1, 0, 0, 0, TimeSpan.Zero);
 
 	private readonly List<ScratchDatabase> _databases = [];
 
 	private static CancellationToken Token => TestContext.Current.CancellationToken;
 
-	private static LogQuery Query => new() { From = s_month.AddDays(-2), To = s_month.AddDays(2) };
+	private static LogQuery Query => new() { From = _month.AddDays(-2), To = _month.AddDays(2) };
 
 	/// <inheritdoc/>
 	public async ValueTask DisposeAsync()
@@ -47,19 +47,19 @@ public sealed class LogQueryRepositoryTests(LogMgmtPostgreSqlContainerFixture fi
 		(LogQueryRepository repository, ScratchDatabase database) = await CreateAsync();
 		await WriteAsync(
 			database,
-			Entry("plain", s_month.AddMinutes(1)),
-			Entry("other application", s_month.AddMinutes(2)) with { ApplicationId = s_second },
-			Entry("warned", s_month.AddMinutes(3)) with { Level = "Warning" },
-			Entry("failed", s_month.AddMinutes(4)) with { Level = "Error", Exception = "IOException" },
-			Entry("fatal", s_month.AddMinutes(5)) with { Level = "Critical" },
-			Entry("traced", s_month.AddMinutes(6)) with { TraceId = "trace", SpanId = "span" },
-			WithProperties(Entry("tagged", s_month.AddMinutes(7)), ("host", "web-1"), ("region", "eu")),
-			Entry("too old", s_month.AddDays(-3)),
-			Entry("at the end", s_month.AddDays(2)),
-			Entry("at the start", s_month.AddDays(-2)));
+			Entry("plain", _month.AddMinutes(1)),
+			Entry("other application", _month.AddMinutes(2)) with { ApplicationId = _second },
+			Entry("warned", _month.AddMinutes(3)) with { Level = "Warning" },
+			Entry("failed", _month.AddMinutes(4)) with { Level = "Error", Exception = "IOException" },
+			Entry("fatal", _month.AddMinutes(5)) with { Level = "Critical" },
+			Entry("traced", _month.AddMinutes(6)) with { TraceId = "trace", SpanId = "span" },
+			WithProperties(Entry("tagged", _month.AddMinutes(7)), ("host", "web-1"), ("region", "eu")),
+			Entry("too old", _month.AddDays(-3)),
+			Entry("at the end", _month.AddDays(2)),
+			Entry("at the start", _month.AddDays(-2)));
 
 		Assert.Equal(["tagged", "traced", "fatal", "failed", "warned", "other application", "plain", "at the start"], await MessagesAsync(repository, Query));
-		Assert.Equal(["other application"], await MessagesAsync(repository, Query with { ApplicationIds = [s_second] }));
+		Assert.Equal(["other application"], await MessagesAsync(repository, Query with { ApplicationIds = [_second] }));
 		Assert.Empty(await MessagesAsync(repository, Query with { ApplicationIds = [] }));
 		Assert.Equal(["fatal", "failed", "warned"], await MessagesAsync(repository, Query with { MinimumLevel = "Warning" }));
 		Assert.Equal(["fatal", "failed"], await MessagesAsync(repository, Query with { MinimumLevel = "Error" }));
@@ -74,7 +74,7 @@ public sealed class LogQueryRepositoryTests(LogMgmtPostgreSqlContainerFixture fi
 		Assert.Equal(["warned"], await MessagesAsync(repository, Query with { Text = "warned" }));
 		Assert.Equal(["failed"], await MessagesAsync(repository, Query with
 		{
-			ApplicationIds = [s_first],
+			ApplicationIds = [_first],
 			MinimumLevel = "Error",
 			HasException = true,
 			Text = "failed",
@@ -86,7 +86,7 @@ public sealed class LogQueryRepositoryTests(LogMgmtPostgreSqlContainerFixture fi
 	{
 		(LogQueryRepository repository, ScratchDatabase database) = await CreateAsync();
 		LogEntry entry = WithProperties(
-			Entry("full", s_month.AddTicks(1230)) with { Level = "Error", Exception = "boom", TraceId = "t", SpanId = "s" },
+			Entry("full", _month.AddTicks(1230)) with { Level = "Error", Exception = "boom", TraceId = "t", SpanId = "s" },
 			("k", "v"));
 		await WriteAsync(database, entry);
 
@@ -111,7 +111,7 @@ public sealed class LogQueryRepositoryTests(LogMgmtPostgreSqlContainerFixture fi
 	public async Task Search_WithoutExceptions_DoesNotReadThemAsync()
 	{
 		(LogQueryRepository repository, ScratchDatabase database) = await CreateAsync();
-		await WriteAsync(database, Entry("full", s_month) with { Exception = "boom" });
+		await WriteAsync(database, Entry("full", _month) with { Exception = "boom" });
 
 		LogRecord record = Assert.Single((await repository.SearchAsync(Query with { ExcludeException = true }, Token).ConfigureAwait(true)).Records);
 		LogRecord? read = await repository.GetAsync(record.Id, record.Timestamp, excludeException: true, Token).ConfigureAwait(true);
@@ -124,8 +124,8 @@ public sealed class LogQueryRepositoryTests(LogMgmtPostgreSqlContainerFixture fi
 	public async Task Search_PagesAcrossMonthsWithEqualTimestamps_ReturnEveryEntryOnceAsync()
 	{
 		(LogQueryRepository repository, ScratchDatabase database) = await CreateAsync();
-		await WriteAsync(database, [.. Enumerable.Range(0, 5).Select(static i => Entry($"old {i}", s_month.AddSeconds(-1)))]);
-		await WriteAsync(database, [.. Enumerable.Range(0, 5).Select(static i => Entry($"new {i}", s_month))]);
+		await WriteAsync(database, [.. Enumerable.Range(0, 5).Select(static i => Entry($"old {i}", _month.AddSeconds(-1)))]);
+		await WriteAsync(database, [.. Enumerable.Range(0, 5).Select(static i => Entry($"new {i}", _month))]);
 
 		LogQuery query = Query with { PageSize = 3 };
 		List<LogRecord> records = [];
@@ -140,7 +140,7 @@ public sealed class LogQueryRepositoryTests(LogMgmtPostgreSqlContainerFixture fi
 			// Entries written between two pages: a newer one is never returned, and nothing already there is lost.
 			if (pages == 0)
 			{
-				await WriteAsync(database, Entry("later", s_month.AddHours(1)));
+				await WriteAsync(database, Entry("later", _month.AddHours(1)));
 			}
 		}
 
@@ -155,7 +155,7 @@ public sealed class LogQueryRepositoryTests(LogMgmtPostgreSqlContainerFixture fi
 	public async Task Search_LastPageThatIsFull_HasNoCursorAsync()
 	{
 		(LogQueryRepository repository, ScratchDatabase database) = await CreateAsync();
-		await WriteAsync(database, Entry("one", s_month), Entry("two", s_month));
+		await WriteAsync(database, Entry("one", _month), Entry("two", _month));
 
 		LogPage page = await repository.SearchAsync(Query with { PageSize = 2 }, Token).ConfigureAwait(true);
 
@@ -167,7 +167,7 @@ public sealed class LogQueryRepositoryTests(LogMgmtPostgreSqlContainerFixture fi
 	public async Task Search_ExceptionText_IsMatchedOnlyWhenAskedForAsync()
 	{
 		(LogQueryRepository repository, ScratchDatabase database) = await CreateAsync();
-		await WriteAsync(database, Entry("request failed", s_month) with { Exception = "TimeoutException at Orders" });
+		await WriteAsync(database, Entry("request failed", _month) with { Exception = "TimeoutException at Orders" });
 
 		Assert.Empty(await MessagesAsync(repository, Query with { Text = "TimeoutException" }));
 		Assert.Single(await MessagesAsync(repository, Query with { Text = "TimeoutException", SearchExceptionText = true }));
@@ -186,7 +186,7 @@ public sealed class LogQueryRepositoryTests(LogMgmtPostgreSqlContainerFixture fi
 	public async Task Search_OddSyntax_IsAcceptedAsync(string text)
 	{
 		(LogQueryRepository repository, ScratchDatabase database) = await CreateAsync();
-		await WriteAsync(database, Entry("kept", s_month));
+		await WriteAsync(database, Entry("kept", _month));
 
 		_ = await repository.SearchAsync(Query with { Text = text, SearchExceptionText = true }, Token).ConfigureAwait(true);
 
@@ -215,7 +215,7 @@ public sealed class LogQueryRepositoryTests(LogMgmtPostgreSqlContainerFixture fi
 			// Beyond the indexed length: neither the search nor the match finds the last word.
 			new string(' ', 100_000) + "tail",
 		];
-		await WriteAsync(database, [.. messages.Select(static (message, i) => Entry(message, s_month.AddSeconds(i)))]);
+		await WriteAsync(database, [.. messages.Select(static (message, i) => Entry(message, _month.AddSeconds(i)))]);
 
 		IReadOnlyList<bool> matches = await repository.MatchTextAsync(text, messages, Token).ConfigureAwait(true);
 		string[] found = await MessagesAsync(repository, Query with { Text = text });
@@ -245,7 +245,7 @@ public sealed class LogQueryRepositoryTests(LogMgmtPostgreSqlContainerFixture fi
 			"message" => query with { Text = "rare" },
 			"exception" => query with { Text = "rare", SearchExceptionText = true },
 			"trace" => query with { TraceId = "trace7" },
-			"application" => query with { ApplicationIds = [s_second] },
+			"application" => query with { ApplicationIds = [_second] },
 			_ => query with { Properties = Properties(("n", "7")) },
 		};
 
@@ -331,7 +331,7 @@ public sealed class LogQueryRepositoryTests(LogMgmtPostgreSqlContainerFixture fi
 	}
 
 	private static LogEntry Entry(string message, DateTimeOffset timestamp)
-		=> new() { ApplicationId = s_first, Timestamp = timestamp, Level = "Information", Message = message };
+		=> new() { ApplicationId = _first, Timestamp = timestamp, Level = "Information", Message = message };
 
 	private static LogEntry WithProperties(LogEntry entry, params (string Key, string Value)[] properties)
 	{

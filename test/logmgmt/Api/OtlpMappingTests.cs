@@ -90,12 +90,12 @@ public sealed class OtlpMappingTests
 	[Fact]
 	public void Record_ControlCharacters_AreEscapedAndKept()
 	{
-		const string TEXT = "a\n\t\u0001\"\\ d\u00e9j\u00e0 \ud83d\ude00";
+		const string text = "a\n\t\u0001\"\\ d\u00e9j\u00e0 \ud83d\ude00";
 
-		using JsonDocument json = Map(Record() with { Message = TEXT });
+		using JsonDocument json = Map(Record() with { Message = text });
 
-		Assert.Equal(TEXT, json.RootElement.GetProperty("body").GetProperty("stringValue").GetString());
-		Assert.DoesNotContain('\n', Encoding.UTF8.GetString(OtlpMapper.Record(Entry(Record() with { Message = TEXT }))));
+		Assert.Equal(text, json.RootElement.GetProperty("body").GetProperty("stringValue").GetString());
+		Assert.DoesNotContain('\n', Encoding.UTF8.GetString(OtlpMapper.Record(Entry(Record() with { Message = text }))));
 	}
 
 	internal static LogRecord Record() => new()

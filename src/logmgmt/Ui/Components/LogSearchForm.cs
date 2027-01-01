@@ -14,7 +14,7 @@ internal sealed class LogSearchForm
 	// The limit of the API, said here so that the user learns it before sending.
 	private const int MAXIMUM_PROPERTIES = 8;
 
-	private static readonly string[] s_timeFormats = [TIME_FORMAT, "yyyy-MM-ddTHH:mm"];
+	private static readonly string[] _timeFormats = [TIME_FORMAT, "yyyy-MM-ddTHH:mm"];
 
 	public string From { get; set; } = string.Empty;
 
@@ -114,7 +114,7 @@ internal sealed class LogSearchForm
 
 	private static bool TryReadTime(string value, out DateTimeOffset time)
 	{
-		bool read = DateTime.TryParseExact(value, s_timeFormats, CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime parsed);
+		bool read = DateTime.TryParseExact(value, _timeFormats, CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime parsed);
 		time = read ? new DateTimeOffset(parsed, TimeSpan.Zero) : default;
 
 		return read;

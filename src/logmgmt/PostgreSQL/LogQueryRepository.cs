@@ -40,7 +40,7 @@ internal sealed class LogQueryRepository(NpgsqlDataSource dataSource, TimeSpan s
 
 		NpgsqlBatchCommand search = new();
 		search.CommandText = BuildSearch(query, search.Parameters);
-		List<LogRecord> records = await ReadAsync(search, ReadRecords, cancellationToken).ConfigureAwait(false);
+		List<LogRecord> records = await ReadAsync(search, ReadRecordsAsync, cancellationToken).ConfigureAwait(false);
 		if (records.Count <= query.PageSize)
 		{
 			return new LogPage { Records = records };
@@ -59,7 +59,7 @@ internal sealed class LogQueryRepository(NpgsqlDataSource dataSource, TimeSpan s
 		NpgsqlBatchCommand read = new($"SELECT {(excludeException ? COLUMNS_WITHOUT_EXCEPTION : COLUMNS)} FROM LOGGING.LOGS WHERE ID = @ID AND TIMESTAMP = @TIMESTAMP");
 		_ = read.Parameters.AddWithValue("ID", NpgsqlDbType.Uuid, id);
 		_ = read.Parameters.AddWithValue("TIMESTAMP", NpgsqlDbType.TimestampTz, timestamp.UtcDateTime);
-		List<LogRecord> records = await ReadAsync(read, ReadRecords, cancellationToken).ConfigureAwait(false);
+		List<LogRecord> records = await ReadAsync(read, ReadRecordsAsync, cancellationToken).ConfigureAwait(false);
 
 		return records.Count == 0 ? null : records[0];
 	}
@@ -171,7 +171,7 @@ internal sealed class LogQueryRepository(NpgsqlDataSource dataSource, TimeSpan s
 		return sql.ToString();
 	}
 
-	private static async Task<List<LogRecord>> ReadRecords(NpgsqlDataReader reader, CancellationToken cancellationToken)
+	private static async Task<List<LogRecord>> ReadRecordsAsync(NpgsqlDataReader reader, CancellationToken cancellationToken)
 	{
 		List<LogRecord> records = [];
 		while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))

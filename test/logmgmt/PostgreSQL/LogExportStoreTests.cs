@@ -16,11 +16,11 @@ namespace GoldBull.LogMgmt.Evidence;
 [SuppressMessage("Security", "CA2100:Review SQL queries for security vulnerabilities", Justification = "Every statement is built by the store or is a literal of a test.")]
 public sealed class LogExportStoreTests(LogMgmtPostgreSqlContainerFixture fixture) : LogEvidenceTestBase(fixture)
 {
-	private static readonly DateTimeOffset s_from = new(2020, 4, 1, 0, 0, 0, TimeSpan.Zero);
+	private static readonly DateTimeOffset _from = new(2020, 4, 1, 0, 0, 0, TimeSpan.Zero);
 
 	private LogExportStore Store => new(Database.DataSource);
 
-	private static LogExportQuery Query => new() { ReceivedFrom = s_from, ReceivedTo = s_from.AddDays(1), Limit = 100 };
+	private static LogExportQuery Query => new() { ReceivedFrom = _from, ReceivedTo = _from.AddDays(1), Limit = 100 };
 
 	[Fact]
 	public async Task Read_PagesByArrivalAcrossMonthsWithoutSkippingAsync()
@@ -94,7 +94,7 @@ public sealed class LogExportStoreTests(LogMgmtPostgreSqlContainerFixture fixtur
 			await using (command.ConfigureAwait(true))
 			{
 				command.CommandText = "SET enable_seqscan = off; EXPLAIN " + LogExportStore.Build(
-					Query with { AfterReceivedAt = s_from, AfterId = Guid.Empty }, command.Parameters);
+					Query with { AfterReceivedAt = _from, AfterId = Guid.Empty }, command.Parameters);
 				StringBuilder plan = new();
 				NpgsqlDataReader reader = await command.ExecuteReaderAsync(Token);
 				await using (reader.ConfigureAwait(true))
@@ -125,7 +125,7 @@ public sealed class LogExportStoreTests(LogMgmtPostgreSqlContainerFixture fixtur
 	public async Task Record_IsStoredAsync()
 	{
 		await Store.RecordAsync(
-			new LogExportRecord { Destination = "siem", ReceivedFrom = s_from, ReceivedTo = s_from, EntryCount = 3, RejectedCount = 1, Actor = "alice" },
+			new LogExportRecord { Destination = "siem", ReceivedFrom = _from, ReceivedTo = _from, EntryCount = 3, RejectedCount = 1, Actor = "alice" },
 			Token);
 
 		Assert.Equal("siem/3/1/alice", await ScalarAsync("SELECT destination || '/' || entry_count || '/' || rejected_count || '/' || actor FROM logging.exports"));

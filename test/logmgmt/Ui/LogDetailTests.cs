@@ -16,9 +16,9 @@ namespace GoldBull.LogMgmt.Ui;
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 public sealed class LogDetailTests : LogUiTestContext
 {
-	private static readonly DateTimeOffset s_from = new(2026, 3, 1, 0, 0, 0, TimeSpan.Zero);
+	private static readonly DateTimeOffset _from = new(2026, 3, 1, 0, 0, 0, TimeSpan.Zero);
 
-	private static readonly DateTimeOffset s_to = new(2026, 3, 2, 0, 0, 0, TimeSpan.Zero);
+	private static readonly DateTimeOffset _to = new(2026, 3, 2, 0, 0, 0, TimeSpan.Zero);
 
 	[Fact]
 	public void Detail_Entry_ShowsEveryField()
@@ -79,7 +79,7 @@ public sealed class LogDetailTests : LogUiTestContext
 		cut.WaitForAssertion(() => Assert.Equal(["first", "second"], Trace(cut)));
 		JsonElement request = JsonElement.Parse(Assert.Single(Api.Requests).Body!);
 		Assert.Equal(["from", "to", "traceId"], request.EnumerateObject().Select(static member => member.Name));
-		Assert.Equal((s_from, s_to, "trace-1"), (request.GetProperty("from").GetDateTimeOffset(), request.GetProperty("to").GetDateTimeOffset(), request.GetProperty("traceId").GetString()));
+		Assert.Equal((_from, _to, "trace-1"), (request.GetProperty("from").GetDateTimeOffset(), request.GetProperty("to").GetDateTimeOffset(), request.GetProperty("traceId").GetString()));
 	}
 
 	[Fact]
@@ -171,7 +171,7 @@ public sealed class LogDetailTests : LogUiTestContext
 	};
 
 	private IRenderedComponent<LogDetail> Show(LogEntryResponse entry)
-		=> Render<LogDetail>(parameters => parameters.Add(detail => detail.Entry, entry).Add(detail => detail.From, s_from).Add(detail => detail.To, s_to));
+		=> Render<LogDetail>(parameters => parameters.Add(detail => detail.Entry, entry).Add(detail => detail.From, _from).Add(detail => detail.To, _to));
 
 	private static string[] Trace(IRenderedComponent<LogDetail> cut)
 		=> [.. cut.FindAll("[data-testid=lm-trace-message]").Select(static element => element.TextContent)];

@@ -23,7 +23,7 @@ public sealed partial class LogSearch : IDisposable
 	// The page size of the API: a page with fewer entries and a cursor has not searched the range to its end.
 	private const int PAGE_SIZE = 100;
 
-	private static readonly string[] s_levels = [ANY_LEVEL, "Trace", "Debug", "Information", "Warning", "Error", "Critical"];
+	private static readonly string[] _levels = [ANY_LEVEL, "Trace", "Debug", "Information", "Warning", "Error", "Critical"];
 
 	private readonly LogSearchForm _form = new();
 
@@ -44,6 +44,8 @@ public sealed partial class LogSearch : IDisposable
 	private string? _invalid;
 
 	private CancellationTokenSource? _running;
+
+	private LogEntryResponse? _selected;
 
 	/// <summary>Gets or sets the start of the range in the address.</summary>
 	[Parameter]
@@ -94,7 +96,7 @@ public sealed partial class LogSearch : IDisposable
 		_form.From = From ?? _form.From;
 		_form.To = To ?? _form.To;
 		_form.Applications = Applications ?? string.Empty;
-		_form.Level = Level is not null && s_levels.Contains(Level) && Level != ANY_LEVEL ? Level : string.Empty;
+		_form.Level = Level is not null && _levels.Contains(Level) && Level != ANY_LEVEL ? Level : string.Empty;
 		_form.Trace = Trace ?? string.Empty;
 	}
 
@@ -234,8 +236,6 @@ public sealed partial class LogSearch : IDisposable
 			return null;
 		}
 	}
-
-	private LogEntryResponse? _selected;
 
 	private void ShowDetail(LogEntryResponse entry) => _selected = entry;
 

@@ -221,7 +221,7 @@ internal sealed class FakeLogExporter : ILogExporter
 		{
 			Consumed = batch.Length,
 			Sent = batch.Length - left.Length,
-			FirstSent = Array.FindIndex(batch, entry => !TooLarge.Contains(entry.Record.Id)) is var first && first < 0 ? 0 : first,
+			FirstSent = Math.Max(0, Array.FindIndex(batch, entry => !TooLarge.Contains(entry.Record.Id))),
 			Rejected = Rejected,
 			TooLarge = left,
 		};

@@ -12,9 +12,9 @@ namespace GoldBull.LogMgmt.Api.Security;
 /// <summary>Registers the policies of the log API: each needs a scope, held in a <c>scope</c> or <c>scp</c> claim.</summary>
 internal static class LogApiPolicies
 {
-	private static readonly string[] s_policies = [LogMgmtApiPolicyNames.READ, LogMgmtApiPolicyNames.READ_SENSITIVE, LogMgmtApiPolicyNames.HOLDS, LogMgmtApiPolicyNames.EXPORT];
+	private static readonly string[] _policies = [LogMgmtApiPolicyNames.READ, LogMgmtApiPolicyNames.READ_SENSITIVE, LogMgmtApiPolicyNames.HOLDS, LogMgmtApiPolicyNames.EXPORT];
 
-	private static readonly string[] s_scopeClaimTypes = ["scope", "scp"];
+	private static readonly string[] _scopeClaimTypes = ["scope", "scp"];
 
 	/// <summary>Adds the policies.</summary>
 	/// <param name="services">The service collection.</param>
@@ -25,7 +25,7 @@ internal static class LogApiPolicies
 		// A misspelt name would leave the policy it meant at its default without a word.
 		foreach ((string policy, string scope) in options.PolicyScopes)
 		{
-			if (!s_policies.Contains(policy, StringComparer.Ordinal))
+			if (!_policies.Contains(policy, StringComparer.Ordinal))
 			{
 				throw new InvalidOperationException($"{nameof(LogMgmtApiOptions.PolicyScopes)} names '{policy}', which is no policy of the log API.");
 			}
@@ -37,7 +37,7 @@ internal static class LogApiPolicies
 		}
 
 		Microsoft.AspNetCore.Authorization.AuthorizationBuilder authorization = services.AddAuthorizationBuilder();
-		foreach (string policy in s_policies)
+		foreach (string policy in _policies)
 		{
 			if (options.DisableAuthorization)
 			{
@@ -54,6 +54,6 @@ internal static class LogApiPolicies
 
 	// A scope claim holds a list separated by spaces.
 	private static bool HasScope(ClaimsPrincipal caller, string scope)
-		=> s_scopeClaimTypes.SelectMany(caller.FindAll)
+		=> _scopeClaimTypes.SelectMany(caller.FindAll)
 			.Any(claim => claim.Value.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Contains(scope, StringComparer.Ordinal));
 }

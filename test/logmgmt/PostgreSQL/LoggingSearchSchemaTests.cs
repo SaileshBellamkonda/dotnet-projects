@@ -178,14 +178,14 @@ public sealed class LoggingSearchSchemaTests(LogMgmtPostgreSqlContainerFixture f
 
 	private static string DistinctWords(int bytes, int firstLetter, char separator)
 	{
-		const int LETTERS = 26;
+		const int letters = 26;
 		StringBuilder text = new();
 		int size = 0;
 		for (int word = 0; size < bytes; word++)
 		{
-			for (int rest = word, position = 0; position < 4; position++, rest /= LETTERS)
+			for (int rest = word, position = 0; position < 4; position++, rest /= letters)
 			{
-				string letter = char.ConvertFromUtf32(firstLetter + (rest % LETTERS));
+				string letter = char.ConvertFromUtf32(firstLetter + (rest % letters));
 				text.Append(letter);
 				size += Encoding.UTF8.GetByteCount(letter);
 			}

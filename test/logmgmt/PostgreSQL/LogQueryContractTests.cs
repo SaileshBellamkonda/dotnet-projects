@@ -13,9 +13,9 @@ namespace GoldBull.LogMgmt;
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 public sealed class LogQueryContractTests
 {
-	private static readonly DateTimeOffset s_from = new(2026, 3, 1, 0, 0, 0, TimeSpan.Zero);
+	private static readonly DateTimeOffset _from = new(2026, 3, 1, 0, 0, 0, TimeSpan.Zero);
 
-	private static LogQuery Query => new() { From = s_from, To = s_from.AddDays(1) };
+	private static LogQuery Query => new() { From = _from, To = _from.AddDays(1) };
 
 	[Fact]
 	public void Validate_CompleteQuery_Passes()
@@ -38,15 +38,15 @@ public sealed class LogQueryContractTests
 	[InlineData(0)]
 	[InlineData(-1)]
 	public void Validate_ToNotAfterFrom_Throws(int days)
-		=> Assert.Throws<ArgumentException>(() => (Query with { To = s_from.AddDays(days) }).Validate());
+		=> Assert.Throws<ArgumentException>(() => (Query with { To = _from.AddDays(days) }).Validate());
 
 	[Fact]
 	public void Validate_RangeOverTheLimit_Throws()
 	{
-		(Query with { To = s_from.AddDays(31) }).Validate();
+		(Query with { To = _from.AddDays(31) }).Validate();
 
-		Assert.Throws<ArgumentException>(static () => (Query with { To = s_from.AddDays(31).AddTicks(1) }).Validate());
-		Assert.Throws<ArgumentException>(static () => (Query with { To = s_from.AddHours(2) }).Validate(TimeSpan.FromHours(1)));
+		Assert.Throws<ArgumentException>(static () => (Query with { To = _from.AddDays(31).AddTicks(1) }).Validate());
+		Assert.Throws<ArgumentException>(static () => (Query with { To = _from.AddHours(2) }).Validate(TimeSpan.FromHours(1)));
 	}
 
 	[Theory]
@@ -91,7 +91,7 @@ public sealed class LogQueryContractTests
 	public void Cursor_SameFilter_HoldsThePosition()
 	{
 		Guid id = Guid.NewGuid();
-		DateTimeOffset timestamp = s_from.AddHours(1).AddTicks(10);
+		DateTimeOffset timestamp = _from.AddHours(1).AddTicks(10);
 		Guid first = Guid.NewGuid();
 		Guid second = Guid.NewGuid();
 		LogQuery query = Query with
@@ -104,7 +104,7 @@ public sealed class LogQueryContractTests
 		// Neither the page size, the order of the filter values nor the offset of a time changes the filter.
 		LogQuery same = query with
 		{
-			From = s_from.ToOffset(TimeSpan.FromHours(2)),
+			From = _from.ToOffset(TimeSpan.FromHours(2)),
 			ApplicationIds = [second, first],
 			Properties = new Dictionary<string, string> { ["b"] = "2", ["a"] = "1" },
 			PageSize = 7,
@@ -118,11 +118,11 @@ public sealed class LogQueryContractTests
 	[Fact]
 	public void Cursor_OtherFilter_Throws()
 	{
-		string cursor = LogQueryCursor.Encode(Query, s_from, Guid.NewGuid());
+		string cursor = LogQueryCursor.Encode(Query, _from, Guid.NewGuid());
 		LogQuery[] others =
 		[
-			Query with { From = s_from.AddTicks(10) },
-			Query with { To = s_from.AddDays(2) },
+			Query with { From = _from.AddTicks(10) },
+			Query with { To = _from.AddDays(2) },
 			Query with { ApplicationIds = [] },
 			Query with { MinimumLevel = "Error" },
 			Query with { TraceId = "t" },
@@ -149,7 +149,7 @@ public sealed class LogQueryContractTests
 	[InlineData(long.MaxValue)]
 	public void Cursor_ImpossibleTime_Throws(long ticks)
 	{
-		byte[] bytes = Base64Url.DecodeFromChars(LogQueryCursor.Encode(Query, s_from, Guid.NewGuid()));
+		byte[] bytes = Base64Url.DecodeFromChars(LogQueryCursor.Encode(Query, _from, Guid.NewGuid()));
 		BinaryPrimitives.WriteInt64BigEndian(bytes.AsSpan(1), ticks);
 
 		Assert.Throws<ArgumentException>(() => (Query with { Cursor = Base64Url.EncodeToString(bytes) }).Validate());

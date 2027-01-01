@@ -13,7 +13,7 @@ namespace GoldBull.LogMgmt.Query;
 public sealed record LogQuery
 {
 	/// <summary>The longest time range a search may cover unless the caller of <see cref="Validate"/> sets another.</summary>
-	public static readonly TimeSpan DEFAULT_MAXIMUM_RANGE = TimeSpan.FromDays(31);
+	public static readonly TimeSpan DefaultMaximumRange = TimeSpan.FromDays(31);
 
 	/// <summary>The page size of a query that sets none.</summary>
 	public const int DEFAULT_PAGE_SIZE = 100;
@@ -25,7 +25,7 @@ public sealed record LogQuery
 	public const int MAXIMUM_PROPERTIES = 8;
 
 	/// <summary>The levels, lowest first.</summary>
-	private static readonly string[] s_levels = ["Trace", "Debug", "Information", "Warning", "Error", "Critical"];
+	private static readonly string[] _levels = ["Trace", "Debug", "Information", "Warning", "Error", "Critical"];
 
 	/// <summary>Gets the start of the time range, inclusive.</summary>
 	/// <value>Required; <see langword="null"/> is refused by <see cref="Validate"/>.</value>
@@ -86,7 +86,7 @@ public sealed record LogQuery
 	public string? Cursor { get; init; }
 
 	/// <summary>Checks the time range, the limits and the cursor of the query.</summary>
-	/// <param name="maximumRange">The longest time range allowed, or <see langword="null"/> for <see cref="DEFAULT_MAXIMUM_RANGE"/>.</param>
+	/// <param name="maximumRange">The longest time range allowed, or <see langword="null"/> for <see cref="DefaultMaximumRange"/>.</param>
 	/// <exception cref="ArgumentException">
 	/// Thrown when the range is missing, empty, reversed or too long, the page size or the number of properties is out of
 	/// bounds, the level is unknown, a text holds the NUL character, or the cursor belongs to another filter.
@@ -103,7 +103,7 @@ public sealed record LogQuery
 			throw new ArgumentException("The end of the time range must be after its start.");
 		}
 
-		TimeSpan limit = maximumRange ?? DEFAULT_MAXIMUM_RANGE;
+		TimeSpan limit = maximumRange ?? DefaultMaximumRange;
 		if (to - from > limit)
 		{
 			throw new ArgumentException($"The time range is longer than {limit}.");
@@ -119,9 +119,9 @@ public sealed record LogQuery
 			throw new ArgumentException($"A search has at most {MAXIMUM_PROPERTIES} property filters.");
 		}
 
-		if (MinimumLevel is not null && !s_levels.Contains(MinimumLevel))
+		if (MinimumLevel is not null && !_levels.Contains(MinimumLevel))
 		{
-			throw new ArgumentException($"The level must be one of {string.Join(", ", s_levels)}.");
+			throw new ArgumentException($"The level must be one of {string.Join(", ", _levels)}.");
 		}
 
 		if (HasNul(Text) || HasNul(TraceId) || HasNul(SpanId)

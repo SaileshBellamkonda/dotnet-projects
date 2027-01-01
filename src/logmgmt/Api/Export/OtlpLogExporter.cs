@@ -32,7 +32,7 @@ internal sealed class OtlpLogExporter(IHttpClientFactory clients, LogExportOptio
 	private const string NOT_OTLP = "The answer of the receiver is not an OTLP response.";
 
 	// A receiver that asks for a longer pause gets the batch with a later call.
-	private static readonly TimeSpan s_longestPause = TimeSpan.FromSeconds(30);
+	private static readonly TimeSpan _longestPause = TimeSpan.FromSeconds(30);
 
 	/// <inheritdoc/>
 	public bool HasDestination(string destination) => options.Destinations.ContainsKey(destination);
@@ -142,7 +142,7 @@ internal sealed class OtlpLogExporter(IHttpClientFactory clients, LogExportOptio
 			TimeSpan pause = requested is { } asked
 				? TimeSpan.FromTicks(Math.Max(0, asked.Ticks))
 				: TimeSpan.FromSeconds((1 << (attempt - 1)) * (1 + (RandomNumberGenerator.GetInt32(500) / 1000.0)));
-			if (attempt == MAXIMUM_ATTEMPTS || pause > s_longestPause)
+			if (attempt == MAXIMUM_ATTEMPTS || pause > _longestPause)
 			{
 				throw new LogExportException(failure);
 			}

@@ -17,7 +17,7 @@ public sealed class LogExportEndpointTests
 {
 	private const string SCOPES = LogMgmtApiPolicyNames.READ + " " + LogMgmtApiPolicyNames.EXPORT;
 
-	private static readonly Uri s_route = new("logmgmt/v1/exports", UriKind.Relative);
+	private static readonly Uri _route = new("logmgmt/v1/exports", UriKind.Relative);
 
 	private static CancellationToken Token => TestContext.Current.CancellationToken;
 
@@ -58,7 +58,7 @@ public sealed class LogExportEndpointTests
 		host.Exports.Entries[0].Record.Properties["password"] = "hunter2";
 
 		using HttpClient client = host.Client("alice", scopes, LogApiHost.FirstApplication);
-		using HttpResponseMessage response = await client.PostAsJsonAsync(s_route, Request, Token).ConfigureAwait(true);
+		using HttpResponseMessage response = await client.PostAsJsonAsync(_route, Request, Token).ConfigureAwait(true);
 
 		LogRecord sent = Assert.Single(Assert.Single(host.Exporter.Batches)).Record;
 		Assert.Equal("login with *** failed", sent.Message);
@@ -94,7 +94,7 @@ public sealed class LogExportEndpointTests
 		Add(host, 1, "m");
 
 		using HttpClient client = host.Client("alice", scopes, LogApiHost.FirstApplication);
-		using HttpResponseMessage response = await client.PostAsJsonAsync(s_route, Request, Token).ConfigureAwait(true);
+		using HttpResponseMessage response = await client.PostAsJsonAsync(_route, Request, Token).ConfigureAwait(true);
 
 		Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
 		Assert.Empty(host.Exporter.Batches);
@@ -120,7 +120,7 @@ public sealed class LogExportEndpointTests
 		foreach (LogExportRequest request in requests)
 		{
 			using HttpClient client = host.Client("alice", SCOPES, LogApiHost.FirstApplication);
-			using HttpResponseMessage response = await client.PostAsJsonAsync(s_route, request, Token).ConfigureAwait(true);
+			using HttpResponseMessage response = await client.PostAsJsonAsync(_route, request, Token).ConfigureAwait(true);
 			Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
 		}
 
@@ -192,7 +192,7 @@ public sealed class LogExportEndpointTests
 		host.Audits.Fails = true;
 
 		using HttpClient client = host.Client("alice", SCOPES, LogApiHost.FirstApplication);
-		using HttpResponseMessage response = await client.PostAsJsonAsync(s_route, Request, Token).ConfigureAwait(true);
+		using HttpResponseMessage response = await client.PostAsJsonAsync(_route, Request, Token).ConfigureAwait(true);
 
 		Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
 		Assert.Empty(host.Exporter.Batches);
@@ -212,7 +212,7 @@ public sealed class LogExportEndpointTests
 		}
 
 		using HttpClient client = host.Client("alice", SCOPES, LogApiHost.FirstApplication);
-		using HttpResponseMessage second = await client.PostAsJsonAsync(s_route, Request, Token).ConfigureAwait(true);
+		using HttpResponseMessage second = await client.PostAsJsonAsync(_route, Request, Token).ConfigureAwait(true);
 		host.Exporter.Blocked.SetResult();
 
 		Assert.Equal(HttpStatusCode.Conflict, second.StatusCode);
@@ -234,7 +234,7 @@ public sealed class LogExportEndpointTests
 		await using System.Runtime.CompilerServices.ConfiguredAsyncDisposable disposal = host.ConfigureAwait(true);
 
 		using HttpClient client = host.Client("alice", SCOPES, LogApiHost.FirstApplication);
-		using HttpResponseMessage response = await client.PostAsJsonAsync(s_route, Request, Token).ConfigureAwait(true);
+		using HttpResponseMessage response = await client.PostAsJsonAsync(_route, Request, Token).ConfigureAwait(true);
 
 		Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
 	}
@@ -252,7 +252,7 @@ public sealed class LogExportEndpointTests
 	private static async Task<LogExportResponse> ExportAsync(LogApiHost host, LogExportRequest request)
 	{
 		using HttpClient client = host.Client("alice", SCOPES, LogApiHost.FirstApplication);
-		using HttpResponseMessage response = await client.PostAsJsonAsync(s_route, request, Token).ConfigureAwait(true);
+		using HttpResponseMessage response = await client.PostAsJsonAsync(_route, request, Token).ConfigureAwait(true);
 		Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
 		return (await response.Content.ReadFromJsonAsync<LogExportResponse>(Token).ConfigureAwait(true))!;

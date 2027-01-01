@@ -14,7 +14,7 @@ namespace GoldBull.LogMgmt.Api;
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 public sealed class LogApiAuthorizationTests
 {
-	private static readonly object s_search = new { from = LogApiHost.Start, to = LogApiHost.Start.AddDays(1) };
+	private static readonly object _search = new { from = LogApiHost.Start, to = LogApiHost.Start.AddDays(1) };
 
 	private static CancellationToken Token => TestContext.Current.CancellationToken;
 
@@ -53,7 +53,7 @@ public sealed class LogApiAuthorizationTests
 		{
 			using HttpClient client = host.Client(subject: null);
 
-			using HttpResponseMessage response = await client.PostAsJsonAsync("logmgmt/v1/logs/search", s_search, Token).ConfigureAwait(true);
+			using HttpResponseMessage response = await client.PostAsJsonAsync("logmgmt/v1/logs/search", _search, Token).ConfigureAwait(true);
 
 			Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 			Assert.Equal("anonymous", Assert.Single(host.Audits.Audits).Actor);
@@ -69,7 +69,7 @@ public sealed class LogApiAuthorizationTests
 			host.Add("hidden", 1);
 			using HttpClient client = host.Client();
 
-			using HttpResponseMessage response = await client.PostAsJsonAsync("logmgmt/v1/logs/search", s_search, Token).ConfigureAwait(true);
+			using HttpResponseMessage response = await client.PostAsJsonAsync("logmgmt/v1/logs/search", _search, Token).ConfigureAwait(true);
 
 			Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 			JsonElement body = await response.Content.ReadFromJsonAsync<JsonElement>(Token).ConfigureAwait(true);
@@ -90,7 +90,7 @@ public sealed class LogApiAuthorizationTests
 		{
 			using HttpClient client = host.Client(subject, scopes);
 
-			using HttpResponseMessage response = await client.PostAsJsonAsync("logmgmt/v1/logs/search", s_search, Token).ConfigureAwait(true);
+			using HttpResponseMessage response = await client.PostAsJsonAsync("logmgmt/v1/logs/search", _search, Token).ConfigureAwait(true);
 
 			Assert.Equal(expected, response.StatusCode);
 		}
@@ -105,8 +105,8 @@ public sealed class LogApiAuthorizationTests
 			using HttpClient allowed = host.Client(scopes: "logs");
 			using HttpClient refused = host.Client();
 
-			using HttpResponseMessage first = await allowed.PostAsJsonAsync("logmgmt/v1/logs/search", s_search, Token).ConfigureAwait(true);
-			using HttpResponseMessage second = await refused.PostAsJsonAsync("logmgmt/v1/logs/search", s_search, Token).ConfigureAwait(true);
+			using HttpResponseMessage first = await allowed.PostAsJsonAsync("logmgmt/v1/logs/search", _search, Token).ConfigureAwait(true);
+			using HttpResponseMessage second = await refused.PostAsJsonAsync("logmgmt/v1/logs/search", _search, Token).ConfigureAwait(true);
 
 			Assert.Equal(HttpStatusCode.OK, first.StatusCode);
 			Assert.Equal(HttpStatusCode.Forbidden, second.StatusCode);

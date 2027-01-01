@@ -27,7 +27,7 @@ namespace GoldBull.LogMgmt.SerilogWorker;
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 public sealed class SerilogWorkerTests
 {
-	private static readonly string[] s_secrets = ["jane.doe", "555 010 4477", "4111111111111111"];
+	private static readonly string[] _secrets = ["jane.doe", "555 010 4477", "4111111111111111"];
 
 	private static CancellationToken Token => TestContext.Current.CancellationToken;
 
@@ -50,7 +50,7 @@ public sealed class SerilogWorkerTests
 
 		Assert.Equal(3, recorder.Entries.Count);
 		string sent = string.Join('\n', recorder.Entries.Select(static entry => entry.ToString()));
-		Assert.All(s_secrets, secret => Assert.DoesNotContain(secret, sent, StringComparison.Ordinal));
+		Assert.All(_secrets, secret => Assert.DoesNotContain(secret, sent, StringComparison.Ordinal));
 		Assert.Contains("j*******@example.com", sent, StringComparison.Ordinal);
 		Assert.Contains("1001", sent, StringComparison.Ordinal);
 	}
@@ -71,7 +71,7 @@ public sealed class SerilogWorkerTests
 		string shown = output.ToString();
 		Assert.Contains("Stored:", shown, StringComparison.Ordinal);
 		Assert.Contains("Order 1001 received from \"j*******@example.com\"", shown, StringComparison.Ordinal);
-		Assert.All(s_secrets, secret => Assert.DoesNotContain(secret, shown, StringComparison.Ordinal));
+		Assert.All(_secrets, secret => Assert.DoesNotContain(secret, shown, StringComparison.Ordinal));
 	}
 
 	private sealed class Recorder

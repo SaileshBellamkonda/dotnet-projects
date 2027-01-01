@@ -18,7 +18,7 @@ public sealed class LogMgmtApiOptions
 
 	/// <summary>Gets or sets the longest time range of one search.</summary>
 	/// <value>31 days by default.</value>
-	public TimeSpan MaximumRange { get; set; } = LogQuery.DEFAULT_MAXIMUM_RANGE;
+	public TimeSpan MaximumRange { get; set; } = LogQuery.DefaultMaximumRange;
 
 	/// <summary>Gets the settings of the default redactor, which a host replaces by registering an <see cref="ILogRedactor"/>.</summary>
 	public LogRedactionOptions Redaction { get; } = new();

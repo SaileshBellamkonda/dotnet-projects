@@ -23,7 +23,7 @@ internal static partial class LogExportEndpoints
 {
 	private const int MAXIMUM_APPLICATIONS = 1000;
 
-	private static readonly string[] s_levels = ["Trace", "Debug", "Information", "Warning", "Error", "Critical"];
+	private static readonly string[] _levels = ["Trace", "Debug", "Information", "Warning", "Error", "Critical"];
 
 	/// <summary>Maps the route.</summary>
 	/// <param name="group">The group of the log API.</param>
@@ -220,7 +220,7 @@ internal static partial class LogExportEndpoints
 			return "A filter is too long.";
 		}
 
-		return request.MinimumLevel is not null && !s_levels.Contains(request.MinimumLevel, StringComparer.Ordinal)
+		return request.MinimumLevel is not null && !_levels.Contains(request.MinimumLevel, StringComparer.Ordinal)
 			? "The level is not known."
 			: null;
 	}
