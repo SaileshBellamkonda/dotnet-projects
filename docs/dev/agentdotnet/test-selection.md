@@ -20,11 +20,20 @@ The rules apply in this order.
 "Every test project" includes the projects that cannot be told apart from one: those that cannot be loaded, and those
 that are not restored or depend on one that is not, unless they set `IsTestProject` to `false`.
 
+## Owned files
+
+A project owns its project file, the files it imports from inside the workspace and its items of these types: `Compile`,
+`Content`, `None`, `EmbeddedResource`, `AdditionalFiles`, `Protobuf`, `UpToDateCheckInput`, `ApplicationDefinition`,
+`Page`, `Resource` and `SplashScreen`. A deleted file that matches the glob of such an item counts too. Other generator
+inputs are declared with `AgentDotNetInput`, as are files that a listed input reads, such as an imported `.proto` file
+that is not itself a `Protobuf` item.
+
 ## Irrelevant files
 
 By default `**/*.md`, `.github/**`, `.vscode/**`, `**/.gitignore` and `**/.gitattributes` select no test.
 `ExecutionSettings.IrrelevantFiles` replaces the list. Such a file still counts when a project compiles it, embeds it or
-copies it to its output, and when a project declares it as input.
+copies it to its output, when it is an item of another listed type than `Content` or `None`, and when a project declares
+it as input.
 
 ## Declaring inputs
 

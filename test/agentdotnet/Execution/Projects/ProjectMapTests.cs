@@ -101,6 +101,40 @@ public sealed class ProjectMapTests : IDisposable
 		Assert.Empty(result.UnownedFiles);
 	}
 
+	[Theory]
+	[InlineData("Protobuf")]
+	[InlineData("UpToDateCheckInput")]
+	[InlineData("ApplicationDefinition")]
+	[InlineData("Page")]
+	[InlineData("Resource")]
+	[InlineData("SplashScreen")]
+	public async Task Analyze_GeneratorInputOutsideTheProjectFolders_IsOwnedAndSelectsTests(string itemType)
+	{
+		_sample.WriteProject("Other", $"""<ItemGroup><{itemType} Include="../inputs/*.md" /></ItemGroup>""", "<TargetFramework>net10.0</TargetFramework><IsTestProject>true</IsTestProject>");
+		_sample.Write("input", "inputs", "Present.md");
+		string present = _sample.File("inputs", "Present.md");
+		string gone = _sample.File("inputs", "Gone.md");
+		ProjectMap map = ProjectMap.Load(_sample.Solution, _sample.Root, TestContext.Current.CancellationToken);
+
+		AffectedProjects modified = map.Analyze([new ChangedFile(present, ChangeKind.Modified)]);
+		AffectedProjects deleted = map.Analyze([new ChangedFile(gone, ChangeKind.Deleted)]);
+
+		Assert.Equal(Projects("Other"), Owners(modified));
+		Assert.Empty(modified.UnownedFiles);
+		Assert.Equal(Projects("Other"), Owners(deleted));
+		Assert.Empty(deleted.UnownedFiles);
+
+		// Markdown is irrelevant by default, which does not apply to an input of a build.
+		foreach (string file in (string[])[present, gone])
+		{
+			SelectionResult selection = await new AffectedTestSelector(_sample.Solution)
+				.SelectAsync(new ChangeSet(_sample.Root, [file]), TestContext.Current.CancellationToken);
+
+			Assert.False(selection.SelectedAll);
+			Assert.Equal(_sample.Project("Other"), Assert.Single(selection.Projects).ProjectPath);
+		}
+	}
+
 	[Fact]
 	public void Analyze_ChangedFolder_HasTheProjectsThatOwnOrLiveBelowIt()
 	{

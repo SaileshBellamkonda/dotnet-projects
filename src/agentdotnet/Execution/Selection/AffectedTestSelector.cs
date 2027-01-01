@@ -23,7 +23,7 @@ namespace GoldBull.AgentDotNet.Execution.Selection;
 /// </para>
 /// <para>
 /// A file that matches a glob of <see cref="ExecutionSettings.IrrelevantFiles"/> selects nothing, unless a project
-/// compiles, embeds or copies it. An <c>AgentDotNetInput</c> item makes a matching change count as a change of the
+/// compiles, generates code from, embeds or copies it. An <c>AgentDotNetInput</c> item makes a matching change count as a change of the
 /// declaring project, and the <c>AgentDotNetAlwaysRun</c> property selects a test project for every change.
 /// </para>
 /// <para>

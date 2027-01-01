@@ -23,8 +23,10 @@ namespace GoldBull.AgentDotNet.Execution.Projects;
 /// <remarks>
 /// <para>
 /// A project owns its project file, the files it imports from inside the workspace and its <c>Compile</c>,
-/// <c>Content</c>, <c>None</c>, <c>EmbeddedResource</c> and <c>AdditionalFiles</c> items. The projects are evaluated,
-/// not built, with the MSBuild global properties of a plain load.
+/// <c>Content</c>, <c>None</c>, <c>EmbeddedResource</c>, <c>AdditionalFiles</c>, <c>Protobuf</c>,
+/// <c>UpToDateCheckInput</c>, <c>ApplicationDefinition</c>, <c>Page</c>, <c>Resource</c> and <c>SplashScreen</c> items.
+/// The projects are evaluated, not built, with the MSBuild global properties of a plain load. Other inputs of code
+/// generators are declared with <c>AgentDotNetInput</c> items.
 /// </para>
 /// <para>
 /// The application must have registered an MSBuild with <c>MSBuildLocator</c> before the first use of this type.
@@ -32,7 +34,12 @@ namespace GoldBull.AgentDotNet.Execution.Projects;
 /// </remarks>
 public sealed class ProjectMap
 {
-	private static readonly string[] _itemTypes = ["Compile", "Content", "None", "EmbeddedResource", "AdditionalFiles"];
+	private static readonly string[] _itemTypes =
+	[
+		"Compile", "Content", "None", "EmbeddedResource", "AdditionalFiles",
+		// Inputs of code generators: Grpc.Tools, the up-to-date check and the Windows Desktop SDK.
+		"Protobuf", "UpToDateCheckInput", "ApplicationDefinition", "Page", "Resource", "SplashScreen",
+	];
 
 	private const string INPUT_ITEM = "AgentDotNetInput";
 
@@ -164,7 +171,7 @@ public sealed class ProjectMap
 	/// <summary>Determines whether a changed path is neither a file nor a folder any more.</summary>
 	internal static bool IsGone(string path) => !File.Exists(path) && !Directory.Exists(path);
 
-	/// <summary>Determines whether a project compiles, embeds or copies a file to its output.</summary>
+	/// <summary>Determines whether a project compiles, generates from, embeds or copies a file to its output.</summary>
 	internal bool IsBuiltFrom(string file)
 		=> _built.Contains(file) || (IsGone(file) && _itemGlobs.Any(item => item.Compiled && item.Glob.IsMatch(file)));
 
@@ -465,7 +472,8 @@ public sealed class ProjectMap
 		}
 	}
 
-	private static bool IsCompiled(string type) => type is "Compile" or "EmbeddedResource" or "AdditionalFiles";
+	// Content and None items reach a build only when they are copied to the output.
+	private static bool IsCompiled(string type) => type is not ("Content" or "None");
 
 	private static ProjectRootElement CreateEmpty(string path, ProjectCollection collection)
 	{
