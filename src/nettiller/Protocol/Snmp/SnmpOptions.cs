@@ -40,6 +40,19 @@ public sealed class SnmpOptions
 	/// <value><see cref="SnmpVersion.V3"/> by default.</value>
 	public SnmpVersion DefaultVersion { get; set; } = SnmpVersion.V3;
 
+	/// <summary>Gets or sets the authentication protocol of SNMPv3.</summary>
+	/// <value>
+	/// <see cref="SnmpAuthProtocol.Sha1"/> by default. Its secret is the entry <c>usm.auth-secret</c> of <see cref="DeviceCredentials.Additional"/>; the user name is <see cref="DeviceCredentials.Username"/>.
+	/// </value>
+	/// <remarks>The security level of a request follows from the two protocols alone; a missing secret is refused and never lowers it.</remarks>
+	public SnmpAuthProtocol AuthProtocol { get; set; } = SnmpAuthProtocol.Sha1;
+
+	/// <summary>Gets or sets the privacy protocol of SNMPv3.</summary>
+	/// <value>
+	/// <see cref="SnmpPrivProtocol.Aes128"/> by default. Its secret is the entry <c>usm.priv-secret</c> of <see cref="DeviceCredentials.Additional"/>. Privacy needs authentication.
+	/// </value>
+	public SnmpPrivProtocol PrivProtocol { get; set; } = SnmpPrivProtocol.Aes128;
+
 	/// <summary>Gets or sets a value indicating whether MD5 authentication may be used.</summary>
 	/// <value><see langword="false"/> by default.</value>
 	public bool AllowLegacyMd5 { get; set; }
