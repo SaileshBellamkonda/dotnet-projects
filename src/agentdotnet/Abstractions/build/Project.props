@@ -8,5 +8,7 @@
 
 	<ItemGroup Label="Project Usings" Condition=" '$(DisableAutoUsings)' != 'true' ">
 		<Using Include="GoldBull.AgentDotNet.Diagnostics" />
+		<Using Include="GoldBull.AgentDotNet.Selection" />
+		<Using Include="GoldBull.AgentDotNet.Settings" />
 	</ItemGroup>
 </Project>
