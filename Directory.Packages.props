@@ -20,7 +20,7 @@
 			DTFx.Core library patches LLL through private reflection and refuses to run on an incompatible pair.
 		-->
 		<NuGet_LLL_DurableTask_Version>1.6.1</NuGet_LLL_DurableTask_Version>
-		<NuGet_Microsoft_Azure_DurableTask_Core_Version>3.7.0</NuGet_Microsoft_Azure_DurableTask_Core_Version>
+		<NuGet_Microsoft_Azure_DurableTask_Core_Version>3.7.1</NuGet_Microsoft_Azure_DurableTask_Core_Version>
 		<NuGet_Microsoft_Extensions_Version>10.0.16</NuGet_Microsoft_Extensions_Version>
 		<!--
 			The Lumeo UI component packages (MIT; the Material Symbols icon pack is Apache-2.0) release together on one
