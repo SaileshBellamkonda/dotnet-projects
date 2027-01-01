@@ -34,4 +34,9 @@
 		<Using Include="Microsoft.Extensions.Logging" />
 		<Using Include="Microsoft.Extensions.Logging.Abstractions" />
 	</ItemGroup>
+
+	<!-- The tests read the schema scripts from the source tree, so a change there selects them. -->
+	<ItemGroup>
+		<AgentDotNetInput Include="..\..\..\database\postgresql\**\*" />
+	</ItemGroup>
 </Project>

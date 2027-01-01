@@ -9,6 +9,8 @@ using GoldBull.AgentDotNet.Execution.Diagnostics;
 using GoldBull.AgentDotNet.Execution.Projects;
 using GoldBull.AgentDotNet.Selection;
 
+using Microsoft.Build.Globbing;
+
 namespace GoldBull.AgentDotNet.Execution.Selection;
 
 /// <summary>
@@ -17,14 +19,20 @@ namespace GoldBull.AgentDotNet.Execution.Selection;
 /// <remarks>
 /// <para>
 /// What cannot be known widens the selection: when a project cannot be loaded or is not restored, or a changed file
-/// belongs to no project, every test project is selected, and so is every project that may be one.
+/// is build-wide or belongs to no project, every test project is selected, and so is every project that may be one.
+/// </para>
+/// <para>
+/// A file that matches a glob of <see cref="ExecutionSettings.IrrelevantFiles"/> selects nothing, unless a project
+/// compiles, embeds or copies it. An <c>AgentDotNetInput</c> item makes a matching change count as a change of the
+/// declaring project, and the <c>AgentDotNetAlwaysRun</c> property selects a test project for every change.
 /// </para>
 /// <para>
 /// The application must have registered an MSBuild with <c>MSBuildLocator</c> before the first selection.
 /// </para>
 /// </remarks>
 /// <param name="solutionPath">The solution, solution filter or project, full or relative to the workspace root.</param>
-public sealed class AffectedTestSelector(string solutionPath) : IProjectSelector
+/// <param name="settings">The settings that name the irrelevant files, or <see langword="null"/> for the defaults.</param>
+public sealed class AffectedTestSelector(string solutionPath, ExecutionSettings? settings = null) : IProjectSelector
 {
 	private const int MAX_NAMED = 3;
 
@@ -60,19 +68,35 @@ public sealed class AffectedTestSelector(string solutionPath) : IProjectSelector
 			return All(map, SelectionReason.IncompleteProjectMap, "The projects could not all be read: " + Join(causes) + ".");
 		}
 
-		Dictionary<string, List<string>> chains = new(PathResolver.Comparer);
-		Dictionary<string, string> causedBy = new(PathResolver.Comparer);
+		string[] buildWide = [.. files.Where(IsBuildWide).Select(file => Name(root, file))];
+		if (buildWide.Length > 0)
+		{
+			return All(map, SelectionReason.BuildWideFile, "Every project depends on " + Join(buildWide) + ".");
+		}
+
+		IMSBuildGlob[] irrelevant = [.. (settings ?? new ExecutionSettings()).IrrelevantFiles.Select(glob => MSBuildGlob.Parse(root, glob))];
+		Dictionary<string, Reached> reached = new(PathResolver.Comparer);
 		List<string> unowned = [];
 		foreach (string file in files)
 		{
-			IReadOnlyList<string> owners = map.FindOwners(file);
-			if (owners.Count == 0)
+			IReadOnlyList<string> declaring = map.FindDeclaring(file);
+			IReadOnlyList<string> owners;
+			if (irrelevant.Any(glob => glob.IsMatch(file)) && !map.IsBuiltFrom(file))
 			{
-				unowned.Add(Name(root, file));
-				continue;
+				// A file that is gone may have been copied by the test project whose folder held it.
+				owners = File.Exists(file) ? [] : [.. map.FindFolderProjects(file).Where(map.IsTestProject)];
+			}
+			else
+			{
+				owners = map.FindOwners(file);
+				if (owners.Count == 0)
+				{
+					unowned.Add(Name(root, file));
+				}
 			}
 
-			Walk(map, file, owners, chains, causedBy);
+			Walk(map, file, owners, false, reached);
+			Walk(map, file, declaring, true, reached);
 		}
 
 		if (unowned.Count > 0)
@@ -80,35 +104,44 @@ public sealed class AffectedTestSelector(string solutionPath) : IProjectSelector
 			return All(map, SelectionReason.UnownedFile, "No project owns " + Join(unowned) + ".");
 		}
 
-		return new SelectionResult
+		IEnumerable<SelectedProject> selected = reached
+			.Where(pair => map.IsTestProject(pair.Key))
+			.Select(pair => Selected(root, pair.Key, pair.Value));
+		if (files.Length > 0)
 		{
-			Projects =
-			[
-				.. chains
-					.Where(pair => map.IsTestProject(pair.Key))
-					.OrderBy(static pair => pair.Key, StringComparer.Ordinal)
-					.Select(pair => Selected(root, pair.Key, pair.Value, causedBy[pair.Key])),
-			],
-		};
+			selected = selected.Concat(map.Projects
+				.Where(project => map.AlwaysRuns(project) && map.IsTestProject(project) && !reached.ContainsKey(project))
+				.Select(static project => new SelectedProject
+				{
+					ProjectPath = project,
+					Reason = SelectionReason.AlwaysRun,
+					Detail = "The project declares that it runs for every change.",
+				}));
+		}
+
+		return new SelectionResult { Projects = [.. selected.OrderBy(static project => project.ProjectPath, StringComparer.Ordinal)] };
 	}
 
-	// Keeps for every project the shortest chain of references from an owner of a changed file.
-	private static void Walk(
-		ProjectMap map,
-		string file,
-		IReadOnlyList<string> owners,
-		Dictionary<string, List<string>> chains,
-		Dictionary<string, string> causedBy)
+	private static bool IsBuildWide(string file)
 	{
-		Queue<List<string>> pending = new(owners.Select(static owner => new List<string> { owner }));
-		HashSet<string> seen = new(owners, PathResolver.Comparer);
+		string name = Path.GetFileName(file);
+		return name.Equals("global.json", StringComparison.OrdinalIgnoreCase)
+			|| name.Equals(".editorconfig", StringComparison.OrdinalIgnoreCase)
+			|| (name.StartsWith("Directory.", StringComparison.OrdinalIgnoreCase)
+				&& (name.EndsWith(".props", StringComparison.OrdinalIgnoreCase) || name.EndsWith(".targets", StringComparison.OrdinalIgnoreCase)));
+	}
+
+	// Keeps for every project the shortest chain of references from a project that a changed file belongs to.
+	private static void Walk(ProjectMap map, string file, IReadOnlyList<string> starts, bool declared, Dictionary<string, Reached> reached)
+	{
+		Queue<List<string>> pending = new(starts.Select(static start => new List<string> { start }));
+		HashSet<string> seen = new(starts, PathResolver.Comparer);
 		while (pending.TryDequeue(out List<string>? chain))
 		{
 			string project = chain[^1];
-			if (!chains.TryGetValue(project, out List<string>? known) || chain.Count < known.Count)
+			if (!reached.TryGetValue(project, out Reached? known) || chain.Count < known.Chain.Count)
 			{
-				chains[project] = chain;
-				causedBy[project] = file;
+				reached[project] = new Reached(file, chain, declared);
 			}
 
 			foreach (string dependant in map.DependantsOf(project).Where(seen.Add))
@@ -118,20 +151,21 @@ public sealed class AffectedTestSelector(string solutionPath) : IProjectSelector
 		}
 	}
 
-	private static SelectedProject Selected(string root, string project, List<string> chain, string file)
+	private static SelectedProject Selected(string root, string project, Reached reached)
 	{
-		string detail = $"{Name(root, file)} changed in {Name(root, chain[0])}";
+		(string file, List<string> chain, bool declared) = reached;
+		string detail = declared
+			? $"{Name(root, file)} is an input of {Name(root, chain[0])}"
+			: $"{Name(root, file)} changed in {Name(root, chain[0])}";
 		if (chain.Count > 1)
 		{
 			detail += ": " + string.Join(" -> ", chain.Select(step => Name(root, step)));
 		}
 
-		return new SelectedProject
-		{
-			ProjectPath = project,
-			Reason = chain.Count > 1 ? SelectionReason.ReferencesChangedProject : SelectionReason.ProjectChanged,
-			Detail = detail,
-		};
+		SelectionReason reason = declared
+			? SelectionReason.DeclaredInput
+			: chain.Count > 1 ? SelectionReason.ReferencesChangedProject : SelectionReason.ProjectChanged;
+		return new SelectedProject { ProjectPath = project, Reason = reason, Detail = detail };
 	}
 
 	private static SelectionResult All(ProjectMap map, SelectionReason reason, string why) => new()
@@ -158,4 +192,6 @@ public sealed class AffectedTestSelector(string solutionPath) : IProjectSelector
 	// The links of the folders are followed, as in the paths of the project map.
 	private static string Resolve(string path)
 		=> Path.GetDirectoryName(path) is string folder ? Path.Join(WorkspacePath.Resolve(folder, folder), Path.GetFileName(path)) : path;
+
+	private sealed record Reached(string File, List<string> Chain, bool Declared);
 }

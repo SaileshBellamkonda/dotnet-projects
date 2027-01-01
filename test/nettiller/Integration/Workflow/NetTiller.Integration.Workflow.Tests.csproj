@@ -47,4 +47,9 @@
 		<!-- The ContainerLab folder has namespaces of its own (GoldBull.Integration.NetTiller.ContainerLab[.Fixtures]) and uses the host, the history and the fixtures of the rest of the project. -->
 		<Using Include="GoldBull.Integration.NetTiller.Workflow" />
 	</ItemGroup>
+
+	<!-- The tests read the schema scripts from the source tree, so a change there selects them. -->
+	<ItemGroup>
+		<AgentDotNetInput Include="..\..\..\..\database\postgresql\**\*" />
+	</ItemGroup>
 </Project>

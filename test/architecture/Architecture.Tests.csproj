@@ -9,6 +9,11 @@
 	from comments, strings and declarations.
 -->
 <Project Sdk="Microsoft.NET.Sdk">
+	<!-- The rules scan files that no reference leads to, so every change selects these tests. -->
+	<PropertyGroup>
+		<AgentDotNetAlwaysRun>true</AgentDotNetAlwaysRun>
+	</PropertyGroup>
+
 	<ItemGroup Label="Package References">
 		<PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
 	</ItemGroup>

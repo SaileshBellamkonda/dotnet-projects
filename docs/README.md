@@ -176,6 +176,10 @@ replayable failures after a change to a C# solution. The tool is not released; t
 [effect analyzer](https://saileshbellamkonda.github.io/dotnet-projects/agentdotnet/analyzers.html) is the first part with
 a guide page.
 
+| Page | Contents |
+|------|----------|
+| [Test selection](dev/agentdotnet/test-selection.md) | Which tests a change selects, irrelevant files and declared inputs |
+
 ### SSH libraries
 
 [SSH libraries](dev/ssh/README.md) covers the scope, the algorithms, the specification-only rule and the architecture

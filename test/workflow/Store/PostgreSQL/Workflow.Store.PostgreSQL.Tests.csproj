@@ -25,4 +25,9 @@
 	<ItemGroup Label="Framework Usings">
 		<Using Include="Microsoft.Extensions.Options" />
 	</ItemGroup>
+
+	<!-- The tests read the schema scripts from the source tree, so a change there selects them. -->
+	<ItemGroup>
+		<AgentDotNetInput Include="..\..\..\..\database\postgresql\**\*" />
+	</ItemGroup>
 </Project>

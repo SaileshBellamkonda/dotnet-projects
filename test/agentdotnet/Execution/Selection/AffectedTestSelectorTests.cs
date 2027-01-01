@@ -81,10 +81,12 @@ public sealed class AffectedTestSelectorTests : IDisposable
 	[Fact]
 	public async Task SelectAsync_FileInNoProject_SelectsEveryTestProject()
 	{
-		SelectionResult result = await SelectAsync(_sample.File("README.md"));
+		_sample.Write("notes", "notes.txt");
+
+		SelectionResult result = await SelectAsync(_sample.File("notes.txt"));
 
 		AssertAll(result, SelectionReason.UnownedFile, "OtherTests", "Tests");
-		Assert.Contains("README.md", result.SelectedAllReason, StringComparison.Ordinal);
+		Assert.Contains("notes.txt", result.SelectedAllReason, StringComparison.Ordinal);
 	}
 
 	[Fact]

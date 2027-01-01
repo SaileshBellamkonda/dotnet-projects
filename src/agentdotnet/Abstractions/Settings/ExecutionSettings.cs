@@ -46,6 +46,29 @@ public sealed record ExecutionSettings
 		}
 	}
 
+	/// <summary>Gets the files that select no test when they change.</summary>
+	/// <value>
+	/// Globs relative to the workspace root. The default holds Markdown files, the <c>.github</c> and <c>.vscode</c>
+	/// folders and the <c>.gitignore</c> and <c>.gitattributes</c> files.
+	/// </value>
+	/// <exception cref="ArgumentNullException">Thrown when the value is <see langword="null"/>.</exception>
+	/// <exception cref="ArgumentException">Thrown when a glob is blank.</exception>
+	public IReadOnlyList<string> IrrelevantFiles
+	{
+		get;
+		init
+		{
+			ArgumentNullException.ThrowIfNull(value);
+			string[] copy = [.. value];
+			if (copy.Any(string.IsNullOrWhiteSpace))
+			{
+				throw new ArgumentException("A glob must not be blank.", nameof(value));
+			}
+
+			field = copy;
+		}
+	} = ["**/*.md", ".github/**", ".vscode/**", "**/.gitignore", "**/.gitattributes"];
+
 	/// <summary>Gets the build configuration.</summary>
 	/// <value>The configuration name; <c>Debug</c> by default.</value>
 	/// <exception cref="ArgumentException">Thrown when the value is blank.</exception>

@@ -12,6 +12,7 @@ using GoldBull.AgentDotNet.Selection;
 using Microsoft.Build.Construction;
 using Microsoft.Build.Evaluation;
 using Microsoft.Build.Execution;
+using Microsoft.Build.Globbing;
 using Microsoft.Build.Graph;
 
 namespace GoldBull.AgentDotNet.Execution.Projects;
@@ -33,7 +34,13 @@ public sealed class ProjectMap
 {
 	private static readonly string[] _itemTypes = ["Compile", "Content", "None", "EmbeddedResource", "AdditionalFiles"];
 
+	private const string INPUT_ITEM = "AgentDotNetInput";
+
 	private readonly string _root;
+	private readonly HashSet<string> _built = new(PathResolver.Comparer);
+	private readonly HashSet<string> _alwaysRun = new(PathResolver.Comparer);
+	private readonly Dictionary<string, HashSet<string>> _inputs = new(PathResolver.Comparer);
+	private readonly List<(string Project, IMSBuildGlob Glob)> _inputGlobs = [];
 
 	// Owned file to owning projects, project folder to its projects, and project to the projects that reference it.
 	private readonly Dictionary<string, HashSet<string>> _owners = new(PathResolver.Comparer);
@@ -128,6 +135,36 @@ public sealed class ProjectMap
 				.Select(pair => new AffectedProject(pair.Key, owners.Contains(pair.Key), [.. pair.Value])),
 		];
 		return new AffectedProjects(projects, [.. unowned], Failures);
+	}
+
+	/// <summary>Determines whether a project compiles, embeds or copies a file to its output.</summary>
+	internal bool IsBuiltFrom(string file) => _built.Contains(file);
+
+	/// <summary>Determines whether a project declares that it runs for every change.</summary>
+	internal bool AlwaysRuns(string project) => _alwaysRun.Contains(project);
+
+	/// <summary>Gets the projects that declare a file as their input, in ordinal order.</summary>
+	/// <remarks>A glob is matched as well as the evaluated items, so that a file that is gone still counts.</remarks>
+	internal IReadOnlyList<string> FindDeclaring(string file)
+		=>
+		[
+			.. _inputs.GetValueOrDefault(file, [])
+				.Union(_inputGlobs.Where(input => input.Glob.IsMatch(file)).Select(static input => input.Project), PathResolver.Comparer)
+				.Order(StringComparer.Ordinal),
+		];
+
+	/// <summary>Gets the projects of the nearest project folder above a file, in ordinal order.</summary>
+	internal IReadOnlyList<string> FindFolderProjects(string file)
+	{
+		for (string? folder = Path.GetDirectoryName(file); folder is not null && IsInside(folder); folder = Path.GetDirectoryName(folder))
+		{
+			if (_folders.TryGetValue(folder, out HashSet<string>? projects))
+			{
+				return [.. projects.Order(StringComparer.Ordinal)];
+			}
+		}
+
+		return [];
 	}
 
 	/// <summary>Gets the projects that own a file, in ordinal order.</summary>
@@ -292,10 +329,69 @@ public sealed class ProjectMap
 			cancellationToken);
 
 		Add(graph);
+		AddInputGlobs(graph, collection, failed);
 		PathResolver resolver = new();
 		_failures.AddRange(failed
 			.Select(pair => new ProjectLoadFailure(resolver.Resolve(pair.Key), SecretRedactor.Redact(pair.Value)))
 			.OrderBy(static failure => failure.ProjectPath, StringComparer.Ordinal));
+	}
+
+	// The evaluated items hold only the files that exist, so the globs themselves are read too. Only a project whose files
+	// mention the item is evaluated a second time, which is what the globs need.
+	private void AddInputGlobs(ProjectGraph graph, ProjectCollection collection, ConcurrentDictionary<string, string> failed)
+	{
+		PathResolver resolver = new();
+		Dictionary<string, bool> mentions = new(PathResolver.Comparer);
+		foreach (ProjectGraphNode node in graph.ProjectNodes)
+		{
+			ProjectInstance instance = node.ProjectInstance;
+			string project = resolver.Resolve(instance.FullPath);
+			if (failed.ContainsKey(instance.FullPath) || !instance.ImportPaths.Where(IsInside).Prepend(instance.FullPath).Any(Mentions))
+			{
+				continue;
+			}
+
+			try
+			{
+				Project evaluated = new(instance.FullPath, instance.GlobalProperties, null, collection);
+				_inputGlobs.AddRange(evaluated.GetAllGlobs(INPUT_ITEM).Select(glob => (project, glob.MsBuildGlob)));
+			}
+			catch (Exception exception) when (exception is not OperationCanceledException)
+			{
+				failed[instance.FullPath] = exception.Message;
+			}
+		}
+
+		bool Mentions(string file)
+		{
+			if (!mentions.TryGetValue(file, out bool found))
+			{
+				mentions.Add(file, found = File.Exists(file) && File.ReadAllText(file).Contains(INPUT_ITEM, StringComparison.OrdinalIgnoreCase));
+			}
+
+			return found;
+		}
+	}
+
+	private void AddInputs(string project, ProjectInstance instance, PathResolver resolver)
+	{
+		if (string.Equals(instance.GetPropertyValue("AgentDotNetAlwaysRun"), bool.TrueString, StringComparison.OrdinalIgnoreCase))
+		{
+			_ = _alwaysRun.Add(project);
+		}
+
+		foreach (ProjectItemInstance item in instance.GetItems(INPUT_ITEM))
+		{
+			Link(_inputs, resolver.Resolve(item.GetMetadataValue("FullPath")), project);
+		}
+
+		foreach (string type in _itemTypes)
+		{
+			bool compiled = type is "Compile" or "EmbeddedResource" or "AdditionalFiles";
+			_built.UnionWith(instance.GetItems(type)
+				.Where(item => compiled || (item.GetMetadataValue("CopyToOutputDirectory") is { Length: > 0 } copy && !copy.Equals("Never", StringComparison.OrdinalIgnoreCase)))
+				.Select(item => resolver.Resolve(item.GetMetadataValue("FullPath"))));
+		}
 	}
 
 	private static ProjectRootElement CreateEmpty(string path, ProjectCollection collection)
@@ -316,6 +412,7 @@ public sealed class ProjectMap
 			Link(_folders, Path.GetDirectoryName(project)!, project);
 			Link(_owners, project, project);
 			AddTestFacts(project, instance);
+			AddInputs(project, instance, resolver);
 
 			IEnumerable<string> files = instance.ImportPaths.Concat(
 				_itemTypes.SelectMany(instance.GetItems).Select(static item => item.GetMetadataValue("FullPath")));
