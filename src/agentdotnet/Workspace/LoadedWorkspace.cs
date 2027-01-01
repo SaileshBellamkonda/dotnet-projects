@@ -18,18 +18,26 @@ public sealed class LoadedWorkspace : IDisposable
 {
 	private readonly IDisposable _workspace;
 
+	private readonly WorkspaceFiles _files;
+
+	private readonly bool _reachesOutside;
+
 	internal LoadedWorkspace(
 		IDisposable workspace,
 		Solution solution,
 		IReadOnlyDictionary<string, string> properties,
 		IReadOnlyList<string> failures,
-		IReadOnlyList<UnknownProject> unknownProjects)
+		IReadOnlyList<UnknownProject> unknownProjects,
+		WorkspaceFiles files,
+		bool reachesOutside)
 	{
 		_workspace = workspace;
 		Solution = solution;
 		Properties = properties;
 		Failures = failures;
 		UnknownProjects = unknownProjects;
+		_files = files;
+		_reachesOutside = reachesOutside;
 	}
 
 	/// <summary>
@@ -45,7 +53,7 @@ public sealed class LoadedWorkspace : IDisposable
 	public IReadOnlyList<string> Failures { get; }
 
 	/// <summary>
-	/// Gets the projects that are missing or only partly loaded, ordered by path.
+	/// Gets the projects of the workspace that are missing or only partly loaded, ordered by path.
 	/// </summary>
 	/// <value>The unknown projects, one entry for each reason.</value>
 	public IReadOnlyList<UnknownProject> UnknownProjects { get; }
@@ -53,13 +61,21 @@ public sealed class LoadedWorkspace : IDisposable
 	/// <summary>
 	/// Gets whether everything was loaded.
 	/// </summary>
-	/// <value><see langword="true"/> when there is neither a failure nor an unknown project.</value>
-	public bool IsComplete => Failures.Count == 0 && UnknownProjects.Count == 0;
+	/// <value>
+	/// <see langword="true"/> when there is neither a failure nor an unknown project, and no project lies outside the
+	/// workspace root.
+	/// </value>
+	public bool IsComplete => Failures.Count == 0 && UnknownProjects.Count == 0 && !_reachesOutside;
 
 	/// <summary>
 	/// Gets the MSBuild global properties of the load, so that projects are evaluated the same way again.
 	/// </summary>
 	internal IReadOnlyDictionary<string, string> Properties { get; }
+
+	/// <summary>
+	/// Determines whether a path lies in the workspace root, so that it may appear in a result.
+	/// </summary>
+	internal bool Contains(string path) => _files.Contains(path);
 
 	/// <inheritdoc />
 	public void Dispose() => _workspace.Dispose();

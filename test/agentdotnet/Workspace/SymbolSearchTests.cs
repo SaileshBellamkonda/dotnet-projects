@@ -109,7 +109,7 @@ public sealed class SymbolSearchTests(SymbolSolution solution) : IClassFixture<S
 		string project = own.AddProject("Multi", frameworks: "net10.0;netstandard2.1");
 		own.Write("Multi/Twice.cs", "namespace Multi { public static class Twice { public static void A() { } public static void B() { A(); } } }");
 		await own.RestoreAsync(project, TestContext.Current.CancellationToken).ConfigureAwait(true);
-		using LoadedWorkspace loaded = await new SolutionLoader().LoadAsync(own.AddSolution("Multi"), TestContext.Current.CancellationToken).ConfigureAwait(true);
+		using LoadedWorkspace loaded = await new SolutionLoader(own.Root).LoadAsync(own.AddSolution("Multi"), TestContext.Current.CancellationToken).ConfigureAwait(true);
 		SymbolSearch search = new(loaded);
 
 		SymbolMatches matches = await search.FindAsync("A", cancellationToken: TestContext.Current.CancellationToken);

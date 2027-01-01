@@ -42,7 +42,7 @@ public sealed class ImpactSolution : IAsyncLifetime
 
 		string path = _solution.AddSolution("Lib", "Middle", "App", "MiddleTests", "OtherTests");
 		await _solution.RestoreAsync(path, CancellationToken.None).ConfigureAwait(true);
-		_loaded = await new SolutionLoader().LoadAsync(path).ConfigureAwait(true);
+		_loaded = await new SolutionLoader(_solution.Root).LoadAsync(path).ConfigureAwait(true);
 		Analyzer = new ImpactAnalyzer(_loaded);
 	}
 

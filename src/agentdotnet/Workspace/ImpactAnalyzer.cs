@@ -58,7 +58,13 @@ public sealed class ImpactAnalyzer
 		}
 
 		List<(string Id, string Name, string Project, Location Location)> found = [];
-		foreach (ReferenceLocation reference in uses.References.Where(static reference => reference.Location.IsInSource))
+		List<ReferenceLocation> inSource = [.. uses.References.Where(static reference => reference.Location.IsInSource)];
+		List<ReferenceLocation> inside =
+		[
+			.. inSource.Where(reference => _workspace.Contains(reference.Location.SourceTree!.FilePath)
+				&& _workspace.Contains(reference.Document.Project.FilePath ?? string.Empty)),
+		];
+		foreach (ReferenceLocation reference in inside)
 		{
 			ISymbol? member = await FindMemberAsync(reference, cancellationToken).ConfigureAwait(false);
 			if (member is not null && SymbolSearch.GetId(member) is { } memberId)
@@ -83,21 +89,25 @@ public sealed class ImpactAnalyzer
 					SymbolSearch.Order(group.Select(static use => use.Location)))),
 		];
 
+		// The tests are sought from every project, and only then is what lies outside the workspace left out.
 		List<string> usingProjects = Paths(uses.References.Select(static reference => reference.Document.Project));
 		List<string> declaring = Paths(uses.Declaring);
-		List<string> projects = [.. usingProjects.Union(declaring, SolutionLoader.PathComparer).Order(SolutionLoader.PathComparer)];
+		List<string> allProjects = [.. usingProjects.Union(declaring, SolutionLoader.PathComparer).Order(SolutionLoader.PathComparer)];
+		List<string> projects = [.. allProjects.Where(_workspace.Contains)];
 
 		cancellationToken.ThrowIfCancellationRequested();
 		ProjectDependants? dependants = ProjectDependants.Evaluate(EvaluatedProjects(), _workspace.Properties);
-		IReadOnlyList<ReachingTestProject> testProjects = dependants?.TestProjectsReaching(
+		IReadOnlyList<ReachingTestProject> reaching = dependants?.TestProjectsReaching(
 			[.. usingProjects.Select(static path => (path, "uses")), .. declaring.Select(static path => (path, "declares"))]) ?? [];
+		IReadOnlyList<ReachingTestProject> testProjects = [.. reaching.Where(test => _workspace.Contains(test.Project))];
+		bool leftOut = inside.Count < inSource.Count || projects.Count < allProjects.Count || testProjects.Count < reaching.Count;
 
 		return new SymbolImpact(
 			[.. members.Take(maxResults)],
 			projects,
 			testProjects,
 			Math.Max(0, members.Count - maxResults),
-			_workspace.IsComplete && dependants is not null);
+			_workspace.IsComplete && dependants is not null && !leftOut);
 	}
 
 	private static List<string> Paths(IEnumerable<Project> projects) =>

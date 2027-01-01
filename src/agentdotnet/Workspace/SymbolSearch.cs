@@ -59,22 +59,30 @@ public sealed class SymbolSearch
 			.ConfigureAwait(false);
 
 		// A multi-targeted project declares its symbols once for each framework.
-		List<FoundSymbol> found =
-		[
-			.. declarations
-				.Where(symbol => IsNamed(symbol, name))
-				.Select(static symbol => (Id: GetId(symbol), Symbol: symbol))
-				.Where(static pair => pair.Id is not null)
-				.GroupBy(static pair => pair.Id!, static pair => pair.Symbol, StringComparer.Ordinal)
-				.OrderBy(static group => group.Key, StringComparer.Ordinal)
-				.Select(static group => new FoundSymbol(
+		List<FoundSymbol> found = [];
+		bool leftOut = false;
+		foreach (IGrouping<string, ISymbol> group in declarations
+			.Where(symbol => IsNamed(symbol, name))
+			.Select(static symbol => (Id: GetId(symbol), Symbol: symbol))
+			.Where(static pair => pair.Id is not null)
+			.GroupBy(static pair => pair.Id!, static pair => pair.Symbol, StringComparer.Ordinal)
+			.OrderBy(static group => group.Key, StringComparer.Ordinal))
+		{
+			IReadOnlyList<SymbolLocation> all = Order(group.SelectMany(static symbol => symbol.Locations));
+			IReadOnlyList<SymbolLocation> inside = [.. all.Where(location => _workspace.Contains(location.File))];
+			leftOut |= inside.Count < all.Count;
+			if (inside.Count > 0)
+			{
+				found.Add(new FoundSymbol(
 					group.Key,
 					group.First().ToDisplayString(SymbolDisplayFormat.CSharpShortErrorMessageFormat),
 					group.First().Kind.ToString(),
-					Order(group.SelectMany(static symbol => symbol.Locations)))),
-		];
+					inside));
+			}
+		}
 
-		return new SymbolMatches([.. found.Take(maxResults)], Math.Max(0, found.Count - maxResults), _workspace.IsComplete);
+		return new SymbolMatches(
+			[.. found.Take(maxResults)], Math.Max(0, found.Count - maxResults), _workspace.IsComplete && !leftOut);
 	}
 
 	/// <summary>
@@ -102,9 +110,12 @@ public sealed class SymbolSearch
 			return null;
 		}
 
-		IReadOnlyList<SymbolLocation> references = Order(uses.References.Select(static reference => reference.Location));
+		IReadOnlyList<SymbolLocation> all = Order(uses.References.Select(static reference => reference.Location));
+		IReadOnlyList<SymbolLocation> references = [.. all.Where(location => _workspace.Contains(location.File))];
 		return new SymbolReferences(
-			[.. references.Take(maxResults)], Math.Max(0, references.Count - maxResults), _workspace.IsComplete);
+			[.. references.Take(maxResults)],
+			Math.Max(0, references.Count - maxResults),
+			_workspace.IsComplete && references.Count == all.Count);
 	}
 
 	/// <summary>

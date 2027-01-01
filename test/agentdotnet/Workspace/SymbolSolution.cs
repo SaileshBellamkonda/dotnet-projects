@@ -64,7 +64,7 @@ public sealed class SymbolSolution : IAsyncLifetime
 			}
 			""");
 		await _temporary.RestoreAsync(app, CancellationToken.None).ConfigureAwait(true);
-		_loaded = await new SolutionLoader()
+		_loaded = await new SolutionLoader(_temporary.Root)
 			.LoadAsync(_temporary.AddSolution("App", "Lib"))
 			.ConfigureAwait(true);
 		Search = new SymbolSearch(_loaded);

@@ -32,9 +32,7 @@ internal static class SolutionProjects
 		using JsonDocument filter = JsonDocument.Parse(File.ReadAllBytes(path));
 		JsonElement solution = filter.RootElement.GetProperty("solution");
 
-		// The filter writes Windows separators, and its projects are relative to the solution it filters.
-		string folder = Path.GetDirectoryName(Path.GetFullPath(
-			Normalize(solution.GetProperty("path").GetString()!), Path.GetDirectoryName(path)!))!;
+		string folder = Path.GetDirectoryName(ReadFilteredSolution(path))!;
 		return
 		[
 			.. solution.GetProperty("projects").EnumerateArray()
@@ -42,5 +40,18 @@ internal static class SolutionProjects
 		];
 	}
 
+	/// <summary>
+	/// Reads which solution a solution filter is of.
+	/// </summary>
+	/// <param name="path">The full path of a <c>.slnf</c> file.</param>
+	/// <returns>The full path of the solution.</returns>
+	public static string ReadFilteredSolution(string path)
+	{
+		using JsonDocument filter = JsonDocument.Parse(File.ReadAllBytes(path));
+		string solution = filter.RootElement.GetProperty("solution").GetProperty("path").GetString()!;
+		return Path.GetFullPath(Normalize(solution), Path.GetDirectoryName(path)!);
+	}
+
+	// The filter writes Windows separators, and its projects are relative to the solution it filters.
 	private static string Normalize(string path) => path.Replace('\\', Path.DirectorySeparatorChar);
 }

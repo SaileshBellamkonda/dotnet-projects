@@ -19,6 +19,10 @@ namespace GoldBull.AgentDotNet.Workspace;
 /// not. Loading evaluates and runs targets of the repository, so load only code that may be built.
 /// </para>
 /// <para>
+/// A path given to the loader has to lie in the workspace root, links followed. A solution may name projects outside it;
+/// they are loaded, but no result lists them or their files, and the load is not complete.
+/// </para>
+/// <para>
 /// The projects have to be restored, and analyzer and generator projects used by reference have to be built, or the
 /// projects that use them are reported as unknown.
 /// </para>
@@ -29,6 +33,8 @@ public sealed class SolutionLoader
 
 	internal const string NO_SOURCE_FILES = "has no source files";
 
+	private readonly string _root;
+
 	private readonly Dictionary<string, string> _properties;
 
 	internal static StringComparer PathComparer { get; } = OperatingSystem.IsWindows() || OperatingSystem.IsMacOS()
@@ -38,9 +44,15 @@ public sealed class SolutionLoader
 	/// <summary>
 	/// Initializes a loader.
 	/// </summary>
+	/// <param name="root">The folder of the workspace; a relative one starts at the current directory.</param>
 	/// <param name="properties">MSBuild global properties, such as the configuration; may be <see langword="null"/>.</param>
-	public SolutionLoader(IReadOnlyDictionary<string, string>? properties = null)
+	/// <exception cref="ArgumentException">Thrown when <paramref name="root"/> is blank.</exception>
+	public SolutionLoader(string root, IReadOnlyDictionary<string, string>? properties = null)
 	{
+		ArgumentException.ThrowIfNullOrWhiteSpace(root);
+
+		_root = WorkspacePath.Resolve(root, Environment.CurrentDirectory);
+
 		// Source control data is not needed to read symbols, and without a repository each project reports a failure.
 		_properties = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
 		{
@@ -57,16 +69,19 @@ public sealed class SolutionLoader
 	/// <summary>
 	/// Loads a solution, solution filter or project.
 	/// </summary>
-	/// <param name="path">A <c>.sln</c>, <c>.slnx</c>, <c>.slnf</c> or <c>.csproj</c> file.</param>
+	/// <param name="path">A <c>.sln</c>, <c>.slnx</c>, <c>.slnf</c> or <c>.csproj</c> file, relative to the root or full.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="Task{TResult}"/> that returns the loaded workspace, which the caller disposes.</returns>
-	/// <exception cref="ArgumentException">Thrown when <paramref name="path"/> is blank or another kind of file.</exception>
+	/// <exception cref="ArgumentException">
+	/// Thrown when <paramref name="path"/> is blank, lies outside the workspace root or is another kind of file, or when a
+	/// solution filter names a solution outside the root.
+	/// </exception>
 	/// <exception cref="FileNotFoundException">Thrown when the file does not exist.</exception>
 	public async Task<LoadedWorkspace> LoadAsync(string path, CancellationToken cancellationToken = default)
 	{
 		ArgumentException.ThrowIfNullOrWhiteSpace(path);
 
-		string fullPath = Path.GetFullPath(path);
+		string fullPath = ResolveWithinRoot(path);
 		string extension = Path.GetExtension(fullPath).ToUpperInvariant();
 		if (extension is not (".SLN" or ".SLNX" or ".SLNF" or ".CSPROJ"))
 		{
@@ -76,6 +91,11 @@ public sealed class SolutionLoader
 		if (!File.Exists(fullPath))
 		{
 			throw new FileNotFoundException($"'{path}' does not exist.", fullPath);
+		}
+
+		if (extension == ".SLNF")
+		{
+			_ = ResolveWithinRoot(SolutionProjects.ReadFilteredSolution(fullPath));
 		}
 
 		bool isProject = extension == ".CSPROJ";
@@ -98,7 +118,17 @@ public sealed class SolutionLoader
 				? (await workspace.OpenProjectAsync(fullPath, cancellationToken: cancellationToken).ConfigureAwait(false)).Solution
 				: await workspace.OpenSolutionAsync(fullPath, cancellationToken: cancellationToken).ConfigureAwait(false);
 
-			return new LoadedWorkspace(workspace, solution, _properties, [.. failures], FindUnknown(solution, expected));
+			WorkspaceFiles files = new(_root);
+			bool reachesOutside = expected.Concat(solution.Projects.Select(static project => project.FilePath).OfType<string>())
+				.Any(project => !files.Contains(project));
+			return new LoadedWorkspace(
+				workspace,
+				solution,
+				_properties,
+				[.. failures],
+				[.. FindUnknown(solution, expected).Where(project => files.Contains(project.Path))],
+				files,
+				reachesOutside);
 		}
 		catch
 		{
@@ -106,6 +136,11 @@ public sealed class SolutionLoader
 			throw;
 		}
 	}
+
+	private string ResolveWithinRoot(string path) =>
+		WorkspacePath.TryResolveWithin(_root, path, out string? fullPath)
+			? fullPath
+			: throw new ArgumentException($"'{path}' is outside the workspace '{_root}'.", nameof(path));
 
 	private static IReadOnlyList<UnknownProject> FindUnknown(Solution solution, IReadOnlyList<string> expected)
 	{

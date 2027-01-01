@@ -73,7 +73,7 @@ public sealed class ImpactAnalyzerTests(ImpactSolution solution) : IClassFixture
 			"<ProjectReference Include=\"../Gen/Gen.csproj\" OutputItemType=\"Analyzer\" ReferenceOutputAssembly=\"false\" />",
 			properties: "<IsTestProject>true</IsTestProject>");
 		await own.RestoreAsync(tests, TestContext.Current.CancellationToken).ConfigureAwait(true);
-		using LoadedWorkspace loaded = await new SolutionLoader()
+		using LoadedWorkspace loaded = await new SolutionLoader(own.Root)
 			.LoadAsync(own.AddSolution("Gen", "UserTests"), TestContext.Current.CancellationToken)
 			.ConfigureAwait(true);
 
