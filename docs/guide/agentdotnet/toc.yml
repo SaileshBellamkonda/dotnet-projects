@@ -1,2 +1,4 @@
 - name: Analyzers
   href: analyzers.md
+- name: MCP server
+  href: mcp.md
