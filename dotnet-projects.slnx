@@ -422,6 +422,7 @@
   <Folder Name="/samples/OpsRotaPlus/">
     <Project Path="samples/OpsRotaPlus/Database/OpsRotaPlus.Samples.Database.csproj" />
     <Project Path="samples/OpsRotaPlus/RotaBasics/OpsRotaPlus.RotaBasics.csproj" />
+    <Project Path="samples/OpsRotaPlus/ConsoleHost/OpsRotaPlus.ConsoleHost.csproj" />
   </Folder>
   <Folder Name="/samples/Ssh/">
     <Project Path="samples/Ssh/AuditAndRecording/Ssh.AuditAndRecording.csproj" />
@@ -716,6 +717,7 @@
   <Folder Name="/test/samples/OpsRotaPlus/">
     <Project Path="test/samples/OpsRotaPlus/Database/OpsRotaPlus.Samples.Database.Tests.csproj" />
     <Project Path="test/samples/OpsRotaPlus/RotaBasics/OpsRotaPlus.RotaBasics.Tests.csproj" />
+    <Project Path="test/samples/OpsRotaPlus/ConsoleHost/OpsRotaPlus.ConsoleHost.Tests.csproj" />
   </Folder>
   <Folder Name="/test/samples/Ui/">
     <Project Path="test/samples/Ui/CustomHost/Ui.CustomHost.Selenium.Tests.csproj" />

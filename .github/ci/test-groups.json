@@ -895,6 +895,11 @@
           "name": "opsrotaplus-samples-rotabasics",
           "title": "OpsRotaPlus.RotaBasics.Tests",
           "project": "test/samples/OpsRotaPlus/RotaBasics/OpsRotaPlus.RotaBasics.Tests.csproj"
+        },
+        {
+          "name": "opsrotaplus-samples-consolehost",
+          "title": "OpsRotaPlus.ConsoleHost.Tests",
+          "project": "test/samples/OpsRotaPlus/ConsoleHost/OpsRotaPlus.ConsoleHost.Tests.csproj"
         }
       ]
     },
