@@ -16,16 +16,14 @@ public sealed record SnmpValue
 
 	private readonly byte[] _octets;
 
-	private readonly string? _text;
-
 	/// <summary>Initializes an OCTET STRING value from text.</summary>
-	/// <param name="text">The text, which travels as UTF-8.</param>
+	/// <param name="text">The text, which travels as UTF-8. <see cref="Text"/> gives back what those octets read as.</param>
 	/// <exception cref="ArgumentNullException"><paramref name="text"/> is <see langword="null"/>.</exception>
 	public SnmpValue(string text)
 	{
 		ArgumentNullException.ThrowIfNull(text);
 
-		_text = text;
+		Kind = SnmpValueKind.OctetString;
 		_octets = Encoding.UTF8.GetBytes(text);
 	}
 
@@ -83,7 +81,7 @@ public sealed record SnmpValue
 	/// <value>
 	/// An OCTET STRING read as UTF-8; a number in invariant digits; an object identifier or an IpAddress in dotted text; Opaque and unknown octets in hexadecimal; empty for NULL and the exceptions.
 	/// </value>
-	public string Text => _text ?? Format(_octets.Length);
+	public string Text => Format(_octets.Length);
 
 	/// <summary>Creates an INTEGER value.</summary>
 	/// <param name="number">The number.</param>
@@ -98,6 +96,7 @@ public sealed record SnmpValue
 	/// <summary>Creates an OBJECT IDENTIFIER value.</summary>
 	/// <param name="oid">The identifier.</param>
 	/// <returns>The value.</returns>
+	/// <exception cref="ArgumentNullException"><paramref name="oid"/> is <see langword="null"/>.</exception>
 	public static SnmpValue ObjectIdentifier(SnmpOid oid)
 	{
 		ArgumentNullException.ThrowIfNull(oid);
@@ -167,12 +166,20 @@ public sealed record SnmpValue
 	}
 
 	/// <summary>Names the kind and shows the start of the value, so that a long value does not fill a log.</summary>
-	/// <returns>The kind and at most 64 octets or characters of the value.</returns>
+	/// <returns>The kind and at most 64 characters of the value, with control characters replaced by dots.</returns>
+	/// <remarks>A value comes from the agent and can be a secret, a community among them: it is not to be logged.</remarks>
 	public override string ToString()
 	{
-		string shown = _text ?? Format(Math.Min(_octets.Length, SHOWN));
-		bool cut = _octets.Length > SHOWN;
-		return $"{Kind}: {(shown.Length > SHOWN ? shown[..SHOWN] : shown)}{(cut ? "..." : string.Empty)}";
+		string text = Format(Math.Min(_octets.Length, SHOWN));
+		string shown = string.Create(Math.Min(text.Length, SHOWN), text, static (characters, source) =>
+		{
+			for (int i = 0; i < characters.Length; i++)
+			{
+				char character = source[i];
+				characters[i] = char.IsControl(character) || character is '\u2028' or '\u2029' ? '.' : character;
+			}
+		});
+		return $"{Kind}: {shown}{(_octets.Length > SHOWN ? "..." : string.Empty)}";
 	}
 
 	// A value of a type this package does not know, which only a decoder makes.

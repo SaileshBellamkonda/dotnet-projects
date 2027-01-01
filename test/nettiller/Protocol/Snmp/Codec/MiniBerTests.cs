@@ -10,7 +10,7 @@ namespace GoldBull.NetTiller.Protocol.Snmp.Codec;
 /// <summary>Tests of the test-side BER against vectors that were derived without either codec. It is the independent oracle of the codec tests, so none of these is pending.</summary>
 public sealed class MiniBerTests
 {
-	// V11.
+	// The example of RFC 3417 section 8.1.
 	[Fact]
 	public void Read_TheExampleOfRfc3417_GivesItsFields()
 	{
@@ -26,7 +26,7 @@ public sealed class MiniBerTests
 			MiniBer.Read(fields[3].Content).Select(static binding => MiniBer.ToOid(MiniBer.Read(binding.Content)[0].Content)));
 	}
 
-	// V12.
+	// The GetRequest vector.
 	[Fact]
 	public void Write_TheVersion2cMessage_GivesItsOctets()
 	{
@@ -38,7 +38,7 @@ public sealed class MiniBerTests
 		Assert.Equal(Vectors.Hex(Vectors.V2C_GET_SYS_DESCR), message);
 	}
 
-	// V20.
+	// The edges of INTEGER.
 	[Theory]
 	[InlineData(0, "020100")]
 	[InlineData(127, "02017f")]
@@ -55,7 +55,7 @@ public sealed class MiniBerTests
 		Assert.Equal(number, MiniBer.ToInteger(Assert.Single(MiniBer.Read(Vectors.Hex(octets))).Content));
 	}
 
-	// V21.
+	// The edges of the unsigned types.
 	[Theory]
 	[InlineData(0UL, 0x41, "410100")]
 	[InlineData(4_294_967_295UL, 0x41, "410500ffffffff")]
@@ -67,7 +67,7 @@ public sealed class MiniBerTests
 		Assert.Equal(number, MiniBer.ToUnsigned(Assert.Single(MiniBer.Read(Vectors.Hex(octets))).Content));
 	}
 
-	// V22.
+	// The edges of OBJECT IDENTIFIER.
 	[Theory]
 	[InlineData("1.3", "06012b")]
 	[InlineData("1.3.6.1.4.1.311", "06072b060104018237")]
@@ -84,7 +84,7 @@ public sealed class MiniBerTests
 		Assert.Equal(dotted, MiniBer.ToOid(Assert.Single(MiniBer.Read(Vectors.Hex(octets))).Content));
 	}
 
-	// V23.
+	// The length forms.
 	[Theory]
 	[InlineData(127, "7f")]
 	[InlineData(128, "8180")]
@@ -93,13 +93,13 @@ public sealed class MiniBerTests
 	[InlineData(65_535, "82ffff")]
 	public void Length_UsesTheShortFormBelow128(int length, string octets) => Assert.Equal(Vectors.Hex(octets), MiniBer.Length(length));
 
-	// V23: more length octets than needed are the sender's option (X.690 8.1.3.5).
+	// more length octets than needed are the sender's option (X.690 8.1.3.5).
 	[Theory]
 	[InlineData("04820001 aa")]
 	[InlineData("048400000001 aa")]
 	public void Read_AcceptsANonMinimalLength(string octets) => Assert.Equal([0xAA], Assert.Single(MiniBer.Read(Vectors.Hex(octets))).Content);
 
-	// V23.
+	// The length forms.
 	[Theory]
 	[InlineData("0480")]
 	[InlineData("04ff")]

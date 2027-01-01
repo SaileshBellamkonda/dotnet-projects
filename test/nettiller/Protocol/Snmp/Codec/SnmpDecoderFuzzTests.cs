@@ -125,11 +125,16 @@ public sealed class SnmpDecoderFuzzTests
 				}
 			}
 		}
+	}
 
-		for (int depth = 1; depth <= _limits.MaxDepth + 1; depth++)
-		{
-			Assert.False(Check(Nest([], depth), $"{depth} empty sequences"));
-		}
+	// A GetRequest nests message, PDU, binding list and binding: four deep.
+	[Fact]
+	public void Decode_AMessageAtTheDepthLimit_IsAccepted_AndRefusedOneLower()
+	{
+		byte[] message = Vectors.Hex(Vectors.V2C_GET_SYS_DESCR);
+
+		Assert.NotNull(SnmpMessage.Decode(message, new SnmpLimits { MaxDepth = 4 }));
+		_ = Assert.Throws<SnmpDecodeException>(() => SnmpMessage.Decode(message, new SnmpLimits { MaxDepth = 3 }));
 	}
 
 	[Fact]
@@ -223,7 +228,7 @@ public sealed class SnmpDecoderFuzzTests
 		_ = Assert.Throws<SnmpDecodeException>(static () => SnmpMessage.Decode(new byte[] { 0x30 }, _limits));
 	}
 
-	// V12, the PDU of V11 in a message, every type of value, version 1 and an empty list.
+	// The GetRequest, the GetBulk of RFC 3417 in a message, every type of value, version 1 and an empty list.
 	private static byte[][] Corpus()
 	{
 		byte[] oid = MiniBer.Oid("1.3.6.1.2.1.1.1.0");

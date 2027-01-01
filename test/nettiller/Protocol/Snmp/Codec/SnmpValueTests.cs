@@ -10,7 +10,7 @@ namespace GoldBull.NetTiller.Protocol.Snmp.Codec;
 /// <summary>Tests of the values.</summary>
 public sealed class SnmpValueTests
 {
-	// V20 and V21: the edges of the numeric kinds.
+	// the edges of the numeric kinds.
 	[Fact]
 	public void Numbers_KeepTheirKindAndRange()
 	{
@@ -53,7 +53,7 @@ public sealed class SnmpValueTests
 		Assert.NotEqual(SnmpValue.OctetString([1]), SnmpValue.Opaque([1]));
 	}
 
-	// RFC 2578 section 7.1 and RFC 3416 section 3 tags, with the edges of V20 and V21.
+	// RFC 2578 section 7.1 and RFC 3416 section 3 tags, with the edges of the numeric types.
 	[Theory]
 	[InlineData("020480000000", SnmpValueKind.Integer32, "-2147483648")]
 	[InlineData("0402 6162", SnmpValueKind.OctetString, "ab")]
@@ -105,5 +105,20 @@ public sealed class SnmpValueTests
 		writer.WriteValue(value);
 		writer.Complete();
 		return output.WrittenSpan.ToArray();
+	}
+
+	[Fact]
+	public void ToString_ReplacesControlCharacters() => Assert.Equal("OctetString: a..[2Jb", new SnmpValue("a\r\n[2Jb").ToString());
+
+	// What travels decides both the text and the equality, also for a string that has no UTF-8 form.
+	[Fact]
+	public void Text_AgreesWithEquality()
+	{
+		SnmpValue lone = new("\ud800");
+		SnmpValue replaced = new("\ufffd");
+
+		Assert.Equal(replaced, lone);
+		Assert.Equal(replaced.Text, lone.Text);
+		Assert.Equal(SnmpValueKind.OctetString, lone.Kind);
 	}
 }

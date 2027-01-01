@@ -42,7 +42,7 @@ internal sealed class BerWriter
 	{
 		if (_open.Count >= _limits.MaxDepth)
 		{
-			throw new InvalidOperationException("The message nests deeper than the limit.");
+			throw new ArgumentException("The message nests deeper than the limit.");
 		}
 
 		Reserve(1)[0] = tag;

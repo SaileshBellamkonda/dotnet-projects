@@ -15,11 +15,11 @@ public sealed class SnmpMessageV2cTests
 	private static SnmpMessage Message(SnmpPduType type, SnmpValue value, SnmpVersion version = SnmpVersion.V2c) =>
 		new(version, "public"u8.ToArray(), new SnmpPdu(type, 1, 0, 0, [new SnmpVarBind(new SnmpOid("1.3.6.1.2.1.1.1.0"), value)]));
 
-	// V12.
+	// The GetRequest vector.
 	[Fact]
 	public void Encode_TheGetRequest_GivesTheVector() => Assert.Equal(Vectors.Hex(Vectors.V2C_GET_SYS_DESCR), Message(SnmpPduType.GetRequest, SnmpValue.Null).Encode(_limits));
 
-	// V12.
+	// The GetRequest vector.
 	[Fact]
 	public void Decode_TheGetRequest_GivesItsFields()
 	{

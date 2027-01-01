@@ -36,6 +36,7 @@ internal sealed class SnmpMessage(SnmpVersion version, ReadOnlyMemory<byte> comm
 	/// The bindings are counted as they are read, so that no more than <see cref="SnmpLimits.MaxVarBinds"/> are built. Whether a response has the bindings of its request is not judged here. The PDUs of
 	/// notifications and reports are refused, as the package asks for none.
 	/// </remarks>
+	/// <exception cref="ArgumentNullException"><paramref name="limits"/> is <see langword="null"/>.</exception>
 	/// <exception cref="SnmpDecodeException">The datagram is not a version 1 or 2c message within the limits.</exception>
 	public static SnmpMessage Decode(ReadOnlyMemory<byte> datagram, SnmpLimits limits)
 	{
@@ -59,6 +60,7 @@ internal sealed class SnmpMessage(SnmpVersion version, ReadOnlyMemory<byte> comm
 	}
 
 	/// <summary>Encodes the message.</summary>
+	/// <exception cref="ArgumentNullException"><paramref name="limits"/> is <see langword="null"/>.</exception>
 	/// <exception cref="ArgumentException">The message is not one its version has, or it is over a limit.</exception>
 	public byte[] Encode(SnmpLimits limits)
 	{

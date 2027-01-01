@@ -3,6 +3,7 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Diagnostics.CodeAnalysis;
 using System.Net;
 using System.Net.Sockets;
 using System.Security.Cryptography;
@@ -14,20 +15,28 @@ namespace GoldBull.NetTiller.Protocol.Snmp.Transport;
 /// <summary>The exchange over a UDP socket of its own, connected to the agent.</summary>
 /// <remarks>
 /// <para>
-/// One loop receives for all the operations that run on the socket and hands each datagram to the one whose matcher takes it. A datagram from another address or port, or one that no operation takes, is counted
-/// and dropped without a copy, so a flood of them costs time and no memory. The socket's own source filter is not relied on alone: the sender is checked too (RFC 1157 section 4.1 for version 1; required of all
-/// versions here, although RFC 1901 lets a version 2c agent answer from another address).
+/// One loop receives for all the operations that run on the socket and hands each datagram to the one whose matcher takes it. The connected socket already discards datagrams from other addresses and ports;
+/// the sender is checked as well (RFC 1157 section 4.1 for version 1; required of all versions here, although RFC 1901 lets a version 2c agent answer from another address). A datagram that no operation takes
+/// is counted and dropped without a copy. A matcher may allocate to read one from the agent's address.
 /// </para>
 /// <para>
-/// A connected UDP socket reports that nothing listens at the agent as a socket error, on Linux as a refused and on Windows as a reset connection. It ends an operation that has sent once; for a later
-/// transmission it counts as a lost datagram, as the agent has been reached for before.
+/// A connected UDP socket reports what the network says about earlier datagrams as a socket error: that nothing listens, on Linux as a refused and on Windows as a reset connection, or that the host or
+/// network cannot be reached. Such a report is not tied to a datagram. It ends the operations that have sent once; for a later transmission it counts as a lost datagram. Only
+/// <see cref="MAX_RECEIVE_ERRORS"/> errors in a row end the exchange.
 /// </para>
 /// </remarks>
 internal sealed class UdpSnmpExchange : ISnmpExchange
 {
+	// The most retries the options of the client allow.
+	private const int MAX_RETRIES = 5;
+
+	// So many errors with no datagram between them mean a socket that fails at once, each time.
+	private const int MAX_RECEIVE_ERRORS = 100;
+
 	private readonly Lock _state = new();
 
-	private readonly List<Operation> _operations = [];
+	// Replaced, never changed, under the lock, so that the receive loop reads it without one and no matcher runs inside it.
+	private volatile Operation[] _operations = [];
 
 	private readonly Socket _socket;
 
@@ -48,6 +57,8 @@ internal sealed class UdpSnmpExchange : ISnmpExchange
 	private int _requestId = RandomNumberGenerator.GetInt32(int.MaxValue);
 
 	private long _dropped;
+
+	private long _oversized;
 
 	// Set when the socket can receive no more.
 	private SocketException? _broken;
@@ -84,6 +95,7 @@ internal sealed class UdpSnmpExchange : ISnmpExchange
 	public IPEndPoint LocalEndPoint { get; }
 
 	/// <summary>Gets the number of datagrams that were received and dropped.</summary>
+	/// <value>Datagrams the socket itself filtered out, such as those of another port, are not received and not counted.</value>
 	public long DatagramsDropped => Interlocked.Read(ref _dropped);
 
 	/// <inheritdoc/>
@@ -93,6 +105,7 @@ internal sealed class UdpSnmpExchange : ISnmpExchange
 		ArgumentNullException.ThrowIfNull(request);
 		ArgumentNullException.ThrowIfNull(matcher);
 		ArgumentOutOfRangeException.ThrowIfNegative(retries);
+		ArgumentOutOfRangeException.ThrowIfGreaterThan(retries, MAX_RETRIES);
 
 		using CancellationTokenSource life = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _leaseLost);
 		Operation operation = new(matcher);
@@ -104,8 +117,10 @@ internal sealed class UdpSnmpExchange : ISnmpExchange
 				throw new DeviceConnectionException("The socket of the agent has failed.", _broken);
 			}
 
-			_operations.Add(operation);
+			_operations = [.. _operations, operation];
 		}
+
+		long oversized = Interlocked.Read(ref _oversized);
 
 		try
 		{
@@ -117,12 +132,9 @@ internal sealed class UdpSnmpExchange : ISnmpExchange
 				using CancellationTokenSource timeout = new(_requestTimeout, _time);
 				using CancellationTokenSource wait = CancellationTokenSource.CreateLinkedTokenSource(life.Token, timeout.Token);
 				int requestId = Interlocked.Increment(ref _requestId) & int.MaxValue;
-				lock (_state)
-				{
-					operation.RequestIds.Add(requestId);
-				}
+				operation.Add(requestId);
 
-				await SendAsync(request(requestId), life.Token).ConfigureAwait(false);
+				await SendAsync(operation, request(requestId), life.Token).ConfigureAwait(false);
 				try
 				{
 					return await operation.Reply.Task.WaitAsync(wait.Token).ConfigureAwait(false);
@@ -139,13 +151,15 @@ internal sealed class UdpSnmpExchange : ISnmpExchange
 				}
 			}
 
-			throw new DeviceReadTimeoutException("The agent did not answer in time.");
+			throw new DeviceReadTimeoutException(Interlocked.Read(ref _oversized) == oversized
+				? "The agent did not answer in time."
+				: "The agent did not answer in time; a datagram longer than the receive limit was dropped.");
 		}
 		finally
 		{
 			lock (_state)
 			{
-				_ = _operations.Remove(operation);
+				_operations = [.. _operations.Where(other => other != operation)];
 			}
 
 			// A failure that arrived after the operation gave up is observed here.
@@ -176,38 +190,54 @@ internal sealed class UdpSnmpExchange : ISnmpExchange
 
 	private static Socket Connect(IPEndPoint agent)
 	{
-		Socket socket = new(agent.AddressFamily, SocketType.Dgram, ProtocolType.Udp);
+		Socket? socket = null;
 		try
 		{
+			socket = new Socket(agent.AddressFamily, SocketType.Dgram, ProtocolType.Udp);
 			socket.Connect(agent);
 			return socket;
 		}
 		catch (SocketException exception)
 		{
-			socket.Dispose();
+			socket?.Dispose();
 			throw new DeviceConnectionException("No socket can be connected to the agent.", exception);
 		}
 	}
 
-	private static bool IsUnreachable(SocketException exception) => exception.SocketErrorCode is SocketError.ConnectionRefused or SocketError.ConnectionReset;
+	// What the loop does with one datagram; apart from it so that a test can name any sender, which the connected socket does not let through.
+	internal void Receive(SocketAddress sender, ReadOnlyMemory<byte> datagram)
+	{
+		if (!sender.Equals(_agent))
+		{
+			_ = Interlocked.Increment(ref _dropped);
+		}
+		else if (datagram.Length > _limits.MaxReceiveSize)
+		{
+			DropOversized();
+		}
+		else
+		{
+			Deliver(datagram);
+		}
+	}
 
-	private async Task SendAsync(ReadOnlyMemory<byte> datagram, CancellationToken cancellationToken)
+	private async Task SendAsync(Operation operation, ReadOnlyMemory<byte> datagram, CancellationToken cancellationToken)
 	{
 		// The error of an earlier datagram can be reported by a send, which then has sent nothing: the second attempt sends.
-		for (int attempt = 0; attempt < 2; attempt++)
+		for (int attempt = 1; attempt <= 2; attempt++)
 		{
 			try
 			{
 				_ = await _socket.SendAsync(datagram, SocketFlags.None, cancellationToken).ConfigureAwait(false);
 				return;
 			}
-			catch (SocketException exception) when (IsUnreachable(exception))
-			{
-				// Reported once and cleared. Should the second attempt meet it too, the datagram counts as lost.
-			}
 			catch (SocketException exception)
 			{
-				throw new DeviceConnectionException("The request could not be sent to the agent.", exception);
+				// A later transmission that cannot be sent counts as a lost datagram.
+				if (attempt == 2 && operation.RequestIds.Length == 1)
+				{
+					throw new DeviceConnectionException("The request could not be sent to the agent.", exception);
+				}
 			}
 		}
 	}
@@ -217,23 +247,14 @@ internal sealed class UdpSnmpExchange : ISnmpExchange
 		// One octet more than the limit, so that a datagram over it shows.
 		byte[] buffer = new byte[_limits.MaxReceiveSize + 1];
 		SocketAddress sender = new(_agent.Family);
+		int errors = 0;
 		while (!_stop.IsCancellationRequested)
 		{
 			try
 			{
 				int length = await _socket.ReceiveFromAsync(buffer, SocketFlags.None, sender, _stop.Token).ConfigureAwait(false);
-				if (!sender.Equals(_agent))
-				{
-					_ = Interlocked.Increment(ref _dropped);
-				}
-				else if (length > _limits.MaxReceiveSize)
-				{
-					FailOversize();
-				}
-				else
-				{
-					Deliver(buffer.AsMemory(0, length));
-				}
+				errors = 0;
+				Receive(sender, buffer.AsMemory(0, length));
 			}
 			catch (OperationCanceledException) when (_stop.IsCancellationRequested)
 			{
@@ -243,75 +264,75 @@ internal sealed class UdpSnmpExchange : ISnmpExchange
 			{
 				return;
 			}
-			catch (SocketException exception) when (exception.SocketErrorCode == SocketError.MessageSize)
+			catch (SocketException exception) when (exception.SocketErrorCode == SocketError.MessageSize && OperatingSystem.IsWindows())
 			{
-				// Windows reports a datagram that does not fit the buffer as an error.
-				FailOversize();
-			}
-			catch (SocketException exception) when (IsUnreachable(exception))
-			{
-				Fail(static operation => operation.RequestIds.Count == 1, () => new DeviceConnectionException("Nothing listens at the agent's address.", exception));
+				// Windows reports a datagram that does not fit the buffer as an error; elsewhere this code speaks of a datagram that was sent.
+				DropOversized();
 			}
 			catch (SocketException exception)
 			{
-				// Receiving again would fail the same way at once.
+				if (++errors < MAX_RECEIVE_ERRORS)
+				{
+					Fail(static operation => operation.RequestIds.Length == 1, () => new DeviceConnectionException("The network reported that the agent cannot be reached.", exception));
+					continue;
+				}
+
 				lock (_state)
 				{
 					_broken = exception;
 				}
 
-				if (!_stop.IsCancellationRequested)
-				{
-					Fail(static _ => true, () => new DeviceConnectionException("The socket of the agent has failed.", exception));
-				}
-
+				Fail(static _ => true, () => new DeviceConnectionException("The socket of the agent has failed.", exception));
 				return;
 			}
 		}
 	}
 
+	private void DropOversized()
+	{
+		_ = Interlocked.Increment(ref _oversized);
+		_ = Interlocked.Increment(ref _dropped);
+	}
+
+	[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Whatever a matcher throws goes to its operation; the loop that serves all of them goes on.")]
 	private void Deliver(ReadOnlyMemory<byte> datagram)
 	{
-		lock (_state)
+		foreach (Operation operation in _operations)
 		{
-			foreach (Operation operation in _operations)
+			// One that has its answer takes no second one, so that a duplicate is counted.
+			if (operation.Reply.Task.IsCompleted)
 			{
-				// One that has its answer takes no second one, so that a duplicate is counted.
-				if (operation.Reply.Task.IsCompleted)
-				{
-					continue;
-				}
+				continue;
+			}
 
-				try
+			try
+			{
+				if (operation.Matcher(datagram, operation.RequestIds))
 				{
-					if (operation.Matcher(datagram, operation.RequestIds))
-					{
-						_ = operation.Reply.TrySetResult(datagram.ToArray());
-						return;
-					}
+					_ = operation.Reply.TrySetResult(datagram.ToArray());
+					return;
 				}
-				catch (SnmpDecodeException)
-				{
-					// Not a message: no answer to this operation.
-				}
+			}
+			catch (SnmpDecodeException)
+			{
+				// Not a message: no answer to this operation.
+			}
+			catch (Exception exception)
+			{
+				_ = operation.Reply.TrySetException(exception);
 			}
 		}
 
 		_ = Interlocked.Increment(ref _dropped);
 	}
 
-	private void FailOversize() => Fail(static _ => true, static () => new SnmpDecodeException("A datagram from the agent is longer than the receive limit."));
-
 	private void Fail(Func<Operation, bool> which, Func<Exception> failure)
 	{
-		lock (_state)
+		foreach (Operation operation in _operations)
 		{
-			foreach (Operation operation in _operations)
+			if (which(operation))
 			{
-				if (which(operation))
-				{
-					_ = operation.Reply.TrySetException(failure());
-				}
+				_ = operation.Reply.TrySetException(failure());
 			}
 		}
 	}
@@ -320,8 +341,14 @@ internal sealed class UdpSnmpExchange : ISnmpExchange
 	{
 		public Func<ReadOnlyMemory<byte>, IReadOnlyList<int>, bool> Matcher { get; } = matcher;
 
-		public List<int> RequestIds { get; } = [];
+		// Replaced on each transmission, so that a matcher never sees it change.
+		public int[] RequestIds => Volatile.Read(ref _requestIds);
+
+		private int[] _requestIds = [];
 
 		public TaskCompletionSource<ReadOnlyMemory<byte>> Reply { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+		// Only the operation's own call adds, one transmission at a time.
+		public void Add(int requestId) => Volatile.Write(ref _requestIds, [.. _requestIds, requestId]);
 	}
 }

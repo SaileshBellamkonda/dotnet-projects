@@ -19,7 +19,7 @@ public sealed class SnmpOidTests
 	[InlineData("1.3.x")]
 	public void Constructor_RefusesBadText(string text) => Assert.Throws<ArgumentException>(() => new SnmpOid(text));
 
-	// V22: 129 sub-identifiers.
+	// 129 sub-identifiers.
 	[Fact]
 	public void Constructor_RefusesMoreThan128Arcs() => Assert.Throws<ArgumentException>(static () => new SnmpOid("1.3" + string.Concat(Enumerable.Repeat(".1", 127))));
 

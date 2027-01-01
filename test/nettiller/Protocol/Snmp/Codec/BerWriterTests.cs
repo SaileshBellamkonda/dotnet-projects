@@ -19,7 +19,7 @@ public sealed class BerWriterTests
 		return output.WrittenSpan.ToArray();
 	}
 
-	// V20.
+	// The edges of INTEGER.
 	[Theory]
 	[InlineData(0, "020100")]
 	[InlineData(128, "02020080")]
@@ -27,13 +27,13 @@ public sealed class BerWriterTests
 	[InlineData(int.MinValue, "020480000000")]
 	public void WriteInteger32_IsMinimal(int number, string octets) => Assert.Equal(Vectors.Hex(octets), Written(writer => writer.WriteInteger32(number)));
 
-	// V21.
+	// The edges of the unsigned types.
 	[Theory]
 	[InlineData(4_294_967_295UL, 0x41, "410500ffffffff")]
 	[InlineData(ulong.MaxValue, 0x46, "460900ffffffffffffffff")]
 	public void WriteUnsigned_KeepsTheLeadingZero(ulong number, byte tag, string octets) => Assert.Equal(Vectors.Hex(octets), Written(writer => writer.WriteUnsigned(number, tag)));
 
-	// V22.
+	// The edges of OBJECT IDENTIFIER.
 	[Theory]
 	[InlineData("1.3", "06012b")]
 	[InlineData("1.3.16384", "06042b818000")]
@@ -41,7 +41,7 @@ public sealed class BerWriterTests
 	public void WriteObjectIdentifier_MatchesTheVectors(string dotted, string octets) =>
 		Assert.Equal(Vectors.Hex(octets), Written(writer => writer.WriteObjectIdentifier(new SnmpOid(dotted))));
 
-	// V23: the shortest length form, checked on the header of an octet string.
+	// The shortest length form, checked on the header of an octet string.
 	[Theory]
 	[InlineData(127, "047f")]
 	[InlineData(128, "048180")]
@@ -80,4 +80,14 @@ public sealed class BerWriterTests
 				writer.WriteNull();
 				writer.EndConstructed();
 			}));
+
+	[Fact]
+	public void BeginConstructed_BeyondTheDepth_IsRefused() =>
+		Assert.Throws<ArgumentException>(static () => Written(
+			static writer =>
+			{
+				writer.BeginConstructed(0x30);
+				writer.BeginConstructed(0x30);
+			},
+			new SnmpLimits { MaxDepth = 1 }));
 }

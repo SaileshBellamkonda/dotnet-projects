@@ -27,5 +27,15 @@ internal sealed record SnmpLimits
 	public int MaxOctetStringLength { get; init; } = 65_535;
 
 	/// <summary>Gets the largest number of octets after the first one of a long-form length.</summary>
-	public int MaxLengthOctets { get; init; } = 4;
+	/// <exception cref="ArgumentOutOfRangeException">The value is not 1 to 8, which is what a length is read into.</exception>
+	public int MaxLengthOctets
+	{
+		get;
+		init
+		{
+			ArgumentOutOfRangeException.ThrowIfLessThan(value, 1);
+			ArgumentOutOfRangeException.ThrowIfGreaterThan(value, sizeof(ulong));
+			field = value;
+		}
+	} = 4;
 }

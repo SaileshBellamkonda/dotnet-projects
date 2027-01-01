@@ -237,7 +237,7 @@ public sealed class LoopbackSnmpAgentTests
 	{
 		// Arrange
 		ManualTimeProvider time = new();
-		LoopbackSnmpAgent agent = new(Echo, time);
+		await using LoopbackSnmpAgent agent = new(Echo, time);
 		agent.Faults.DelayNext(TimeSpan.FromSeconds(1));
 		using Socket client = Client();
 		await SendAsync(client, agent, 1);

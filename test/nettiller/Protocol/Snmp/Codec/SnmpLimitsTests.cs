@@ -10,7 +10,7 @@ public sealed class SnmpLimitsTests
 {
 	private static void Decode(SnmpLimits limits) => _ = SnmpMessage.Decode(Vectors.Hex(Vectors.V2C_GET_SYS_DESCR), limits);
 
-	// V12 is 40 octets.
+	// The GetRequest vector is 40 octets.
 	[Fact]
 	public void Decode_AMessageOverTheSizeLimit_IsRefused() => Assert.Throws<SnmpDecodeException>(static () => Decode(new() { MaxReceiveSize = 39 }));
 
@@ -22,22 +22,22 @@ public sealed class SnmpLimitsTests
 		_ = Assert.Throws<ArgumentException>(() => message.Encode(new SnmpLimits { MaxSendSize = 40 }));
 	}
 
-	// V12 nests message, PDU, list and binding.
+	// The GetRequest nests message, PDU, list and binding.
 	[Fact]
 	public void Decode_NestingBeyondTheDepth_IsRefused() => Assert.Throws<SnmpDecodeException>(static () => Decode(new() { MaxDepth = 3 }));
 
 	[Fact]
 	public void Decode_MoreBindingsThanTheLimit_IsRefused() => Assert.Throws<SnmpDecodeException>(static () => Decode(new() { MaxVarBinds = 0 }));
 
-	// The name of V12 has nine sub-identifiers.
+	// The name in the GetRequest has nine sub-identifiers.
 	[Fact]
 	public void Decode_AnIdentifierWithMoreArcsThanTheLimit_IsRefused() => Assert.Throws<SnmpDecodeException>(static () => Decode(new() { MaxOidArcs = 8 }));
 
-	// The community of V12 is six octets.
+	// The community of the GetRequest is six octets.
 	[Fact]
 	public void Decode_AnOctetStringOverTheLimit_IsRefused() => Assert.Throws<SnmpDecodeException>(static () => Decode(new() { MaxOctetStringLength = 5 }));
 
-	// V23: five length octets, and a length far beyond the data.
+	// Five length octets, and a length far beyond the data.
 	[Theory]
 	[InlineData("3085000000000100")]
 	[InlineData("3084ffffffff")]
