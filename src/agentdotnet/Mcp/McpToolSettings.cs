@@ -28,6 +28,10 @@ public sealed record McpToolSettings
 	/// <value>The caps.</value>
 	public AggregationLimits Limits { get; init; } = new();
 
+	/// <summary>Gets the most entries of each list of a result; what is left out is counted.</summary>
+	/// <value>A positive count; 20 unless set.</value>
+	public int MaxResults { get; init; } = 20;
+
 	/// <summary>Gets the folder of the build records, logs and test results.</summary>
 	/// <value>The folder path, or <see langword="null"/> for a folder of the user's application data.</value>
 	public string? StateFolder { get; init; }

@@ -64,11 +64,11 @@ partial. Uses by reflection or by name are not seen.
 | `-c`, `--configuration <name>` | The build configuration (`Debug`) |
 | `--directory <path>` | The folder to start from |
 
-`mcp` serves the `check` and `affected_tests` tools to a Model Context Protocol client on standard input and output,
+`mcp` serves the `check`, `affected_tests`, `verify` and `impact` tools to a Model Context Protocol client on standard input and output,
 until the client closes it; only protocol messages go to standard output. The folder, solution and these options of
 `check` and `test` are fixed at start, and no argument of a tool changes them: `--directory`, `--state-folder`,
-`--prefix`, `--max-parallelism`, `-c`, `--max-diagnostics` and `--exclude-trait`. Builds run one after the other. Its
-tools build and test repository code, so serve only a repository you trust.
+`--prefix`, `--max-parallelism`, `-c`, `--max-diagnostics` and `--exclude-trait`. Calls run one after the other. Its
+tools build, test and load repository code, so serve only a repository you trust.
 
 A check is clean only when every affected project was loaded and built and left a current log without a finding. A
 changed file that belongs to no project is listed but not checked, and a changed project file outside the solution makes

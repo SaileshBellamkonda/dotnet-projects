@@ -17,7 +17,8 @@ namespace GoldBull.AgentDotNet.Mcp;
 /// </summary>
 /// <remarks>
 /// <para>
-/// A build and a test run the code of the repository, so serve only a repository you trust.
+/// A build and a test run the code of the repository, and so does loading it for an impact question, so serve only a
+/// repository you trust.
 /// </para>
 /// <para>
 /// The application must have registered an MSBuild with <c>MSBuildLocator</c> before the first call of a tool.
@@ -34,13 +35,15 @@ public static class McpToolServer
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="Task"/> that represents the serving.</returns>
 	/// <exception cref="ArgumentNullException">Thrown when <paramref name="settings"/> or <paramref name="transport"/> is <see langword="null"/>.</exception>
+	/// <exception cref="ArgumentOutOfRangeException">Thrown when <see cref="McpToolSettings.MaxResults"/> is not positive.</exception>
 	/// <exception cref="OperationCanceledException">Thrown when <paramref name="cancellationToken"/> is cancelled.</exception>
 	public static async Task RunAsync(McpToolSettings settings, ITransport transport, ILoggerFactory? loggerFactory = null, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(settings);
 		ArgumentNullException.ThrowIfNull(transport);
+		ArgumentOutOfRangeException.ThrowIfNegativeOrZero(settings.MaxResults);
 
-		using WorkspaceTools tools = new(settings, new CheckService(), new AffectedTestService());
+		using WorkspaceTools tools = new(settings, new CheckService(), new AffectedTestService(), new VerifyService());
 		McpServer server = McpServer.Create(transport, CreateOptions(tools), loggerFactory);
 		await using ConfiguredAsyncDisposable serverScope = server.ConfigureAwait(false);
 		await server.RunAsync(cancellationToken).ConfigureAwait(false);
@@ -64,6 +67,16 @@ public static class McpToolServer
 			{
 				Name = "affected_tests",
 				Description = "Selects the test projects that the change of the workspace affects, builds and runs them and returns the result as JSON. Runs dotnet restore, build and test, which execute code of the repository.",
+			}),
+			McpServerTool.Create(tools.VerifyAsync, new McpServerToolCreateOptions
+			{
+				Name = "verify",
+				Description = "Runs the property and concurrency tests, of the affected test projects or of one, and returns every failure with its replay as JSON. Runs dotnet restore, build and test, which execute code of the repository.",
+			}),
+			McpServerTool.Create(tools.ImpactAsync, new McpServerToolCreateOptions
+			{
+				Name = "impact",
+				Description = "Returns as JSON the members and projects that use a symbol and the test projects that reach them. Loads the solution, which evaluates and runs MSBuild targets of the repository.",
 			}),
 		],
 	};

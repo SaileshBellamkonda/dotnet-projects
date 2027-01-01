@@ -12,7 +12,12 @@ argument of a tool changes them.
 |------|-----------|--------|
 | `check` | `baseRef` | The JSON of `agentdotnet check --json` |
 | `affected_tests` | `baseRef`, `listOnly` | The JSON of `agentdotnet test --affected --json` |
+| `verify` | `project`, `test`, `seed`, `trace` | The JSON of `agentdotnet verify --json` |
+| `impact` | `symbol`, `id` | The JSON of `agentdotnet impact --json` |
 
-Calls run one after the other. Both tools build, and `affected_tests` runs tests, so serve only a repository you trust.
+Every string of a result has its secrets redacted and is cut at 4,000 characters. Lists hold at most
+`McpToolSettings.MaxResults` entries; what is left out is counted in an `omitted...` property.
+
+Calls run one after the other. Every tool runs code of the repository, so serve only a repository you trust.
 The application registers MSBuild with `MSBuildLocator` before the first call, and keeps its logs off the stream of the
 transport.

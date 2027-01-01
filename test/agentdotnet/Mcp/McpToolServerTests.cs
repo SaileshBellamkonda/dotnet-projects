@@ -3,13 +3,10 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
-using System.Diagnostics;
-using System.IO.Pipelines;
 using System.Text.Json;
 
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
-using ModelContextProtocol.Server;
 
 namespace GoldBull.AgentDotNet.Mcp;
 
@@ -19,36 +16,41 @@ namespace GoldBull.AgentDotNet.Mcp;
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 public sealed class McpToolServerTests : IDisposable
 {
-	private readonly string _root = Directory.CreateTempSubdirectory("agentdotnet-mcp-").FullName;
-	private readonly string _state = Directory.CreateTempSubdirectory("agentdotnet-mcp-state-").FullName;
+	private readonly McpWorkspace _workspace = new();
 
-	public void Dispose()
-	{
-		Delete(_root);
-		Delete(_state);
-	}
+	public void Dispose() => _workspace.Dispose();
 
 	[Fact]
-	public async Task ListTools_Server_OffersCheckAndAffectedTestsWithFixedParameters()
+	public async Task ListTools_Server_OffersExactlyFourToolsWithFixedParameters()
 	{
-		await WithClientAsync(Settings(), static async (client, cancellationToken) =>
+		await McpWorkspace.WithClientAsync(_workspace.Settings(), static async (client, cancellationToken) =>
 		{
 			IList<McpClientTool> tools = await client.ListToolsAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
 
-			Assert.Equal(["affected_tests", "check"], tools.Select(static tool => tool.Name).Order(StringComparer.Ordinal));
+			Assert.Equal(["affected_tests", "check", "impact", "verify"], tools.Select(static tool => tool.Name).Order(StringComparer.Ordinal));
 			Assert.Equal(["baseRef"], ParametersOf(tools, "check"));
 			Assert.Equal(["baseRef", "listOnly"], ParametersOf(tools, "affected_tests"));
+			Assert.Equal(["project", "seed", "test", "trace"], ParametersOf(tools, "verify"));
+			Assert.Equal(["id", "symbol"], ParametersOf(tools, "impact"));
+
+			// Only text and switches: no list or object that could carry arguments or an environment.
+			foreach (JsonProperty parameter in tools.SelectMany(static tool => tool.ProtocolTool.InputSchema.GetProperty("properties").EnumerateObject()))
+			{
+				string type = parameter.Value.GetProperty("type").GetRawText();
+				Assert.True(!type.Contains("object", StringComparison.Ordinal) && !type.Contains("array", StringComparison.Ordinal), parameter.Name);
+			}
 		});
 	}
 
 	[Theory]
 	[InlineData("check")]
 	[InlineData("affected_tests")]
+	[InlineData("verify")]
 	public async Task CallTool_OutsideARepository_IsNotRun(string tool)
 	{
-		await WithClientAsync(Settings(), async (client, cancellationToken) =>
+		await McpWorkspace.WithClientAsync(_workspace.Settings(), async (client, cancellationToken) =>
 		{
-			using JsonDocument report = await CallAsync(client, tool, cancellationToken).ConfigureAwait(false);
+			using JsonDocument report = await McpWorkspace.CallAsync(client, tool, cancellationToken).ConfigureAwait(false);
 
 			JsonElement result = tool == "check" ? report.RootElement.GetProperty("diagnostics") : report.RootElement;
 			Assert.Equal(nameof(CheckOutcome.NotRun), result.GetProperty("outcome").GetString());
@@ -59,15 +61,15 @@ public sealed class McpToolServerTests : IDisposable
 	public async Task CallTool_Check_GivesTheOutcomeOfTheService()
 	{
 		await CreateRepositoryAsync();
-		await File.WriteAllTextAsync(Path.Join(_root, "Broken.cs"), "public class Broken {", TestContext.Current.CancellationToken);
-		McpToolSettings settings = Settings();
+		await _workspace.WriteAsync("public class Broken {", "Broken.cs");
+		McpToolSettings settings = _workspace.Settings();
 		CheckReport expected = await new CheckService().CheckAsync(
-			new CheckRequest { Directory = _root, StateFolder = _state },
+			new CheckRequest { Directory = _workspace.Root, StateFolder = _workspace.State },
 			TestContext.Current.CancellationToken);
 
-		await WithClientAsync(settings, async (client, cancellationToken) =>
+		await McpWorkspace.WithClientAsync(settings, async (client, cancellationToken) =>
 		{
-			using JsonDocument report = await CallAsync(client, "check", cancellationToken).ConfigureAwait(false);
+			using JsonDocument report = await McpWorkspace.CallAsync(client, "check", cancellationToken).ConfigureAwait(false);
 
 			JsonElement diagnostics = report.RootElement.GetProperty("diagnostics");
 			Assert.Equal(CheckOutcome.Findings, expected.Diagnostics.Outcome);
@@ -79,7 +81,7 @@ public sealed class McpToolServerTests : IDisposable
 	[Fact]
 	public async Task CallTool_CheckWithAnArgumentThatIsNotOffered_KeepsTheWorkspaceOfTheStart()
 	{
-		await WithClientAsync(Settings(), async (client, cancellationToken) =>
+		await McpWorkspace.WithClientAsync(_workspace.Settings(), async (client, cancellationToken) =>
 		{
 			CallToolResult result = await client.CallToolAsync(
 				"check",
@@ -91,75 +93,34 @@ public sealed class McpToolServerTests : IDisposable
 		});
 	}
 
+	[Fact]
+	public async Task CallTool_ImpactOfAUsedType_ListsTheMemberThatUsesIt()
+	{
+		await _workspace.WriteAsync("public static class LibType { }\n\npublic static class User\n{\n\tpublic static string Use() => nameof(LibType);\n}\n", "Code.cs");
+		await CreateRepositoryAsync();
+		await _workspace.RunAsync("dotnet", "restore", "Lib.csproj");
+
+		await McpWorkspace.WithClientAsync(_workspace.Settings(), async (client, cancellationToken) =>
+		{
+			using JsonDocument report = await McpWorkspace.CallAsync(client, "impact", cancellationToken, new() { ["symbol"] = "LibType" }).ConfigureAwait(false);
+
+			Assert.Equal("Listed", report.RootElement.GetProperty("status").GetString());
+			Assert.Contains("Use", report.RootElement.GetProperty("members").GetRawText(), StringComparison.Ordinal);
+		});
+	}
+
 	private static IEnumerable<string> ParametersOf(IList<McpClientTool> tools, string name)
 		=> tools.Single(tool => tool.Name == name).ProtocolTool.InputSchema.GetProperty("properties")
 			.EnumerateObject()
 			.Select(static property => property.Name)
 			.Order(StringComparer.Ordinal);
 
-	private static async Task<JsonDocument> CallAsync(McpClient client, string tool, CancellationToken cancellationToken)
-	{
-		CallToolResult result = await client.CallToolAsync(tool, cancellationToken: cancellationToken).ConfigureAwait(false);
-
-		Assert.NotEqual(true, result.IsError);
-		return JsonDocument.Parse(Assert.IsType<TextContentBlock>(Assert.Single(result.Content)).Text);
-	}
-
-	private static async Task WithClientAsync(McpToolSettings settings, Func<McpClient, CancellationToken, Task> test)
-	{
-		Pipe requests = new();
-		Pipe responses = new();
-		using CancellationTokenSource stop = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-		StreamServerTransport transport = new(requests.Reader.AsStream(), responses.Writer.AsStream());
-		await using ConfiguredAsyncDisposable transportScope = transport.ConfigureAwait(false);
-		Task server = McpToolServer.RunAsync(settings, transport, cancellationToken: stop.Token);
-
-		try
-		{
-			McpClient client = await McpClient.CreateAsync(
-				new StreamClientTransport(requests.Writer.AsStream(), responses.Reader.AsStream()),
-				cancellationToken: TestContext.Current.CancellationToken).ConfigureAwait(false);
-			await using ConfiguredAsyncDisposable clientScope = client.ConfigureAwait(false);
-
-			await test(client, TestContext.Current.CancellationToken).ConfigureAwait(false);
-		}
-		finally
-		{
-			await stop.CancelAsync().ConfigureAwait(false);
-			await server.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
-		}
-	}
-
-	private static void Delete(string folder)
-	{
-		// Git marks its object files read-only, which stops the delete on Windows.
-		foreach (string file in Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories))
-		{
-			File.SetAttributes(file, FileAttributes.Normal);
-		}
-
-		Directory.Delete(folder, true);
-	}
-
-	private McpToolSettings Settings() => new() { Directory = _root, StateFolder = _state };
-
 	private async Task CreateRepositoryAsync()
 	{
-		await GitAsync("init", "--quiet").ConfigureAwait(false);
-		await File.WriteAllTextAsync(
-			Path.Join(_root, "Lib.csproj"),
+		await _workspace.WriteAsync(
 			"""<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup></Project>""",
-			TestContext.Current.CancellationToken).ConfigureAwait(false);
-		await File.WriteAllTextAsync(Path.Join(_root, "Sample.slnx"), """<Solution><Project Path="Lib.csproj" /></Solution>""", TestContext.Current.CancellationToken).ConfigureAwait(false);
-		await GitAsync("add", "--all").ConfigureAwait(false);
-		await GitAsync("-c", "user.name=Test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false", "commit", "--quiet", "-m", "start").ConfigureAwait(false);
-	}
-
-	private async Task GitAsync(params string[] arguments)
-	{
-		using Process process = Process.Start(new ProcessStartInfo("git", arguments) { WorkingDirectory = _root })!;
-		await process.WaitForExitAsync(TestContext.Current.CancellationToken).ConfigureAwait(false);
-
-		Assert.Equal(0, process.ExitCode);
+			"Lib.csproj").ConfigureAwait(false);
+		await _workspace.WriteAsync("""<Solution><Project Path="Lib.csproj" /></Solution>""", "Sample.slnx").ConfigureAwait(false);
+		await _workspace.CommitAsync().ConfigureAwait(false);
 	}
 }

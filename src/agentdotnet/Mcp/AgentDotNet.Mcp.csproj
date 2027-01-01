@@ -11,6 +11,10 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)AgentDotNet.Mcp.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+
+	<ItemGroup>
 		<ProjectReference Include="..\Execution\AgentDotNet.Execution.csproj" />
 		<ProjectReference Include="..\Workspace\AgentDotNet.Workspace.csproj" />
 	</ItemGroup>
