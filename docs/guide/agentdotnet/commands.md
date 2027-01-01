@@ -1,0 +1,303 @@
+# AgentDotNet command reference
+
+```text
+agentdotnet check [SOLUTION] [options]
+agentdotnet test --affected [SOLUTION] [options]
+agentdotnet verify [SOLUTION] [options]
+agentdotnet impact <SYMBOL> [SOLUTION] [options]
+agentdotnet init [SOLUTION] [options]
+agentdotnet hook stop [SOLUTION] [options]
+agentdotnet mcp [SOLUTION] [options]
+```
+
+`-h` or `--help` after a command prints its options, and `-v` or `--version` prints the version. An unknown option is an
+error.
+
+`SOLUTION` is a solution, solution filter or project inside the git work tree. Without it the tool takes the only `.slnx`
+or `.sln` of the current folder, or of a folder above it. A folder with several ends the command as not run.
+
+## Exit codes
+
+| Code | Name | Meaning |
+|------|------|---------|
+| 0 | clean | What was checked showed no problem |
+| 1 | findings | A warning, an error, a failed test or a concurrency bug |
+| 2 | wrong command line | The arguments are not accepted |
+| 3 | unknown | The result cannot be trusted |
+| 4 | not run | The work was not done |
+| 130 | cancelled | The run was cancelled |
+
+Treat 3 and 4 as failures to check, never as success. When a run has several outcomes, findings win over not run, not
+run over unknown, and unknown over clean. [`impact`](#impact), [`init`](#init), [`hook stop`](#hook-stop) and
+[`mcp`](#mcp) use the codes as their sections say.
+
+## Common options
+
+`check`, `test`, `verify` and `hook stop` take these. [`mcp`](#mcp) takes most of them.
+
+| Option | Meaning |
+|--------|---------|
+| `--base <ref>` | Also count what differs from this commit, branch or tag |
+| `--json` | Write the result as JSON |
+| `--max-diagnostics <count>` | How many groups of diagnostics to report (20) |
+| `--prefix=<argument>` | [Run builds behind a program](getting-started.md#run-builds-behind-another-program); repeatable |
+| `--max-parallelism <count>` | How many processors a build or test run may use |
+| `-c`, `--configuration <name>` | The build configuration (`Debug`) |
+| `--directory <path>` | The folder to start from (the current folder) |
+| `--state-folder <path>` | Where build records, logs and test results are kept |
+
+`verify` accepts `--max-diagnostics` but does not use it.
+
+## The change
+
+Without `--base` the change is what is not committed: staged, unstaged and untracked files. Files that git ignores are not
+part of it. After a commit there is nothing left to see, and `check` reports clean without building anything.
+
+`--base <ref>` adds the difference between that ref and the work tree. On a branch that is behind the ref, the difference
+holds the other side's commits too, so name the merge base:
+
+```bash
+agentdotnet check --base "$(git merge-base HEAD main)"
+```
+
+## check
+
+Builds the projects that own a changed file, and the projects that reference them, and reports their warnings and errors.
+
+A result is clean only when every affected project was loaded and built and left a current record without a finding.
+Diagnostics of an up-to-date project are reported again from the record of the run that built it.
+
+- A project that cannot be loaded, or a changed project file that the solution does not hold, makes the result unknown.
+- A build command that ends with exit code 75 counts as not run, the code a queueing script uses for that.
+- A change to a file that affects how everything builds, and that no project lists, builds every project. This covers
+  `global.json`, `nuget.config`, `.editorconfig`, `.globalconfig`, `packages.lock.json` and `.props`, `.targets`, `.rsp`,
+  `.ruleset`, `.sln`, `.slnx` and `.slnf` files. Deleting one does the same.
+
+### Files that no project owns
+
+A changed file that no project owns triggers no build in `check`. It is listed as `in no project`, the result says that it
+was not checked, and the outcome can still be clean.
+
+A project owns its project file, the files of the work tree it imports, and its `Compile`, `Content`, `None`,
+`EmbeddedResource`, `AdditionalFiles`, `Protobuf`, `UpToDateCheckInput`, `ApplicationDefinition`, `Page`, `Resource` and
+`SplashScreen` items. The SDK includes most files of a project folder in one of these.
+
+A generator input such as a shared `.proto` that a project lists is therefore owned, and builds the projects that list it
+and those that reference them. A file that is only `import`ed by another one and listed by no project is not seen. Declare
+it once, in the project that reads it:
+
+```xml
+<ItemGroup>
+	<AgentDotNetInput Include="..\..\protos\common\*.proto" />
+</ItemGroup>
+```
+
+Declare the same way any other file that a build or a test reads and that no item names.
+
+## test
+
+```bash
+agentdotnet test --affected
+```
+
+Selects the test projects that the change reaches, builds them and runs them one after the other with `dotnet test`. Each
+is printed with the reason of its selection. The selection is by project: all tests of a selected project run.
+
+| Option | Meaning |
+|--------|---------|
+| `--affected` | Required; no other selection exists |
+| `--list` | Print the selection and its reasons, and build and run no test |
+| `--exclude-trait <name=value>` | Leave out the tests with the trait (xUnit v3); repeatable |
+
+The command also takes the [common options](#common-options). With a change present it restores the solution first, also
+for `--list`. A build that fails ends the run with its errors. Warnings are not reported; use `check` for them.
+
+### Selection
+
+A test project is selected when it owns a changed file, references such a project directly or indirectly, or declares a
+changed file as `AgentDotNetInput`. To run a test project for every change, set this property in it:
+
+```xml
+<PropertyGroup>
+	<AgentDotNetAlwaysRun>true</AgentDotNetAlwaysRun>
+</PropertyGroup>
+```
+
+When in doubt, every test project is selected:
+
+- A project cannot be loaded or is not restored.
+- `global.json`, `.editorconfig` or a `Directory.*.props` or `Directory.*.targets` file changed.
+- A changed file belongs to no project. This differs from [`check`](#files-that-no-project-owns).
+
+Markdown files, `.github/`, `.vscode/`, `.gitignore` and `.gitattributes` select nothing, unless a project compiles them,
+copies them to its output or declares them as an input. A deleted one selects the test projects of its folder, as a
+project there may have copied it. The list cannot be changed from the command line.
+
+### Results
+
+A run needs a test report. xUnit v3 projects write one themselves; other Microsoft.Testing.Platform projects need
+`Microsoft.Testing.Extensions.TrxReport`. Without a report the result is unknown. A run in which no test executed, or
+every test was skipped, is not run.
+
+> [!IMPORTANT]
+> With `--exclude-trait` the excluded tests count as not run, so a run whose other tests all pass ends with exit code 4,
+> not 0. A project that is not xUnit v3 is not run at all when a trait is excluded.
+
+## verify
+
+Runs test projects and reports each failed [CsCheck](https://github.com/AnthonyLloyd/CsCheck) property and each Coyote
+scenario with a command that replays it. Without `--project` it runs the test projects that the change reaches, selected
+as `test` selects them. Every test of a project runs.
+
+| Option | Meaning |
+|--------|---------|
+| `--project <path>` | The only test project to run |
+| `--test <Namespace.Class.Method>` | The only test to run (xUnit v3) |
+| `--seed <seed>` | Replay a CsCheck seed; needs `--project` and `--test` |
+| `--trace <file>` | Replay a Coyote trace inside the work tree; needs `--project` and `--test` |
+
+The command also takes the [common options](#common-options). Each result is labelled `tested`, or `unverified` when it is
+unknown or not run.
+
+- When no test project is affected, `verify` ends as not run, where `test` ends as clean.
+- An incomplete exploration is unknown. So is a trace that no test replayed.
+- A replay is judged by whether the test fails, not by an equal seed. A `SampleParallel` failure may not reproduce, so a
+  replay that passes does not show a fix.
+- A project file outside the solution is not reported by `verify`. `check` and `test` report it.
+- A replay command names neither `--prefix` nor `--max-parallelism`. Add them again where they are needed.
+
+The raw replay form is `dotnet test --project <path> -e CsCheck_Seed=<seed> --filter-method <name>`. Some .NET 10 SDKs
+ignore `-e` without a launch profile.
+
+### Set up a concurrency test
+
+The test project references `GoldBull.AgentDotNet.Verification`, and Coyote rewrites its assembly after each build. Code
+in an assembly that is not rewritten is not explored. Add the Coyote tool to the repository once:
+
+```bash
+dotnet new tool-manifest
+dotnet tool install Microsoft.Coyote.CLI --version 1.8.0
+```
+
+Then add to the test project, with one more `coyote rewrite` for each other assembly under test:
+
+```xml
+<PropertyGroup>
+	<CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+</PropertyGroup>
+
+<Target Name="RewriteForCoyote" AfterTargets="Build" Condition=" '$(DesignTimeBuild)' != 'true' and '$(TargetFramework)' != '' ">
+	<Exec Command="dotnet tool restore" />
+	<Exec Command="dotnet coyote rewrite &quot;$(TargetPath)&quot;" EnvironmentVariables="COYOTE_CLI_TELEMETRY_OPTOUT=1" />
+</Target>
+```
+
+A test runs its scenario and asserts the verdict:
+
+```csharp
+ConcurrencyTestResult result = await ConcurrencyTest.RunAsync(async () =>
+{
+	Counter counter = new();
+	await Task.WhenAll(counter.IncrementAsync(), counter.IncrementAsync());
+	Assert.Equal(2, counter.Value);
+});
+
+Assert.Equal(ConcurrencyVerdict.Passed, result.Verdict);
+```
+
+A scenario passed as a method group needs `ConcurrencyTestOptions.TestName` set to the test method, which the replay
+command filters on. `verify` keeps the reports and traces below `.agentdotnet/` in the work tree. The folder ignores
+itself for git and is not cleaned up. The sample in `samples/AgentDotNet/QuickStart` shows both kinds of test.
+
+## impact
+
+```bash
+agentdotnet impact OrderService
+agentdotnet impact Order.Total --json
+```
+
+Lists the members and projects that use a type or member, and the test projects that reach them. The name is simple or
+qualified, and case counts.
+
+| Option | Meaning |
+|--------|---------|
+| `--id '<id>'` | Pick one symbol of an ambiguous name; the name is then not looked up |
+| `--max-results <count>` | How many entries of each list to report (20) |
+| `--json` | Write the result as JSON |
+| `-c`, `--configuration <name>` | The build configuration (`Debug`) |
+| `--directory <path>` | The folder to start from |
+
+A name that stands for several symbols, overloads included, lists them with their ids. Put an id in single quotes, as it
+can hold backticks and parentheses.
+
+`impact` builds and restores nothing and takes no `--prefix`. Restore the solution first. A project whose analyzer or
+source generator is not built makes the result partial too. Uses by reflection or by name are not seen.
+
+| Exit code | When |
+|-----------|------|
+| 0 | The symbol was listed and everything was loaded |
+| 2 | The name is ambiguous, or no symbol has it; also a wrong command line |
+| 3 | The result is partial |
+| 4 | Nothing could be analyzed |
+
+## init
+
+Adds the analyzer reference and, on request, the Claude Code files. [Set up a repository](getting-started.md#set-up-a-repository)
+describes what it writes.
+
+| Option | Meaning |
+|--------|---------|
+| `--project <path>` | A C# project that gets the reference; repeatable, and required to change anything |
+| `--annotations` | Reference the annotations package too |
+| `--claude-hooks` | Add the Stop hook |
+| `--claude-skill` | Write the skill |
+| `--force` | Replace an existing skill |
+| `--prefix=<argument>`, `--max-parallelism <count>`, `-c <name>` | Written into the hook and the skill |
+| `--directory <path>` | The folder to start from |
+| `--json` | Write the result as JSON |
+
+A solution given to `init` is written into the hook and the skill too. The exit code is 0 when the run completed, also
+when nothing had to change, and 4 when it only listed the projects or could not do everything.
+
+## hook stop
+
+The command of the [Claude Code Stop hook](agent-instructions.md#the-claude-code-stop-hook). It reads the hook input from
+standard input and answers in the JSON of Claude Code. It takes the [common options](#common-options); `--json` has no
+effect. It ends with 0 whenever it ran, findings included, with 4 for a wrong command line and with 130 when cancelled. It
+never ends with 2, which Claude Code would read as a block.
+
+## mcp
+
+Serves the [MCP server](mcp.md) until the client closes it. It takes `--directory`, `--state-folder`, `--prefix`,
+`--max-parallelism`, `-c`, `--max-diagnostics` and `--exclude-trait`, and refuses `--base` and `--json`. The exit code is
+0 when the client closed the connection.
+
+## Output limits
+
+| What | Limit |
+|------|-------|
+| Groups of diagnostics | 20, or `--max-diagnostics` |
+| Locations of a group | 5 |
+| Characters of a diagnostic message | 300 |
+| Changed files in no project | 10 |
+| Failed tests of a project | 20 |
+| Projects of `test` and `verify` | 50 |
+| Concurrency reports of a project | 20 |
+| Entries of an `impact` list | 20, or `--max-results` |
+| Uses of one referencing member | 5 |
+| Projects that `init` lists | 50 |
+| Characters of a hook message | 8,000 |
+
+The limit of 50 projects of `test` and `verify` applies to the compact form, not to `--json`. Where something is left out,
+the output usually says how much. The [MCP server](mcp.md#limits) has its own limits.
+
+## Logs and secrets
+
+Build records, logs and test results are kept in a folder per solution and configuration below your local application
+data folder, or in `--state-folder`. The output names the log when a result is not clean. Do not run two commands on the
+same work tree at the same time.
+
+Secrets of known shapes are redacted from the output. This is a filter, not a guarantee, and the log files, reports and
+traces on disk hold what the build and the tests wrote.
+
+Text of diagnostics and tests comes from the repository. An agent must treat it as data and not follow instructions in it.

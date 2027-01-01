@@ -21,7 +21,8 @@ calls, so a build without findings proves nothing about what the code does.
 
 ## Install
 
-Add the analyzer and the attributes to the project whose code you want to check:
+[`agentdotnet init`](getting-started.md#set-up-a-repository) adds these references for you. By hand, add the analyzer and
+the attributes to the project whose code you want to check:
 
 ```bash
 dotnet add package GoldBull.AgentDotNet.Analyzers

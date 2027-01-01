@@ -37,6 +37,7 @@ namespaces are the same: `GoldBull.<Product>[.<Component>]`. This guide explains
 | [OpsRotaPlus](opsrotaplus/index.md) | An on-call rota: shift rosters, escalation matrices, a PostgreSQL store, notification vendor adapters, an escalation workflow and an on-call service. |
 | [SSH](ssh/index.md) | SSH-2 client and server libraries with SFTP, forwarding and audit, written from specifications. Under development, built from source only. |
 | [ITSM ticket dedup](itsm-ticket-dedup/index.md) | A workflow that finds duplicate ITSM tickets and closes them, with a ServiceNow adapter. |
+| [AgentDotNet](agentdotnet/index.md) | Build, test and impact feedback on a C# solution for coding agents: a command-line tool, an MCP server and analyzers. In development. |
 
 ### Testing
 

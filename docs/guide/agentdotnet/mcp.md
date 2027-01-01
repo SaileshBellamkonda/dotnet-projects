@@ -8,8 +8,8 @@ targets, analyzers, source generators and tests with your rights. Register it on
 
 ## Register the server
 
-The server needs the .NET SDK, git and the `agentdotnet` command of the `GoldBull.Apps.Cli.AgentDotNet` tool package. A
-client starts it as a command. With Claude Code:
+The server needs the .NET SDK, git and the `agentdotnet` command
+([install the tool](getting-started.md#install-the-tool)). A client starts it as a command. With Claude Code:
 
 ```bash
 claude mcp add agentdotnet -- agentdotnet mcp --directory /path/to/repository

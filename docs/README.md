@@ -172,7 +172,11 @@ The numbered cases the Lode tests are written from.
 ### AgentDotNet
 
 [AgentDotNet](dev/agentdotnet/README.md) is the design of a planned tool that reports diagnostics, affected tests and
-replayable failures after a change to a C# solution. The tool is not released. The guide covers the
+replayable failures after a change to a C# solution. The tool is not released. The guide has an
+[overview](https://saileshbellamkonda.github.io/dotnet-projects/agentdotnet/index.html) and pages on
+[install and set-up](https://saileshbellamkonda.github.io/dotnet-projects/agentdotnet/getting-started.html), the
+[commands](https://saileshbellamkonda.github.io/dotnet-projects/agentdotnet/commands.html), the
+[instructions for agents](https://saileshbellamkonda.github.io/dotnet-projects/agentdotnet/agent-instructions.html), the
 [analyzers](https://saileshbellamkonda.github.io/dotnet-projects/agentdotnet/analyzers.html) and the
 [MCP server](https://saileshbellamkonda.github.io/dotnet-projects/agentdotnet/mcp.html).
 
