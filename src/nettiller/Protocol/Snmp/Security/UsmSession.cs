@@ -18,23 +18,12 @@ namespace GoldBull.NetTiller.Protocol.Snmp.Security;
 /// window; anything else is dropped as if it had not arrived. An unauthenticated report only says what failed: it never sets the boots or the time.
 /// </para>
 /// <para>The engine identifier of a discovery is provisional until a reply is accepted under it. Operations may run at the same time.</para>
+/// <para>A failure of the security model keeps its NetTiller exception type and says which it is with <see cref="SnmpUsmFailureExtensions.UsmFailure"/>.</para>
 /// </remarks>
 internal sealed class UsmSession : IDisposable
 {
 	// usmStats (RFC 3414 section 5); the arc after it names the counter.
 	private static readonly SnmpOid _usmStats = new("1.3.6.1.6.3.15.1.1");
-
-	private const uint UNSUPPORTED_LEVEL = 1;
-
-	private const uint NOT_IN_TIME_WINDOW = 2;
-
-	private const uint UNKNOWN_USER = 3;
-
-	private const uint UNKNOWN_ENGINE = 4;
-
-	private const uint WRONG_DIGEST = 5;
-
-	private const uint DECRYPTION_ERROR = 6;
 
 	private readonly Lock _gate = new();
 
@@ -109,6 +98,7 @@ internal sealed class UsmSession : IDisposable
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="Task{TResult}"/> that returns the response PDU.</returns>
 	/// <exception cref="ArgumentNullException"><paramref name="request"/> is <see langword="null"/>.</exception>
+	/// <exception cref="ArgumentException">The request is longer than the send limit, which the agent's messages may have lowered; it was not sent.</exception>
 	/// <exception cref="DeviceUnsupportedException">The user needs an algorithm that is off or that the platform lacks; nothing was sent.</exception>
 	/// <exception cref="DeviceAuthenticationException">The agent refused the user, the code, the level or the time.</exception>
 	/// <exception cref="DeviceProtocolException">The agent's report or engine identifier is not one to go on with.</exception>
@@ -141,7 +131,7 @@ internal sealed class UsmSession : IDisposable
 				// Never the request itself, so that a change is not made while only the time is wanted.
 				Reply synchronized = await ExchangeAsync(
 					new SnmpPdu(SnmpPduType.GetRequest, 0, 0, 0, []), engineId, authKey, [], _options.Retries, cancellationToken).ConfigureAwait(false);
-				if (synchronized.Report is { } refused && Counter(refused) != NOT_IN_TIME_WINDOW)
+				if (synchronized.Report is { } refused && FailureOf(refused) != SnmpUsmFailure.NotInTimeWindow)
 				{
 					throw Refusal(refused);
 				}
@@ -155,7 +145,7 @@ internal sealed class UsmSession : IDisposable
 					return reply.Pdu;
 				}
 
-				if (isRepeated || Counter(report) != NOT_IN_TIME_WINDOW)
+				if (isRepeated || FailureOf(report) != SnmpUsmFailure.NotInTimeWindow)
 				{
 					throw Refusal(report);
 				}
@@ -184,7 +174,8 @@ internal sealed class UsmSession : IDisposable
 	{
 		if (_engine.Boots == int.MaxValue)
 		{
-			throw new DeviceAuthenticationException("The boots of the agent's engine are at their maximum. It needs a new engine identifier or new secrets.");
+			throw new DeviceAuthenticationException("The boots of the agent's engine are at their maximum. It needs a new engine identifier or new secrets.")
+				.Classified(SnmpUsmFailure.EngineBootsExhausted);
 		}
 	}
 
@@ -208,9 +199,9 @@ internal sealed class UsmSession : IDisposable
 			cancellationToken).ConfigureAwait(false);
 
 		ReadOnlySpan<byte> engineId = answer!.Security.EngineId.Span; // the exchange returns only what the matcher took
-		if (Counter(answer.Report!) != UNKNOWN_ENGINE || engineId.Length < 5 || !engineId.ContainsAnyExcept((byte)0x00) || !engineId.ContainsAnyExcept((byte)0xFF))
+		if (FailureOf(answer.Report!) != SnmpUsmFailure.UnknownEngineId || engineId.Length < 5 || !engineId.ContainsAnyExcept((byte)0x00) || !engineId.ContainsAnyExcept((byte)0xFF))
 		{
-			throw new DeviceProtocolException("The agent did not answer discovery with an engine identifier.");
+			throw new DeviceProtocolException("The agent did not answer discovery with an engine identifier.").Classified(SnmpUsmFailure.InvalidDiscovery);
 		}
 
 		lock (_gate)
@@ -401,34 +392,36 @@ internal sealed class UsmSession : IDisposable
 		return new Reply(scoped.Pdu, report, IsLocked: false);
 	}
 
-	private static uint Counter(SnmpReport report) =>
-		report.Counter.StartsWith(_usmStats) && report.Counter.Arcs.Length > _usmStats.Arcs.Length ? report.Counter.Arcs.Span[_usmStats.Arcs.Length] : 0;
+	private static SnmpUsmFailure FailureOf(SnmpReport report)
+	{
+		uint arc = report.Counter.StartsWith(_usmStats) && report.Counter.Arcs.Length > _usmStats.Arcs.Length ? report.Counter.Arcs.Span[_usmStats.Arcs.Length] : 0;
+		return arc is >= (uint)SnmpUsmFailure.UnsupportedSecurityLevel and <= (uint)SnmpUsmFailure.DecryptionError ? (SnmpUsmFailure)arc : SnmpUsmFailure.UnknownReport;
+	}
 
 	private NetTillerException Refusal(SnmpReport report)
 	{
-		switch (Counter(report))
+		SnmpUsmFailure failure = FailureOf(report);
+		if (failure == SnmpUsmFailure.UnknownEngineId)
 		{
-			case UNSUPPORTED_LEVEL:
-				return new DeviceAuthenticationException("The agent does not give the user the security level of the request.");
-			case NOT_IN_TIME_WINDOW:
-				return new DeviceAuthenticationException("The agent refused the time of the request again after synchronizing.");
-			case UNKNOWN_USER:
-				return new DeviceAuthenticationException("The agent does not know the user.");
-			case WRONG_DIGEST:
-				return new DeviceAuthenticationException("The agent refused the authentication code. The password or the protocol is wrong.");
-			case DECRYPTION_ERROR:
-				return new DeviceAuthenticationException("The agent could not decrypt the request. The privacy password or protocol is wrong.");
-			case UNKNOWN_ENGINE:
-				// The next operation discovers again.
-				lock (_gate)
-				{
-					_isConfirmed = false;
-				}
-
-				return new DeviceProtocolException("The agent no longer knows its engine identifier.");
-			default:
-				return new DeviceProtocolException("The agent sent a report with a counter that is not of the security model.");
+			// The next operation discovers again.
+			lock (_gate)
+			{
+				_isConfirmed = false;
+			}
 		}
+
+		// An unknown user and a wrong code are the agent judging the credentials, so they count toward a lockout limit.
+		NetTillerException refusal = failure switch
+		{
+			SnmpUsmFailure.UnsupportedSecurityLevel => new DeviceAuthenticationException("The agent does not give the user the security level of the request."),
+			SnmpUsmFailure.NotInTimeWindow => new DeviceAuthenticationException("The agent refused the time of the request again after synchronizing."),
+			SnmpUsmFailure.UnknownUserName => new DeviceAuthenticationException("The agent does not know the user.") { IsDeviceRefusal = true },
+			SnmpUsmFailure.WrongDigest => new DeviceAuthenticationException("The agent refused the authentication code. The password or the protocol is wrong.") { IsDeviceRefusal = true },
+			SnmpUsmFailure.DecryptionError => new DeviceAuthenticationException("The agent could not decrypt the request. The privacy password or protocol is wrong."),
+			SnmpUsmFailure.UnknownEngineId => new DeviceProtocolException("The agent no longer knows its engine identifier."),
+			_ => new DeviceProtocolException("The agent sent a report with a counter that is not of the security model."),
+		};
+		return refusal.Classified(failure);
 	}
 
 	private sealed record Reply(SnmpPdu Pdu, SnmpReport? Report, bool IsLocked);
