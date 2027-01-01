@@ -6,7 +6,6 @@
 namespace GoldBull.NetTiller.Protocol.Snmp.Codec;
 
 /// <summary>Tests of the reader against the vectors.</summary>
-[Trait("Category", "Pending")]
 public sealed class BerReaderTests
 {
 	private static readonly SnmpLimits _limits = new();
@@ -103,6 +102,37 @@ public sealed class BerReaderTests
 	[Fact]
 	public void ReadNull_RefusesContents() =>
 		Assert.Throws<SnmpDecodeException>(static () => { BerReader reader = new(Vectors.Hex("0501 00"), _limits); reader.ReadNull(); });
+
+	// RFC 3417 section 3.2 and the limits of the notes: each refusal comes before what it bounds is read.
+	[Fact]
+	public void Constructor_RefusesADatagramOverTheReceiveLimit() =>
+		Assert.Throws<SnmpDecodeException>(static () => { _ = new BerReader(Vectors.Hex("0500"), new() { MaxReceiveSize = 1 }); });
+
+	[Fact]
+	public void ReadConstructed_RefusesNestingBeyondTheDepth() =>
+		Assert.Throws<SnmpDecodeException>(static () =>
+		{
+			BerReader reader = new(Vectors.Hex("3002 3000"), new() { MaxDepth = 1 });
+			_ = reader.ReadConstructed(0x30).ReadConstructed(0x30);
+		});
+
+	[Fact]
+	public void ReadOctets_RefusesAStringOverTheLimit() =>
+		Assert.Throws<SnmpDecodeException>(static () => { BerReader reader = new(Vectors.Hex("0402 aabb"), new() { MaxOctetStringLength = 1 }); _ = reader.ReadOctets(); });
+
+	[Fact]
+	public void ReadObjectIdentifier_RefusesMoreArcsThanTheLimit() =>
+		Assert.Throws<SnmpDecodeException>(static () => { BerReader reader = new(Vectors.Hex("06022b06"), new() { MaxOidArcs = 2 }); _ = reader.ReadObjectIdentifier(); });
+
+	// X.690 section 8.1.2.4: the high-tag-number form.
+	[Fact]
+	public void PeekTag_RefusesTheHighTagNumberForm() =>
+		Assert.Throws<SnmpDecodeException>(static () => { BerReader reader = new(Vectors.Hex("1f0100"), _limits); _ = reader.PeekTag(); });
+
+	// V23: five length octets.
+	[Fact]
+	public void ReadOctets_RefusesMoreLengthOctetsThanTheLimit() =>
+		Assert.Throws<SnmpDecodeException>(static () => { BerReader reader = new(Vectors.Hex("04850000000001 aa"), _limits); _ = reader.ReadOctets(); });
 
 	[Fact]
 	public void EnsureEnd_RefusesTrailingOctets() =>

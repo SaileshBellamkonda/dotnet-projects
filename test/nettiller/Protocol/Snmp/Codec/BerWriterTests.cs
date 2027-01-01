@@ -8,7 +8,6 @@ using System.Buffers;
 namespace GoldBull.NetTiller.Protocol.Snmp.Codec;
 
 /// <summary>Tests of the writer against the vectors.</summary>
-[Trait("Category", "Pending")]
 public sealed class BerWriterTests
 {
 	private static byte[] Written(Action<BerWriter> write, SnmpLimits? limits = null)
@@ -49,6 +48,32 @@ public sealed class BerWriterTests
 	[InlineData(256, "04820100")]
 	public void WriteOctets_UsesTheShortestLength(int length, string header) =>
 		Assert.Equal([.. Vectors.Hex(header), .. new byte[length]], Written(writer => writer.WriteOctets(new byte[length])));
+
+	[Fact]
+	public void Write_OverTheSendLimit_IsRefused() =>
+		Assert.Throws<ArgumentException>(static () => Written(static writer => writer.WriteOctets(new byte[8]), new SnmpLimits { MaxSendSize = 9 }));
+
+	// RFC 2578 section 3.5.
+	[Theory]
+	[InlineData("1")]
+	[InlineData("3.1")]
+	[InlineData("1.40")]
+	[InlineData("1.3.4294967296")]
+	[InlineData("1.3..6")]
+	public void WriteObjectIdentifier_RefusesWhatCannotBeEncoded(string dotted) =>
+		Assert.Throws<ArgumentException>(() => Written(writer => writer.WriteObjectIdentifier(new SnmpOid(dotted))));
+
+	// A length that grows when the element is closed moves the contents up.
+	[Fact]
+	public void Constructed_WithALongForm_KeepsItsContents() =>
+		Assert.Equal(
+			[.. Vectors.Hex("3081 83 048180"), .. new byte[128]],
+			Written(static writer =>
+			{
+				writer.BeginConstructed(0x30);
+				writer.WriteOctets(new byte[128]);
+				writer.EndConstructed();
+			}));
 
 	[Fact]
 	public void Constructed_CarriesTheLengthOfItsContents() =>

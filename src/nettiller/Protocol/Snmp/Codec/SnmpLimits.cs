@@ -8,8 +8,11 @@ namespace GoldBull.NetTiller.Protocol.Snmp.Codec;
 /// <summary>The bounds of the codec. Each is checked before memory or time is spent on what it bounds.</summary>
 internal sealed record SnmpLimits
 {
-	/// <summary>Gets the largest message, in octets, that is encoded or decoded (RFC 3417 section 3.2).</summary>
-	public int MaxMessageSize { get; init; } = 1472;
+	/// <summary>Gets the largest message, in octets, that is encoded: what RFC 3417 section 3.2 advises every receiver to take.</summary>
+	public int MaxSendSize { get; init; } = 1472;
+
+	/// <summary>Gets the largest message, in octets, that is decoded: the most a UDP datagram over IPv4 carries.</summary>
+	public int MaxReceiveSize { get; init; } = 65_507;
 
 	/// <summary>Gets the deepest nesting of constructed values.</summary>
 	public int MaxDepth { get; init; } = 8;

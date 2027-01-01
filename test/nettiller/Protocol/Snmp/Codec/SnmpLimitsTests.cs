@@ -13,14 +13,14 @@ public sealed class SnmpLimitsTests
 
 	// V12 is 40 octets.
 	[Fact]
-	public void Decode_AMessageOverTheSizeLimit_IsRefused() => Assert.Throws<SnmpDecodeException>(static () => Decode(new() { MaxMessageSize = 39 }));
+	public void Decode_AMessageOverTheSizeLimit_IsRefused() => Assert.Throws<SnmpDecodeException>(static () => Decode(new() { MaxReceiveSize = 39 }));
 
 	[Fact]
 	public void Encode_AMessageOverTheSizeLimit_IsRefused()
 	{
 		SnmpMessage message = new(SnmpVersion.V2c, new byte[64], new SnmpPdu(SnmpPduType.GetRequest, 1, 0, 0, []));
 
-		_ = Assert.Throws<ArgumentException>(() => message.Encode(new SnmpLimits { MaxMessageSize = 40 }));
+		_ = Assert.Throws<ArgumentException>(() => message.Encode(new SnmpLimits { MaxSendSize = 40 }));
 	}
 
 	// V12 nests message, PDU, list and binding.
