@@ -72,7 +72,7 @@ public sealed class HttpWorkflowStoreLimitTests
 	[InlineData("key")]
 	public async Task AnyOneField_TakesTheLimitRoutes(string field)
 	{
-		RecordingLimitStore served = new() { SupportsStepLimits = true };
+		FakeWorkflowStore served = new() { SupportsStepLimits = true };
 		using StoreHost host = new(served);
 		WorkflowOutboundMessage step = StepWith(field);
 
@@ -87,7 +87,7 @@ public sealed class HttpWorkflowStoreLimitTests
 	[Fact]
 	public async Task WithoutTheFields_TheExistingRoutesAreUsed()
 	{
-		RecordingLimitStore served = new();
+		FakeWorkflowStore served = new();
 		using StoreHost host = new(served);
 
 		await host.Store.CheckpointWorkflowAsync(Checkpoint(Step("plain")), Cancellation).ConfigureAwait(true);
@@ -117,7 +117,7 @@ public sealed class HttpWorkflowStoreLimitTests
 	[Fact]
 	public async Task AServerStoreWithoutLimits_IsAnswered501_AndIsGivenNothing()
 	{
-		RecordingLimitStore served = new();
+		FakeWorkflowStore served = new();
 		using StoreHost host = new(served);
 
 		WorkflowStoreConfigurationException checkpoint = await Assert.ThrowsAsync<WorkflowStoreConfigurationException>(
@@ -134,7 +134,7 @@ public sealed class HttpWorkflowStoreLimitTests
 	[Fact]
 	public async Task ALostLease_OnTheLimitRoute_IsStillALostLease()
 	{
-		RecordingLimitStore served = new() { SupportsStepLimits = true, StoreLeaseException = new LeaseLostException("reassigned") };
+		FakeWorkflowStore served = new() { SupportsStepLimits = true, StoreLeaseException = new LeaseLostException("reassigned") };
 		using StoreHost host = new(served);
 
 		await Assert.ThrowsAsync<LeaseLostException>(
@@ -144,7 +144,7 @@ public sealed class HttpWorkflowStoreLimitTests
 	[Fact]
 	public async Task TheLimitSendRoute_RefusesAnApprovalResult_AsThePlainRouteDoes()
 	{
-		RecordingLimitStore served = new() { SupportsStepLimits = true };
+		FakeWorkflowStore served = new() { SupportsStepLimits = true };
 		using StoreHost host = new(served);
 		ApprovalResolvedRecord decision = new() { EventId = -1, TaskScheduledId = 3, ApprovalId = "approval-1", Decision = ApprovalDecision.Approve };
 		WorkflowMessage message = new() { Event = decision, Instance = new WorkflowInstanceId { InstanceId = INSTANCE, ExecutionId = "execution-1" } };
@@ -160,7 +160,7 @@ public sealed class HttpWorkflowStoreLimitTests
 	[Fact]
 	public async Task ApprovalsOnTheLimitRoute_NeedTheApprovalFacet()
 	{
-		RecordingLimitStore served = new() { SupportsStepLimits = true };
+		FakeWorkflowStore served = new() { SupportsStepLimits = true };
 		using StoreHost host = new(served);
 		WorkflowStoreCheckpoint checkpoint = Checkpoint(StepWith("key")) with { Approvals = new WorkflowStoreApprovalChanges { Opened = [], Closed = [] } };
 
@@ -331,12 +331,6 @@ public sealed class HttpWorkflowStoreLimitTests
 				? Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound) { RequestMessage = request })
 				: base.SendAsync(request, cancellationToken);
 		}
-	}
-
-	// SupportsStepLimits is what the server's routes ask of its store.
-	private sealed class RecordingLimitStore : FakeWorkflowStore, IWorkflowStore
-	{
-		public bool SupportsStepLimits { get; init; }
 	}
 
 	// Only the two members the backstop calls are served.
