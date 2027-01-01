@@ -8,7 +8,7 @@ using System.Collections.Concurrent;
 using GoldBull.Ssh.Audit;
 using GoldBull.Ssh.Server.Middleware;
 
-namespace GoldBull.Ssh.Samples;
+namespace GoldBull.Ssh.Middleware;
 
 /// <summary>
 /// Logs everything the server is asked: it handles the base context, so it runs for every context derived from it.

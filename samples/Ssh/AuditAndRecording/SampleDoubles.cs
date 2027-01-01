@@ -9,7 +9,7 @@ using System.Text;
 using GoldBull.Ssh.Audit;
 using GoldBull.Ssh.Server.Handlers;
 
-namespace GoldBull.Ssh.Samples;
+namespace GoldBull.Ssh.AuditAndRecording;
 
 /// <summary>
 /// A shell of one line: it prompts, reads what is typed and answers.

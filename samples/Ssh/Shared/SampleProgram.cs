@@ -16,7 +16,7 @@ internal sealed class SampleProgram : ISshSessionProgram
 
 	/// <summary>Initializes a new instance of the <see cref="SampleProgram"/> class and starts it.</summary>
 	/// <param name="run">What the program does; its token is cancelled when the channel goes.</param>
-	public SampleProgram(Func<CancellationToken, Task> run) => Completion = RunAsync(run);
+	public SampleProgram(Func<CancellationToken, Task> run) => Completion = RunAsync(run, _stop.Token);
 
 	/// <inheritdoc/>
 	public Task<SshSessionExit> Completion { get; }
@@ -38,11 +38,11 @@ internal sealed class SampleProgram : ISshSessionProgram
 		_stop.Dispose();
 	}
 
-	private async Task<SshSessionExit> RunAsync(Func<CancellationToken, Task> run)
+	private static async Task<SshSessionExit> RunAsync(Func<CancellationToken, Task> run, CancellationToken cancellationToken = default)
 	{
 		// The server answers the request before the program writes.
 		await Task.Yield();
-		await run(_stop.Token).ConfigureAwait(false);
+		await run(cancellationToken).ConfigureAwait(false);
 
 		return new SshSessionExit { ExitStatus = 0 };
 	}

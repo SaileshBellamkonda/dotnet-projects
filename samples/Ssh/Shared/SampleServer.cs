@@ -88,6 +88,7 @@ internal sealed class SampleServer : IAsyncDisposable
 		{
 			SshServerListenOptions options = new() { Port = 0, Addresses = { "127.0.0.1" } };
 			ISshServerListener listener = await new SshTcpServerListenerFactory(options).ListenAsync(cancellationToken).ConfigureAwait(false);
+			// A TCP listener always has a local end point.
 			Port = ((IPEndPoint)listener.LocalEndPoint!).Port;
 
 			return listener;

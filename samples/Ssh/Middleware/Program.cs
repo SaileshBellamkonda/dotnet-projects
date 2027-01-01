@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Runtime.CompilerServices;
+
 using GoldBull.Ssh.Client.Connections;
 using GoldBull.Ssh.Client.Middleware;
 using GoldBull.Ssh.Client.Sessions;
@@ -20,12 +22,12 @@ using SshEcdsaPrivateKey hostKey = SampleHosts.NewKey();
 using SshEcdsaPrivateKey userKey = SampleHosts.NewKey();
 
 SshAuthorizedKeysFile authorizedKeys = new(folder.File("authorized_keys"));
-await authorizedKeys.AddAsync("deploy", new SshAuthorizedKey { Key = userKey.PublicKey }, cancellationToken);
+await authorizedKeys.AddAsync("deploy", new SshAuthorizedKey { Key = userKey.PublicKey }, cancellationToken).ConfigureAwait(false);
 
 RefusalAudit serverAudit = new();
 RefusalAudit clientAudit = new();
 
-await using SampleServer server = await SampleServer.StartAsync(
+SampleServer server = await SampleServer.StartAsync(
 	builder =>
 	{
 		builder
@@ -49,10 +51,11 @@ await using SampleServer server = await SampleServer.StartAsync(
 				.Use<CommandGuard>()
 				.Use("sample/command-limit")));
 	},
-	cancellationToken);
+	cancellationToken).ConfigureAwait(false);
+await using ConfiguredAsyncDisposable serverRelease = server.ConfigureAwait(false);
 
-SshKnownHostsFile knownHosts = await SampleHosts.TrustAsync(folder.File("known_hosts"), (server.Port, hostKey));
-await using ServiceProvider services = SampleHosts.BuildClient(client =>
+SshKnownHostsFile knownHosts = await SampleHosts.TrustAsync(folder.File("known_hosts"), [(server.Port, hostKey)], cancellationToken).ConfigureAwait(false);
+ServiceProvider services = SampleHosts.BuildClient(client =>
 {
 	client.ConfigureAuthentication(authentication => authentication.UseKnownHostStore(SampleHosts.OWNER, knownHosts));
 	client.ConfigureGovernance(governance => governance.AddAuditSink(SampleHosts.OWNER, "refusals", clientAudit));
@@ -60,10 +63,12 @@ await using ServiceProvider services = SampleHosts.BuildClient(client =>
 		.ForAll(all => all.Use<ClientLog>())
 		.For<SshClientCommandMiddlewareContext>(commands => commands.Use<ShutdownGuard>()));
 });
+await using ConfiguredAsyncDisposable servicesRelease = services.ConfigureAwait(false);
 ISshClient client = services.GetRequiredService<ISshClient>();
 ISshSessionClient sessions = services.GetRequiredService<ISshSessionClient>();
 
-await using ISshConnection connection = await client.ConnectAsync(SampleHosts.Identity(server.Port, "deploy", userKey), cancellationToken);
+ISshConnection connection = await client.ConnectAsync(SampleHosts.Identity(server.Port, "deploy", userKey), cancellationToken).ConfigureAwait(false);
+await using ConfiguredAsyncDisposable connectionRelease = connection.ConfigureAwait(false);
 
 // The guard of the client refuses one, the guard of the server another, and the limit of three ends the rest.
 List<string> ran = [];
@@ -73,7 +78,7 @@ foreach (string command in commands)
 {
 	try
 	{
-		(string output, _) = await SampleHosts.RunAsync(sessions, connection, command, cancellationToken);
+		(string output, _) = await SampleHosts.RunAsync(sessions, connection, command, cancellationToken).ConfigureAwait(false);
 		Console.WriteLine($"'{command}' ran: {output}");
 		ran.Add(command);
 	}
@@ -90,7 +95,7 @@ foreach (string command in commands)
 SampleHosts.Expect(ran is ["uptime", "date", "whoami"], $"unexpected commands ran: {string.Join(", ", ran)}");
 
 // Stopping the server writes the audit events that are still queued.
-await server.DisposeAsync();
+await server.DisposeAsync().ConfigureAwait(false);
 Console.WriteLine("Refusals in the audit of the server:");
 
 foreach (string refusal in serverAudit.Refusals)

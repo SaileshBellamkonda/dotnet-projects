@@ -12,12 +12,6 @@ namespace GoldBull.NetTiller.NetConfAndRestConf;
 /// <summary>An authority, a server certificate and a client certificate that are made in memory for one run.</summary>
 internal sealed class RunCertificates : IDisposable
 {
-	private readonly RSA _serverKey = RSA.Create(2048);
-
-	private readonly X509Certificate2 _authority;
-
-	private readonly X509Certificate2 _server;
-
 	/// <summary>Initializes a new instance of the <see cref="RunCertificates"/> class.</summary>
 	/// <param name="clientName">The common name of the client certificate, which the server reads as the user name.</param>
 	internal RunCertificates(string clientName)
@@ -29,8 +23,8 @@ internal sealed class RunCertificates : IDisposable
 		CertificateRequest request = new("CN=sample-authority", authorityKey, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
 		request.CertificateExtensions.Add(new X509BasicConstraintsExtension(certificateAuthority: true, hasPathLengthConstraint: false, pathLengthConstraint: 0, critical: true));
 		request.CertificateExtensions.Add(new X509KeyUsageExtension(X509KeyUsageFlags.KeyCertSign, critical: true));
-		_authority = request.CreateSelfSigned(now.AddHours(-1), now.AddDays(2));
-		_server = Leaf("CN=localhost", _serverKey, "1.3.6.1.5.5.7.3.1", now);
+		Authority = request.CreateSelfSigned(now.AddHours(-1), now.AddDays(2));
+		Server = Leaf("CN=localhost", ServerKey, "1.3.6.1.5.5.7.3.1", now);
 
 		using X509Certificate2 client = Leaf($"CN={clientName}", clientKey, "1.3.6.1.5.5.7.3.2", now);
 		ClientPem = client.ExportCertificatePem();
@@ -39,32 +33,39 @@ internal sealed class RunCertificates : IDisposable
 	}
 
 	/// <summary>Gets the client certificate.</summary>
+	/// <value>In PEM.</value>
 	internal string ClientPem { get; }
 
 	/// <summary>Gets the private key of the client.</summary>
+	/// <value>Unencrypted PKCS#8 in PEM.</value>
 	internal string ClientKeyPem { get; }
 
 	/// <summary>Gets the SHA-256 digest of the client certificate.</summary>
+	/// <value>32 bytes.</value>
 	internal byte[] ClientSha256 { get; }
 
 	/// <summary>Gets the certificate of the authority.</summary>
-	internal X509Certificate2 Authority => _authority;
+	/// <value>Self-signed; it lives as long as this instance.</value>
+	internal X509Certificate2 Authority { get; }
 
 	/// <summary>Gets the server certificate.</summary>
-	internal X509Certificate2 Server => _server;
+	/// <value>Signed by the authority; it holds no private key.</value>
+	internal X509Certificate2 Server { get; }
 
 	/// <summary>Gets the private key of the server.</summary>
-	internal RSA ServerKey => _serverKey;
+	/// <value>It lives as long as this instance.</value>
+	internal RSA ServerKey { get; } = RSA.Create(2048);
 
 	/// <summary>Gets the pin of the server certificate: the SHA-256 digest of its public key.</summary>
-	internal string ServerPin => Convert.ToBase64String(SHA256.HashData(_server.PublicKey.ExportSubjectPublicKeyInfo()));
+	/// <value>Base64.</value>
+	internal string ServerPin => Convert.ToBase64String(SHA256.HashData(Server.PublicKey.ExportSubjectPublicKeyInfo()));
 
 	/// <inheritdoc/>
 	public void Dispose()
 	{
-		_server.Dispose();
-		_authority.Dispose();
-		_serverKey.Dispose();
+		Server.Dispose();
+		Authority.Dispose();
+		ServerKey.Dispose();
 	}
 
 	private X509Certificate2 Leaf(string subject, RSA key, string usage, DateTimeOffset now)
@@ -75,6 +76,6 @@ internal sealed class RunCertificates : IDisposable
 		names.AddDnsName("localhost");
 		request.CertificateExtensions.Add(names.Build());
 		request.CertificateExtensions.Add(new X509EnhancedKeyUsageExtension([new Oid(usage)], critical: false));
-		return request.Create(_authority, now.AddHours(-1), now.AddDays(1), RandomNumberGenerator.GetBytes(16));
+		return request.Create(Authority, now.AddHours(-1), now.AddDays(1), RandomNumberGenerator.GetBytes(16));
 	}
 }

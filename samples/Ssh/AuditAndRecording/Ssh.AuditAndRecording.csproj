@@ -25,6 +25,7 @@
 	</ItemGroup>
 
 	<ItemGroup Label="Project Usings">
+		<Using Include="GoldBull.Ssh.AuditAndRecording" />
 		<Using Include="GoldBull.Ssh.Samples" />
 	</ItemGroup>
 </Project>

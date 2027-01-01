@@ -7,7 +7,7 @@ using System.Security.Cryptography;
 
 using GoldBull.Ssh.Keys;
 
-namespace GoldBull.Ssh.Samples;
+namespace GoldBull.Ssh.CertificatesAndSigners;
 
 /// <summary>
 /// A signer of an application's own. It stands for a key that stays in a vault: the libraries ask for signatures and
@@ -34,6 +34,7 @@ internal sealed class VaultSigner : ISshSigner, IDisposable
 	{
 		_name = name;
 		ECParameters parameters = _vault.ExportParameters(includePrivateParameters: false);
+		// An exported public key always holds both coordinates of its point.
 		byte[] point = [4, .. parameters.Q.X!, .. parameters.Q.Y!];
 		PublicKey = new SshPublicKey
 		{

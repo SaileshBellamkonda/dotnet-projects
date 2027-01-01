@@ -5,7 +5,7 @@
 
 using GoldBull.Ssh.Client.Middleware;
 
-namespace GoldBull.Ssh.Samples;
+namespace GoldBull.Ssh.Middleware;
 
 /// <summary>
 /// Logs every connect and operation of the client.

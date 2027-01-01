@@ -24,6 +24,7 @@ internal static class Program
 
 	private static async Task<int> Main()
 	{
+		using CancellationTokenSource limit = new(TimeSpan.FromMinutes(1));
 		Dictionary<string, LoopbackDevice> devices = new(StringComparer.OrdinalIgnoreCase);
 		Dictionary<string, string?> settings = new(StringComparer.Ordinal);
 		for (int index = 0; index < _fleet.Length; index++)
@@ -60,7 +61,7 @@ internal static class Program
 		// 1. Read the inventory. NetTiller reads a source only when the application asks.
 		IDeviceInventorySource source = provider.GetRequiredService<InventorySourceRegistry>().All[0];
 		List<DeviceTarget> targets = [];
-		await foreach (DeviceInventoryEntry entry in source.ListAsync(CancellationToken.None).ConfigureAwait(false))
+		await foreach (DeviceInventoryEntry entry in source.ListAsync(limit.Token).ConfigureAwait(false))
 		{
 			Console.WriteLine($"Inventory: {entry.Name} {entry.Host}:{entry.Port} site={entry.Attributes.GetValueOrDefault("site")}");
 			targets.Add(entry.ToTarget());
@@ -70,12 +71,13 @@ internal static class Program
 		FleetRunner runner = provider.GetRequiredService<FleetRunner>();
 		IReadOnlyList<FleetResult<string>> results = await runner.RunAsync(
 			targets,
-			static async (target, session, cancellationToken) =>
+			static async (_, session, cancellationToken) =>
 			{
 				CommandResult result = await session.SendCommandAsync("show version", new CommandOptions { ParseOutput = true }, cancellationToken).ConfigureAwait(false);
-				return result.Parsed is [var record, ..] ? record.Values["version"] : "unknown";
+				return result.Parsed is [ParsedRecord record, ..] ? record.Values["version"] : "unknown";
 			},
-			new FleetOptions { MaxDegreeOfParallelism = 2, PerTargetTimeout = TimeSpan.FromSeconds(30) }).ConfigureAwait(false);
+			new FleetOptions { MaxDegreeOfParallelism = 2, PerTargetTimeout = TimeSpan.FromSeconds(30) },
+			limit.Token).ConfigureAwait(false);
 
 		// 3. One result for each device, in the order of the targets.
 		foreach (FleetResult<string> result in results)

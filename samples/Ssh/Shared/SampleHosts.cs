@@ -3,6 +3,7 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 
 using GoldBull.Ssh.Client.Authentication;
@@ -35,14 +36,18 @@ internal static class SampleHosts
 	/// <summary>Writes a known-hosts store that trusts the host key of each server.</summary>
 	/// <param name="path">The file of the store.</param>
 	/// <param name="hosts">The port and the host key of each server.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="Task{TResult}"/> that returns the store.</returns>
-	public static async Task<SshKnownHostsFile> TrustAsync(string path, params (int Port, ISshSigner Key)[] hosts)
+	public static async Task<SshKnownHostsFile> TrustAsync(
+		string path,
+		IReadOnlyList<(int Port, ISshSigner Key)> hosts,
+		CancellationToken cancellationToken = default)
 	{
 		SshKnownHostsFile knownHosts = new(path);
 
 		foreach ((int port, ISshSigner key) in hosts)
 		{
-			await knownHosts.AddAsync(new SshKnownHost { HostName = ADDRESS, Port = port, Kind = SshKnownHostKind.Trusted, Key = key.PublicKey }).ConfigureAwait(false);
+			await knownHosts.AddAsync(new SshKnownHost { HostName = ADDRESS, Port = port, Kind = SshKnownHostKind.Trusted, Key = key.PublicKey }, cancellationToken).ConfigureAwait(false);
 		}
 
 		return knownHosts;
@@ -86,8 +91,10 @@ internal static class SampleHosts
 		string command,
 		CancellationToken cancellationToken = default)
 	{
-		await using ISshChannel channel = await connection.OpenChannelAsync("session", cancellationToken: cancellationToken).ConfigureAwait(false);
-		await using ISshRemoteProgram program = await sessions.StartCommandAsync(channel, command, cancellationToken: cancellationToken).ConfigureAwait(false);
+		ISshChannel channel = await connection.OpenChannelAsync("session", cancellationToken: cancellationToken).ConfigureAwait(false);
+		await using ConfiguredAsyncDisposable channelRelease = channel.ConfigureAwait(false);
+		ISshRemoteProgram program = await sessions.StartCommandAsync(channel, command, cancellationToken: cancellationToken).ConfigureAwait(false);
+		await using ConfiguredAsyncDisposable programRelease = program.ConfigureAwait(false);
 		using StreamReader reader = new(channel.Stream);
 		string output = await reader.ReadToEndAsync(cancellationToken).ConfigureAwait(false);
 		SshSessionExit exit = await program.Completion.WaitAsync(cancellationToken).ConfigureAwait(false);

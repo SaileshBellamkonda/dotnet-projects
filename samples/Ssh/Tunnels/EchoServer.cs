@@ -5,7 +5,7 @@
 
 using System.Net.Sockets;
 
-namespace GoldBull.Ssh.Samples;
+namespace GoldBull.Ssh.Tunnels;
 
 /// <summary>
 /// A TCP server on the loopback address that sends back what it receives: what the tunnels of the sample lead to.

@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Runtime.CompilerServices;
+
 using GoldBull.Ssh.Client.Authentication;
 using GoldBull.Ssh.Client.Connections;
 using GoldBull.Ssh.Client.Sessions;
@@ -21,10 +23,10 @@ using SshEcdsaPrivateKey userKey = SampleHosts.NewKey();
 using SshEcdsaPrivateKey strangerKey = SampleHosts.NewKey();
 
 SshAuthorizedKeysFile authorizedKeys = new(folder.File("authorized_keys"));
-await authorizedKeys.AddAsync("deploy", new SshAuthorizedKey { Key = userKey.PublicKey }, cancellationToken);
+await authorizedKeys.AddAsync("deploy", new SshAuthorizedKey { Key = userKey.PublicKey }, cancellationToken).ConfigureAwait(false);
 
 // The server: a host key, the keys that may log in, a policy and what runs commands.
-await using SampleServer server = await SampleServer.StartAsync(
+SampleServer server = await SampleServer.StartAsync(
 	builder => builder
 		.AddHostKey(SampleHosts.OWNER, "host", hostKey)
 		.ConfigureAuthentication(authentication => authentication.UseAuthorizedKeyStore(SampleHosts.OWNER, authorizedKeys))
@@ -35,20 +37,23 @@ await using SampleServer server = await SampleServer.StartAsync(
 			options.Sessions.Add(new SshSessionAccessRule { Effect = SshAccessRuleEffect.Allow, Kind = SshSessionAccessKind.Command, UserName = "deploy" });
 		})
 		.UseCommandHandler(SampleHosts.OWNER, new SampleCommands()),
-	cancellationToken);
+	cancellationToken).ConfigureAwait(false);
+await using ConfiguredAsyncDisposable serverRelease = server.ConfigureAwait(false);
 Console.WriteLine($"Server listens on {SampleHosts.ADDRESS}:{server.Port}.");
 
 // The client: it trusts the host key it finds in its known-hosts store.
-SshKnownHostsFile knownHosts = await SampleHosts.TrustAsync(folder.File("known_hosts"), (server.Port, hostKey));
-await using ServiceProvider services = SampleHosts.BuildClient(client =>
+SshKnownHostsFile knownHosts = await SampleHosts.TrustAsync(folder.File("known_hosts"), [(server.Port, hostKey)], cancellationToken).ConfigureAwait(false);
+ServiceProvider services = SampleHosts.BuildClient(client =>
 	client.ConfigureAuthentication(authentication => authentication.UseKnownHostStore(SampleHosts.OWNER, knownHosts)));
+await using ConfiguredAsyncDisposable servicesRelease = services.ConfigureAwait(false);
 ISshClient client = services.GetRequiredService<ISshClient>();
 ISshSessionClient sessions = services.GetRequiredService<ISshSessionClient>();
 
-await using (ISshConnection connection = await client.ConnectAsync(SampleHosts.Identity(server.Port, "deploy", userKey), cancellationToken))
+ISshConnection connection = await client.ConnectAsync(SampleHosts.Identity(server.Port, "deploy", userKey), cancellationToken).ConfigureAwait(false);
+await using (connection.ConfigureAwait(false))
 {
 	Console.WriteLine("Logged in as deploy with a public key.");
-	(string output, uint? status) = await SampleHosts.RunAsync(sessions, connection, "uptime", cancellationToken);
+	(string output, uint? status) = await SampleHosts.RunAsync(sessions, connection, "uptime", cancellationToken).ConfigureAwait(false);
 	Console.WriteLine($"Output: {output}");
 	Console.WriteLine($"Exit status: {status}");
 	SampleHosts.Expect(status == 0 && output == "deploy ran: uptime", "the command did not run");
@@ -57,7 +62,8 @@ await using (ISshConnection connection = await client.ConnectAsync(SampleHosts.I
 // A key that the store does not hold does not get in.
 try
 {
-	await using ISshConnection refused = await client.ConnectAsync(SampleHosts.Identity(server.Port, "deploy", strangerKey), cancellationToken);
+	ISshConnection refused = await client.ConnectAsync(SampleHosts.Identity(server.Port, "deploy", strangerKey), cancellationToken).ConfigureAwait(false);
+	await using ConfiguredAsyncDisposable refusedRelease = refused.ConfigureAwait(false);
 	SampleHosts.Expect(false, "an unknown key logged in");
 }
 catch (SshAuthenticationException)

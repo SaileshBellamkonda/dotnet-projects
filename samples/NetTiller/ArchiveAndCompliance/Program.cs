@@ -14,31 +14,30 @@ internal static class Program
 {
 	private const string KEY = "edge-1";
 
-	private const string COMPLIANT = """
-		hostname edge-1
-		enable secret 9 $9$sample$notarealhash
-		ip ssh version 2
-		logging host 192.0.2.10
-		line vty 0 4
-		 transport input ssh
-		end
-		""";
+	private const string COMPLIANT =
+		"hostname edge-1\n"
+		+ "enable secret 9 $9$sample$notarealhash\n"
+		+ "ip ssh version 2\n"
+		+ "logging host 192.0.2.10\n"
+		+ "line vty 0 4\n"
+		+ " transport input ssh\n"
+		+ "end";
 
 	// What somebody changed by hand: SSH version 2 and the log server are gone, and every protocol, Telnet included, is allowed.
-	private const string CHANGED = """
-		hostname edge-1
-		enable secret 9 $9$sample$notarealhash
-		line vty 0 4
-		 transport input all
-		end
-		""";
+	private const string CHANGED =
+		"hostname edge-1\n"
+		+ "enable secret 9 $9$sample$notarealhash\n"
+		+ "line vty 0 4\n"
+		+ " transport input all\n"
+		+ "end";
 
 	private static async Task<int> Main()
 	{
+		using CancellationTokenSource limit = new(TimeSpan.FromMinutes(1));
 		DirectoryInfo directory = Directory.CreateTempSubdirectory("nettiller-archive-");
 		try
 		{
-			return await RunAsync(directory.FullName).ConfigureAwait(false) ? 0 : 1;
+			return await RunAsync(directory.FullName, limit.Token).ConfigureAwait(false) ? 0 : 1;
 		}
 		catch (Exception exception) when (exception is NetTillerException or InvalidOperationException or IOException or InvalidDataException or System.ComponentModel.Win32Exception)
 		{
@@ -51,7 +50,7 @@ internal static class Program
 		}
 	}
 
-	private static async Task<bool> RunAsync(string root)
+	private static async Task<bool> RunAsync(string root, CancellationToken cancellationToken = default)
 	{
 		// An in-memory Cisco IOS device: the setup commands of the driver are answered with nothing.
 		LoopbackDevice device = new LoopbackDevice("edge-1#")
@@ -77,28 +76,29 @@ internal static class Program
 
 		// The configuration that the device is meant to have.
 		string intendedDirectory = Directory.CreateDirectory(Path.Combine(root, "intended")).FullName;
-		await File.WriteAllTextAsync(Path.Combine(intendedDirectory, $"{KEY}.cfg"), COMPLIANT).ConfigureAwait(false);
+		await File.WriteAllTextAsync(Path.Combine(intendedDirectory, $"{KEY}.cfg"), COMPLIANT, cancellationToken).ConfigureAwait(false);
 
 		Console.WriteLine("1. Capture the configuration twice: the second capture finds no change.");
-		ConfigArchiveAddResult first = await archiver.CaptureAsync(client, target).ConfigureAwait(false);
-		ConfigArchiveAddResult again = await archiver.CaptureAsync(client, target).ConfigureAwait(false);
+		ConfigArchiveAddResult first = await archiver.CaptureAsync(client, target, cancellationToken: cancellationToken).ConfigureAwait(false);
+		ConfigArchiveAddResult again = await archiver.CaptureAsync(client, target, cancellationToken: cancellationToken).ConfigureAwait(false);
 		Console.WriteLine($"   {first.Status}, then {again.Status}");
 
 		Console.WriteLine("2. The device changes, and the next capture keeps a new version.");
 		_ = device.Respond("show running-config", CHANGED);
-		ConfigArchiveAddResult changed = await archiver.CaptureAsync(client, target).ConfigureAwait(false);
+		ConfigArchiveAddResult changed = await archiver.CaptureAsync(client, target, cancellationToken: cancellationToken).ConfigureAwait(false);
 		Console.WriteLine($"   {changed.Status}");
 
 		Console.WriteLine("3. Drift against the previous version and against the intended configuration.");
-		ConfigDriftReport previous = await analyzer.ReportAsync().ConfigureAwait(false);
-		ConfigDriftReport intended = await analyzer.ReportAsync(intended: new FileIntendedConfigSource(intendedDirectory)).ConfigureAwait(false);
+		ConfigDriftReport previous = await analyzer.ReportAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+		ConfigDriftReport intended = await analyzer.ReportAsync(intended: new FileIntendedConfigSource(intendedDirectory), cancellationToken: cancellationToken).ConfigureAwait(false);
 		Console.WriteLine(previous.ToMarkdown());
 		Console.WriteLine(intended.ToMarkdown());
 
 		Console.WriteLine("4. Check the latest version against the rule pack.");
-		using FileStream rules = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "rules.json"));
+		FileStream rules = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "rules.json"));
+		await using ConfiguredAsyncDisposable rulesRelease = rules.ConfigureAwait(false);
 		ComplianceRulePack pack = ComplianceRulePackLoader.Load(rules);
-		ConfigArchiveVersion version = await store.GetLatestAsync(KEY, ConfigSource.Running).ConfigureAwait(false)
+		ConfigArchiveVersion version = await store.GetLatestAsync(KEY, ConfigSource.Running, cancellationToken).ConfigureAwait(false)
 			?? throw new InvalidOperationException("The archive holds no version.");
 		ComplianceDeviceReport deviceReport = ComplianceEvaluator.Evaluate(version, new ComplianceDeviceFacts(), pack);
 		ComplianceReport report = ComplianceReport.Create("sample-run", TimeProvider.System.GetUtcNow(), pack, [deviceReport]);
