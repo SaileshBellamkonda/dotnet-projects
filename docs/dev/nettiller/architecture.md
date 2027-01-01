@@ -177,6 +177,13 @@ a lower-case verb, a target without white space, quotes, `?`, `#` or a user part
 quotes, `=` and `%` percent-encoded, at most 2048 ASCII characters. The spec itself only requires each intent to be one
 line.
 
+A stream (`OpenStreamAsync`, experimental, `GBNP0004`) has no governance path of its own. It is the work of one pipeline
+pass that lasts as long as the stream: the work calls `open`, starts the `DeviceEventStream<TEvent>`, hands it out and
+waits for the end of the events, so audit end, span end, health counts, connection guard, transcript flush and the
+lost-lease mapping are those of a unary operation. `DeviceOperationContext.IsStream` makes the audit filter write
+`Started` in either failure mode. The lease keeps its open streams and ends them before it is disposed. A source that
+ignores its token blocks that disposal with no time limit.
+
 `EndpointLeaseOpener` is the counterpart of `NetTillerClient.AcquireAndConnectAsync` for endpoints. Both take a slot from
 the `IDeviceLeaseCoordinator` before they connect, under the connection guards and the connect retry policy. The opener
 runs the delegate of the protocol in place of opening a session and pools in `EndpointPool`. The opener runs no operation

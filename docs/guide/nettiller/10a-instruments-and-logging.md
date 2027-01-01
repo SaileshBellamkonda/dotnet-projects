@@ -32,7 +32,8 @@ same client is a separate document ([the DTFx guide](../dtfx/index.md)) and its 
 
 **Tag policy.** A metric of the `NetTiller.Core` client has at most two tag keys, `device.type` and `outcome`; the
 instruments of the operation runner ([section 10.1](#101-core-instruments)) use `network.protocol.name`,
-`goldbull.nettiller.operation.access` and `outcome` instead; a metric of the
+`goldbull.nettiller.operation.access` and `outcome` instead, and its two stream instruments `device.type` and
+`network.protocol.name`; a metric of the
 workflow step layer at most three, `device.type`, `operation` and `outcome`; a counter of `NetTiller.Resilience` at most
 one, `outcome`. Every value comes from a closed set or from a set bounded by shape and length, and a Core value outside
 its set maps to the fixed fallback of the tag (`unknown` or `other` for a device type, `error` for an outcome), so a
@@ -45,8 +46,8 @@ step span only.
 
 **Units.** Durations are in milliseconds (`ms`), not in the seconds of the OpenTelemetry conventions, and the Core
 duration histograms carry bucket advice for exporters that honor it ([section 10.1](#101-core-instruments)). The Core
-instruments that count sessions, leases and capability failures carry the UCUM annotations `{session}`, `{lease}` and
-`{failure}`; the other Core counters have no unit. Each counter of `NetTiller.Resilience` carries an annotation of its
+instruments that count sessions, leases, capability failures, streams and stream events carry the UCUM annotations
+`{session}`, `{lease}`, `{failure}`, `{stream}` and `{event}`; the other Core counters have no unit. Each counter of `NetTiller.Resilience` carries an annotation of its
 own ([section 10.1](#101-core-instruments)).
 
 **Versioning.** `V2` is the version of the activity source and of the meter. A name, a unit or a tag key in this
@@ -78,11 +79,11 @@ keeps its event ids in a block of its own ([section 10.3](#103-logging)).
 
 ### 10.1 Core instruments
 
-The Core package creates the twenty instruments below on the meter `GoldBull.NetTiller`. The first seven rows
+The Core package creates the twenty-two instruments below on the meter `GoldBull.NetTiller`. The first seven rows
 describe a call (the connection family `nettiller.session.connect.*` and the command family `nettiller.command.*`);
 the next nine describe sessions, the session pool ([section 4.7](04e-sessions-leases-and-filters.md#47-connect-retry-and-the-session-pool)), session leases
 ([section 4.6](04e-sessions-leases-and-filters.md#46-open-sessions-leases-and-capabilities)) and capability providers.
-The last four belong to the operation runner for protocols that are not the command line.
+The last six belong to the operation runner for protocols that are not the command line.
 
 | Instrument | Type | Unit | Tags | Description |
 |---|---|---|---|---|
@@ -106,11 +107,12 @@ The last four belong to the operation runner for protocols that are not the comm
 | `nettiller.operation.failures` | counter | none | `network.protocol.name`, `goldbull.nettiller.operation.access`, `outcome` | Failed typed operations. |
 | `nettiller.operation.duration` | histogram | `ms` | `network.protocol.name`, `goldbull.nettiller.operation.access`, `outcome` | Duration of a typed operation, including the wait for a device slot and the connect when the call makes them. |
 | `nettiller.endpoint.active` | up-down counter | `{lease}` | `network.protocol.name` | Endpoint leases that are lent now. |
+| `nettiller.stream.active` | up-down counter | `{stream}` | `device.type`, `network.protocol.name` | Event streams that are open now. |
+| `nettiller.stream.events` | counter | `{event}` | `device.type`, `network.protocol.name` | Events that streams gave to their consumers. |
 
-Each of the sixteen instruments of the client carries `device.type`; `outcome` is carried by the five of them that
+Each of the sixteen instruments of the client and the two stream instruments carries `device.type`; `outcome` is carried by the five of them that
 count a failure or record a duration. A typed operation is recorded by the command family like any other operation, and
-by `nettiller.operation.*`, which splits it by protocol and access. So do not add the two families together. The names
-`nettiller.stream.active` and `nettiller.stream.events` are reserved for streams and are not recorded yet. The pool counters are zero while the pool is off (`SessionPoolEnabled` is `false`, the default).
+by `nettiller.operation.*`, which splits it by protocol and access. So do not add the two families together. The pool counters are zero while the pool is off (`SessionPoolEnabled` is `false`, the default).
 `nettiller.session.connect.retries` counts the repeats that a connect retry policy reports through its observer.
 `NetTiller.Core` itself makes one attempt to connect, so the counter stays zero unless the credential domain selects a
 retry policy that records its repeats: that of `NetTiller.Resilience` (`UseConnectRetryPolicy`, with `MaxAttempts` above
@@ -139,6 +141,8 @@ creates no observer emits no retry counter, span event or log message.
 | `nettiller.operation.failures` | the end of a typed operation with an outcome other than `success` |
 | `nettiller.operation.duration` | the end of a typed operation |
 | `nettiller.endpoint.active` | an endpoint lease is lent; a lent endpoint lease is disposed |
+| `nettiller.stream.active` | a stream of the operation runner starts; its events end |
+| `nettiller.stream.events` | a consumer of a stream gets an event |
 
 For the command family an "operation" in this table is the whole client call, as the next list defines it, not only the
 time a session is held.
@@ -157,6 +161,10 @@ time a session is held.
   family for its connect too. `OpenEndpointAsync` and `ProbeAsync` record the connection family only, like `OpenAsync`
   and `TestConnectionAsync`. `nettiller.endpoint.active` counts the leases that are lent, so a connection that waits in
   the endpoint pool is not counted. An endpoint lease counts in `nettiller.lease.held` and `nettiller.lease.lost` too.
+- **A stream** ([event streams](04e-sessions-leases-and-filters.md#endpoint-leases)) is one `nettiller.command.*` run and
+  one `nettiller.operation.*` run, whose durations cover the whole life of the stream. `nettiller.stream.active` goes down
+  when the events end, not when the consumer disposes the stream. `nettiller.stream.events` counts neither dropped events
+  nor events that are left unread in the buffer.
 - **The connection family** (`nettiller.session.connect.attempts`, `.failures`, `.duration`) is recorded for the
   connecting part of such a call (the wait for the slot and the connect, retries included) as a nested operation, and
   as a whole for `TestConnectionAsync` and `OpenAsync`, which record the connection family only. A call that reuses a
@@ -191,9 +199,9 @@ time a session is held.
 
 | Tag | Instruments that carry it | Values |
 |---|---|---|
-| `device.type` | all 16 of the client | `unknown` for a blank device type, `other` for a value of another shape, otherwise the device type in lower case |
+| `device.type` | all 16 of the client and the 2 stream instruments | `unknown` for a blank device type, `other` for a value of another shape, otherwise the device type in lower case |
 | `outcome` | 5 of the 16 of the client, `nettiller.operation.failures` and `.duration` | one of 16 fixed values; `error` is the fallback |
-| `network.protocol.name` | the 4 of the operation runner | the telemetry name of the protocol (a protocol key), or `other` |
+| `network.protocol.name` | the 6 of the operation runner | the telemetry name of the protocol (a protocol key), or `other` |
 | `goldbull.nettiller.operation.access` | `nettiller.operation.*` | `read`, `write`, `control`, `subscribe` or `unspecified` |
 
 `device.type` is bounded as follows; the same function bounds the span attribute `goldbull.nettiller.device_type`.
@@ -374,7 +382,7 @@ reserves the block it logs in.
 | 7200-7299 | Protocol (RESTCONF), in a row reserved for packages | NetTiller.Protocol.RestConf | 7200, 7201, 7202, 7203, 7204, 7205, 7206, 7207, 7208, 7209 |
 | 7300-7999 | Reserved for packages | - | none |
 | 8000-8999 | Getters, state and candidates | NetTiller.Core | none |
-| 9000-9099 | Telemetry: operation lifecycle | NetTiller.Core | 9000, 9001, 9002 |
+| 9000-9099 | Telemetry: operation lifecycle | NetTiller.Core | 9000, 9001, 9002, 9003 |
 | 9100-9199 | Telemetry: session transcript | NetTiller.Core | 9100, 9101, 9102 |
 | 9200-9299 | Telemetry: health | NetTiller.Core | none |
 | 10000-10999 | Features (feature model and capability providers of a lease) | NetTiller.Core | 10000, 10001, 10002 |
@@ -474,6 +482,7 @@ set lists (section 13.2 of `docs/dev/nettiller/testing.md`).
 | 9000 | `OperationStarted` | Debug | `Operation`, `Host`, `Port`, `DeviceType` | `Operation {Operation} on {Host}:{Port} started. DeviceType={DeviceType}.` | NetTiller.Core |
 | 9001 | `OperationCompleted` | Debug | `Operation`, `Host`, `Port`, `DeviceType`, `ElapsedMs` | `Operation {Operation} on {Host}:{Port} completed. DeviceType={DeviceType}, ElapsedMs={ElapsedMs}.` | NetTiller.Core |
 | 9002 | `OperationFailed` | Debug | `Operation`, `Host`, `Port`, `DeviceType`, `Outcome`, `FailureKind`, `Retriable`, `StateImpact`, `ExceptionType`, `ElapsedMs`, `Reason` | `Operation {Operation} on {Host}:{Port} failed. DeviceType={DeviceType}, Outcome={Outcome}, FailureKind={FailureKind}, Retriable={Retriable}, StateImpact={StateImpact}, ExceptionType={ExceptionType}, ElapsedMs={ElapsedMs}. {Reason}` | NetTiller.Core |
+| 9003 | `StreamEventsDropped` | Debug | `Operation`, `DeviceType`, `DroppedCount` | `A stream dropped events because they were not read fast enough. Operation={Operation}, DeviceType={DeviceType}, DroppedCount={DroppedCount}.` | NetTiller.Core |
 | 9100 | `TranscriptUnavailable` | Warning | `SessionId`, `Cause`, `ExceptionType` | `The session transcript could not be written and is disabled for this session. SessionId={SessionId}, Cause={Cause}, ExceptionType={ExceptionType}.` | NetTiller.Core |
 | 9101 | `TranscriptLimitReached` | Information | `SessionId`, `MaxBytes`, `Segments` | `The session transcript reached its size limit; later entries are dropped. SessionId={SessionId}, MaxBytes={MaxBytes}, Segments={Segments}.` | NetTiller.Core |
 | 9102 | `TranscriptFileCreated` | Debug | `SessionId`, `Segment` | `A session transcript file was created. SessionId={SessionId}, Segment={Segment}.` | NetTiller.Core |
@@ -535,7 +544,7 @@ other failed attempt.
 | Error | `UnclassifiedFailure` (no id) |
 | Warning | 1000, 1103, 1107, 1108, 1110, 1200, 1203, 1204, 1205, 2006, 4000, 4002, 6002, 6100, 6101, 6102, 6103, 6104, 6105, 7201, 7202, 7208, 7209, 9100, 10000, 10001, 11000, 11010, 11020, 11030, 13000, 13001, 14001, 14002, 14004, 14005, 14006, 15000, 15001, 15100, 15101, 15102, 15200, 15201, 15202, `ClassifiedFailure` (no id) |
 | Information | 1001, 7200, 9101, 10002, 14003 |
-| Debug | 1100, 1101, 1102, 1104, 1105, 1106, 1109, 1201, 1202, 1206, 2000, 2001, 2002, 2003, 2004, 2005, 3000, 3001, 3002, 3003, 4001, 6000, 6001, 7203, 7204, 7205, 7206, 7207, 9000, 9001, 9002, 9102, 13200, 14000, 14100, 14200 |
+| Debug | 1100, 1101, 1102, 1104, 1105, 1106, 1109, 1201, 1202, 1206, 2000, 2001, 2002, 2003, 2004, 2005, 3000, 3001, 3002, 3003, 4001, 6000, 6001, 7203, 7204, 7205, 7206, 7207, 9000, 9001, 9002, 9003, 9102, 13200, 14000, 14100, 14200 |
 
 - **A failure that is thrown to the caller is logged once, at Debug** (event 9002, with the outcome, the failure kind,
   whether repeating can succeed, the state impact, the sanitized type name and the fixed message of a NetTiller

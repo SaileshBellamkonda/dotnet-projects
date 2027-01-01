@@ -165,6 +165,12 @@ A reader who needs more than this table can run the Docker tier against an SSH h
   (the user name and password writes of Telnet) fails with a mismatch at the first write in the `Strict` and `Tolerant`
   modes. A recorded SSH domain has no SCP or exec channel, although the descriptor of SSH still advertises a file
   channel, so it transfers no file.
+- ⚠️ **A stream is governed as one operation** ([event streams](04e-sessions-leases-and-filters.md#endpoint-leases)).
+  Policy, approval and audit see its open and its end. Single events are not policy-checked, redacted or audited.
+- ⚠️ **A source that ignores its cancellation token has no time limit.** It holds the disposal of its stream and of the
+  lease until it stops.
+- ℹ️ **Streams of one lease share one pool slot.** The capacity of a pool group limits leases, not streams. A buffer holds
+  at most 65536 events.
 
 ### 15.3 Drivers and platforms
 
@@ -313,6 +319,8 @@ A reader who needs more than this table can run the Docker tier against an SSH h
   only its own provider. No metric is tagged by device or by credential domain: the tag allow-list is `device.type`
   and `outcome` (and `operation` on the instruments of the workflow steps)
   ([section 10.1](10a-instruments-and-logging.md#101-core-instruments)).
+- **The health snapshot does not count streams.** `ProtocolHealth.ActiveStreams` is always zero; use the metric
+  `nettiller.stream.active`.
 - **A transcript that cannot be kept fails the session.** A transcript is a record, so a session does not go on
   without one: an unusable directory fails every call of the domain until it is fixed or `SessionLogDirectory` is
   unset (Warning 9100 names the step). A lone sink that a package registers (`AddTranscriptSink`) has the same effect; in a

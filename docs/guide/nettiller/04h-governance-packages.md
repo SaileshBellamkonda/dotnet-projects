@@ -318,7 +318,7 @@ and what a flush reaches is the stream's own matter. `MaxPendingRecords` bounds 
 has started is finished even after the audit filter gave up on it (`SessionCloseTimeout`), so a `Started` record can exist for an
 operation that was refused. The writes are serialized, so one hung write delays every audited operation up to that bound.
 
-| What happens | Event of a start (`Started`, written by a fail-closed domain) | Any other event |
+| What happens | Event of a start (`Started`, written by a fail-closed domain and for every stream) | Any other event |
 |---|---|---|
 | The destination cannot be opened, a write or flush fails, the chain stopped after such a failure, or the wait is cancelled | throws | throws |
 | The pending records are at the limit, the sink is disposed, or the record cannot be made (text that is not valid Unicode, a record over the limit) | throws | dropped without a throw |

@@ -248,14 +248,16 @@ credential domain. The options are named after the service key of the domain. A 
 
 | Option | Default | Meaning |
 | --- | --- | --- |
-| `Capacity` | empty | Concurrent leases of one endpoint protocol per device identity, by the key of the protocol (compared ignoring case); each value is at least 1. A protocol without an entry has the default capacity of its descriptor. A shared lease store fixes the capacity of a key with the first live claim, so processes that are configured differently get the first one until its rows expire. |
+| `Capacity` | empty | Concurrent leases per device identity, by pool group or by protocol key (compared ignoring case); each value is at least 1. The entry of the group wins over that of the protocol; without either, the default capacity of the descriptor applies. A shared lease store fixes the capacity of a key with the first live claim, so processes that are configured differently get the first one until its rows expire. |
 | `PoolIdleTimeout` | 1 min | How long an endpoint lease that is kept for reuse may stay idle (1 s to 24 h). A protocol can give its requests a time of their own (`DeviceEndpointRequest.IdleTimeout`), which then counts instead. |
 
 `NetTillerOptions.MaxConcurrentSessionsPerDevice` bounds the concurrent command-line sessions plus the leases of the
 endpoint protocols that declare the lease group `session`, per device identity, per process or per lease store. It does
-not bound a protocol that has a group of its own, whose capacity is `Capacity`.
+not bound a protocol that has a group of its own, whose capacity is `Capacity`. A request names a group with
+`DeviceEndpointRequest.PoolGroup`.
 
-The validation reports every `Capacity` entry that names no protocol or is below 1, and a `PoolIdleTimeout` outside its
+The validation reports every `Capacity` entry whose key is not a well-formed protocol or group name or whose value is
+below 1, and a `PoolIdleTimeout` outside its
 range, for example `Endpoints:PoolIdleTimeout must be from one second to 24 hours.`
 
 ### Payload redaction

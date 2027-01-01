@@ -190,7 +190,7 @@ below zero for a moment.
 | `ByProtocol` | `IReadOnlyDictionary<string, ProtocolHealth>` | One entry for each endpoint protocol that the device operation runner has used, keyed by the protocol key; empty in a host that only runs command-line calls. |
 
 A `ProtocolHealth` holds `Protocol`, `ActiveEndpoints` (endpoint leases that callers hold), `ActiveStreams`
-(zero: nothing opens a stream yet), `Operations` (typed operations, dry runs included and refusals by a command policy
+(always zero: the health snapshot does not count streams, the metric `nettiller.stream.active` does), `Operations` (typed operations, dry runs included and refusals by a command policy
 left out), `Failures` (of those operations, canceled ones included), `ConnectFailures` (failed connect steps),
 `LastSuccess` and `LastFailure`, all since the process started, and `CallsWithin` and `FailedCallsWithin`, the calls of
 the window that the protocol check judges. The protocols beyond the first 32 count together under `other`. No shipped
@@ -240,7 +240,7 @@ services.AddNetTiller("NetTiller").UseSshProtocol("NetTiller:Ssh").ConfigureGove
 | `TransportName` | `string?` | `ssh`, `telnet`, the name of a transport a package adds, or `null` |
 | `CommandCount` | `int` | How many command or configuration lines the call carried (never the lines); `0` for `Execute`, whose commands are the delegate's and are not counted |
 | `IsDryRun` | `bool` | `true` on every event of a `SendCommandAsync`, `SendCommandsAsync` or `SendConfigAsync` call made with `DryRun`; `false` otherwise |
-| `Outcome` | `AuditOutcome` | `Succeeded`, `Failed`, `Denied` (governance refused the call) or `Started` (the event that precedes an operation when the audit fails closed) |
+| `Outcome` | `AuditOutcome` | `Succeeded`, `Failed`, `Denied` (governance refused the call) or `Started` (the event that precedes a stream, and any other operation when the audit fails closed) |
 | `FailureKind` | `NetTillerFailureKind?` | The classification of the first NetTiller failure in the exception that ended the operation (or the category that a failure classifier of the container gives an exception that is not a failure of NetTiller); `null` for a success, a denial (the reason is `ReasonCode`), an operation that has not begun, and an exception that nothing classifies (a refusal by a filter of the host, a cancellation) |
 | `Sequence` | `long` | The number of the event, from one counter of the container (below); `0` for an event that no client created |
 | `Actor` | `string?` | The `OperationActor.Id` of the call, `null` for an anonymous caller; asserted by the caller and not verified, and the roles are not recorded ([section 4.10](04f-approval-actor-and-write-gate.md#410-the-actor-of-a-call)) |
@@ -310,6 +310,12 @@ services.AddNetTiller("NetTiller").UseSshProtocol("NetTiller:Ssh").ConfigureGove
   that fails open and one that fails closed. **A domain that fails closed in a container with no audit sink fails the validation of
   its options** ([section 3](03-options.md#validation)), because the audit filter exists only when a sink is registered and the mode would do
   nothing.
+- **A stream writes its start in either mode.** An event stream
+  ([event streams](04e-sessions-leases-and-filters.md#endpoint-leases)) lasts, so the audit filter writes its `Started`
+  event when it opens, also when the audit fails open; only a domain that fails closed refuses the stream when a sink
+  cannot record it. The outcome follows when the events end. One pair of events covers the stream; single events are not
+  audited. A stream that an approval hook refuses has `Started` and `Denied`, one that a command policy refuses `Denied`
+  only.
 - **A dry run is an operation of its kind.** A call that plans and does not write (`CommandOptions.DryRun`, `ConfigOptions.DryRun`) is
   recorded as an event of its kind, with the count of its commands, and `IsDryRun` set on every event of the call: `Succeeded`, `Failed`,
   `Denied` and the `Started` event of a domain that fails closed alike, so a trail tells a dry run from a change. A dry run that a caller asks

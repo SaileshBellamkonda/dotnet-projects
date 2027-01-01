@@ -325,7 +325,7 @@ which connects and returns a `DeviceEndpointConnection`.
 |---|---|---|
 | Holds | a command-line session | the object that the delegate connected (`Connection<T>()`) and its `DeviceEndpointInfo` |
 | Common members (`IDeviceLeaseHandle`) | the lease does not implement the interface | `Identity`, `FenceToken`, `LostToken`, `GetCapabilityAsync`, disposal |
-| Filtering | the operation filters see the open, not what the caller then does on the session | the operation filters see the open and then every `RunAsync` on the lease |
+| Filtering | the operation filters see the open, not what the caller then does on the session | the operation filters see the open and then every `RunAsync` and every stream on the lease |
 | Redacted output (`RedactCommandOutput`) | no facility is handed out | every `GetCapabilityAsync` throws `DeviceUnsupportedException` |
 
 **The runner.** `AddNetTiller` registers one `IDeviceOperationRunner` for each credential domain, keyed like the client.
@@ -335,6 +335,7 @@ which connects and returns a `DeviceEndpointConnection`.
 | `OpenEndpointAsync(request)` | Opens a lease through the operation pipeline as an `Open`: filters, approval hooks and audit see it, and the connection guards are asked (purpose `Endpoint`). |
 | `RunAsync(lease, spec, work)` | Governs one typed operation and runs `work` on the lease. |
 | `RunAsync(request, spec, work)` | The same, with a lease that is opened for the operation and disposed after it. |
+| `OpenStreamAsync(lease, spec, open, options)` | 🧪 Governs one subscription and returns a stream of its events. |
 | `ProbeAsync(request)` | A connection test that returns a `DeviceProbeResult`. It never reuses a pooled connection and goes on when the lease store fails. |
 
 A `DeviceOperationSpec` names the operation and its `Access`
@@ -360,14 +361,60 @@ DeviceOperationOutcome<string> outcome = await runner.RunAsync(request, spec, as
 After `NoteWriteSent`, a failure of `work` says that the state of the device is not known (`DeviceStateImpact`), so
 read it before you repeat the operation. A lost lease ends a running operation with a `DeviceConnectionException`.
 
+**Event streams.** 🧪 A stream is one long-lived operation whose result is a series of events. `OpenStreamAsync`,
+`DeviceEventStream<TEvent>`, `DeviceStreamOptions` and `DeviceStreamOverflowPolicy` are experimental (`GBNP0004`,
+[section 7.4](07b-platform-notes-and-experimental-drivers.md#74-experimental-drivers)). The spec has the access
+`Subscribe` and a `Summary`, and no dry run. The `open` delegate gets the scope and a token and returns the events as an
+`IAsyncEnumerable<TEvent>`:
+
+```csharp
+DeviceOperationSpec watch = new()
+{
+    Name = "interfaces.watch",
+    Access = DeviceOperationAccess.Subscribe,
+    Summary = "Watch interface state",
+};
+await using DeviceEventStream<string> stream = await runner.OpenStreamAsync(
+    lease,
+    watch,
+    (scope, token) => ValueTask.FromResult(scope.Connection<MyConnection>().Watch(token)),   // Watch: IAsyncEnumerable<string>
+    new DeviceStreamOptions { Capacity = 1024, IdleTimeout = TimeSpan.FromMinutes(5) },
+    ct);
+await foreach (string change in stream.ReadAllAsync(ct))
+{
+    Handle(change);
+}
+```
+
+- ⚠️ A stream is one audited operation. The command policies, the approval hooks and the operation filters run once, at
+  the open; single events are not checked, redacted or audited. A filter sees one long call.
+- The audit gets a `Started` event at the open, whether or not the audit fails closed, and the outcome when the events
+  end ([section 10.7](10c-health-and-audit.md#107-audit-events)).
+- The events arrive whether or not they are read. The buffer holds `Capacity` events: 256 by default, at most 65536
+  (`DeviceStreamOptions.MAX_CAPACITY`). When it is full, `OverflowPolicy` decides. `Fail`, the default, ends the stream
+  with `DeviceOutputLimitExceededException`. `DropOldest` drops the oldest event and counts it in `DroppedCount`; event
+  9003 logs the count at Debug when the stream ends.
+- `IdleTimeout` (none by default) ends a stream that gets no event for that long with `DeviceReadTimeoutException`.
+- The stream has one reader: `ReadAllAsync` runs once. Canceling its token ends the read and leaves the stream open,
+  while canceling the token of `OpenStreamAsync` ends the stream.
+- Disposing the stream stops the source, and the events in the buffer can still be read. `Completion` tells how the
+  stream ended.
+- A lost lease ends the stream with `DeviceConnectionException`. Disposing the lease first ends its streams. A lease whose
+  stream overflowed, failed, was canceled or was lost is not pooled.
+- A stream takes no slot of its own: several streams on one lease share the slot of the lease. To limit streams apart
+  from other work, open their leases with a `PoolGroup` (lease keys, below).
+- ⚠️ The source has to stop when its token is canceled. One that ignores it holds the disposal of the stream and of the
+  lease with no time limit.
+
 `OpenEndpointAsync` and `ProbeAsync` write only the connect span. The health of each protocol is a `ProtocolHealth` in
 the health snapshot ([section 10.6](10c-health-and-audit.md#106-health-checks)).
 
 **Lease keys.** A lease takes one slot of the key `identity` for the group `session` (`EndpointLeaseGroups.Session`) and
 of `identity#group` for any other group. The group is the `PoolGroup` of the request, else the `LeaseGroup` of the
 descriptor, else the key of the protocol. The group `session` shares the slots of the command-line sessions and has the
-capacity `MaxConcurrentSessionsPerDevice`. Any other group has the capacity of the protocol: `Capacity` of
-[the endpoint pool options](03-options.md#endpoint-pools), or the `DefaultCapacity` of the descriptor. As for every
+capacity `MaxConcurrentSessionsPerDevice`. Any other group has the entry of `Capacity` in
+[the endpoint pool options](03-options.md#endpoint-pools) for the group, else the one for the protocol, else the
+`DefaultCapacity` of the descriptor. As for every
 lease key, the first live claim fixes the capacity, so give protocols that share a group the same one. The wait for a
 slot ends after `SessionAcquireTimeout`, and `FailOpenOnLeaseStoreFailure` selects what a lease store that is down means.
 
