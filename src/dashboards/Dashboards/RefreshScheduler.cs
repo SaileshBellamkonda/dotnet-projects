@@ -9,18 +9,19 @@ namespace GoldBull.Dashboards;
 /// The one scheduler of a page. It runs at most four queries at a time, never overlaps two refreshes, waits longer while
 /// the source throttles or fails, holds while the page is hidden and stops when a sign-in is required.
 /// </summary>
+[System.Diagnostics.CodeAnalysis.SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Matches this repo's UPPER_SNAKE_CASE convention for const fields.")]
 [SuppressMessage("Usage", "CA2213:Disposable fields should be disposed", Justification = "A loop or query that is just ending may still use them; neither holds an operating system handle.")]
 public sealed class RefreshScheduler : IDisposable
 {
 	/// <summary>The largest number of queries in flight.</summary>
-	public const int MaximumConcurrency = 4;
+	public const int MAXIMUM_CONCURRENCY = 4;
 
 	private const int MAXIMUM_BACK_OFF = 8;
 	private const double JITTER_SHARE = 0.1;
 
 	private readonly TimeProvider _timeProvider;
 	private readonly Func<double> _jitter;
-	private readonly SemaphoreSlim _slots = new(MaximumConcurrency, MaximumConcurrency);
+	private readonly SemaphoreSlim _slots = new(MAXIMUM_CONCURRENCY, MAXIMUM_CONCURRENCY);
 	private readonly CancellationTokenSource _disposed = new();
 	private readonly Lock _gate = new();
 	private TaskCompletionSource _asked = NewSignal();

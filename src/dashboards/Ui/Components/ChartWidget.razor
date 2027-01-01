@@ -90,7 +90,7 @@
 
 	private string Option(IReadOnlyList<string> colours)
 	{
-		string type = Widget.Kind == DashboardWidgetKinds.TimeSeries ? "line" : "bar";
+		string type = Widget.Kind == DashboardWidgetKinds.TIME_SERIES ? "line" : "bar";
 
 		// Bars over statuses are told apart by their axis labels and take the colour of their status.
 		bool byCategory = _data.IsStatusAxis && _series.Count == 1;

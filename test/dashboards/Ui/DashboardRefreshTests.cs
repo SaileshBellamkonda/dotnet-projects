@@ -105,7 +105,7 @@ public sealed class DashboardRefreshTests : DashboardsUiTestContext
 	private async Task<IRenderedComponent<DashboardView>> OpenRunningAsync()
 	{
 		Catalog.Definition = Catalog.Definition with { RefreshSeconds = 60 };
-		IRenderedComponent<DashboardView> cut = Open(Fixtures.Widget("s", DashboardWidgetKinds.Stat));
+		IRenderedComponent<DashboardView> cut = Open(Fixtures.Widget("s", DashboardWidgetKinds.STAT));
 		await Clock.NextTimerAsync().ConfigureAwait(true);
 		Assert.Single(Source.Queries);
 

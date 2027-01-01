@@ -21,8 +21,8 @@ public sealed class DashboardViewTests : DashboardsUiTestContext
 	public void View_ShouldPlaceWidgetsInArrayOrderWithTheirSizes()
 	{
 		IRenderedComponent<DashboardView> cut = Open(
-			Fixtures.Widget("b", DashboardWidgetKinds.Table, width: 4),
-			Fixtures.Widget("a", DashboardWidgetKinds.Stat, width: 8));
+			Fixtures.Widget("b", DashboardWidgetKinds.TABLE, width: 4),
+			Fixtures.Widget("a", DashboardWidgetKinds.STAT, width: 8));
 
 		cut.WaitForAssertion(() =>
 		{
@@ -118,7 +118,7 @@ public sealed class DashboardViewTests : DashboardsUiTestContext
 	[Trait("Case", "TC-VIEW-004")]
 	public void View_ShouldSayThatADataSourceIsNotAvailable()
 	{
-		DashboardWidget widget = Fixtures.Widget("m", DashboardWidgetKinds.Table) with { Data = new DashboardWidgetData { Source = "elsewhere", Dataset = "list" } };
+		DashboardWidget widget = Fixtures.Widget("m", DashboardWidgetKinds.TABLE) with { Data = new DashboardWidgetData { Source = "elsewhere", Dataset = "list" } };
 
 		IRenderedComponent<DashboardView> cut = Open(widget);
 
@@ -134,7 +134,7 @@ public sealed class DashboardViewTests : DashboardsUiTestContext
 			[new DataRow([Fixtures.Text("order-7")], "workflow/instances/order-7")],
 			Fixtures.Now);
 
-		IRenderedComponent<DashboardView> cut = Open(Fixtures.Widget("t", DashboardWidgetKinds.Table, "list"));
+		IRenderedComponent<DashboardView> cut = Open(Fixtures.Widget("t", DashboardWidgetKinds.TABLE, "list"));
 
 		cut.WaitForAssertion(() => Assert.Contains(cut.FindAll("a"), static link => link.GetAttribute("href") == "workflow/instances/order-7" && link.TextContent == "order-7"));
 	}

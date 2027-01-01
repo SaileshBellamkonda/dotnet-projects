@@ -122,19 +122,19 @@ public sealed class DashboardSecurityTests
 		DashboardPrincipal owner = new(SecurityStack.ISSUER, "alice");
 		DashboardDefinition definition = new()
 		{
-			SchemaVersion = DashboardDefinition.CurrentSchemaVersion,
+			SchemaVersion = DashboardDefinition.CURRENT_SCHEMA_VERSION,
 			Title = "Operations",
 			Description = HOSTILE_TEXT,
 			Widgets =
 			[
-				Widget("running", DashboardWidgetKinds.Stat, "Running now", "instances.byStatus", new() { Field = "status", Operator = "in", Values = ["Running"] }),
-				Widget("status", DashboardWidgetKinds.Bar, "By status", "instances.byStatus"),
-				Widget("trend", DashboardWidgetKinds.TimeSeries, "Over time", "instances.trend"),
-				Widget("list", DashboardWidgetKinds.Table, "Every instance", "instances.list"),
-				Widget("runs", DashboardWidgetKinds.Table, "Runs of one", "runs.recent", new() { Field = "name", Operator = "equals", Values = [HIDDEN_WORKFLOW] }),
-				Widget("workers", DashboardWidgetKinds.Table, "Workers", "workers"),
-				Widget("other", DashboardWidgetKinds.Table, "Other hub", "instances.list", scope: SecurityStack.OTHER_HUB),
-				new() { Id = "note", Kind = DashboardWidgetKinds.Text, Title = HOSTILE_TEXT, Options = new Dictionary<string, JsonElement> { ["text"] = JsonSerializer.SerializeToElement(HOSTILE_TEXT) } },
+				Widget("running", DashboardWidgetKinds.STAT, "Running now", "instances.byStatus", new() { Field = "status", Operator = "in", Values = ["Running"] }),
+				Widget("status", DashboardWidgetKinds.BAR, "By status", "instances.byStatus"),
+				Widget("trend", DashboardWidgetKinds.TIME_SERIES, "Over time", "instances.trend"),
+				Widget("list", DashboardWidgetKinds.TABLE, "Every instance", "instances.list"),
+				Widget("runs", DashboardWidgetKinds.TABLE, "Runs of one", "runs.recent", new() { Field = "name", Operator = "equals", Values = [HIDDEN_WORKFLOW] }),
+				Widget("workers", DashboardWidgetKinds.TABLE, "Workers", "workers"),
+				Widget("other", DashboardWidgetKinds.TABLE, "Other hub", "instances.list", scope: SecurityStack.OTHER_HUB),
+				new() { Id = "note", Kind = DashboardWidgetKinds.TEXT, Title = HOSTILE_TEXT, Options = new Dictionary<string, JsonElement> { ["text"] = JsonSerializer.SerializeToElement(HOSTILE_TEXT) } },
 			],
 		};
 

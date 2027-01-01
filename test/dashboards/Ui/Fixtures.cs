@@ -41,13 +41,13 @@ internal static class Fixtures
 	public static DashboardWidget Text(string id, string title, string text) => new()
 	{
 		Id = id,
-		Kind = DashboardWidgetKinds.Text,
+		Kind = DashboardWidgetKinds.TEXT,
 		Title = title,
 		Options = new Dictionary<string, JsonElement>(StringComparer.Ordinal) { ["text"] = JsonSerializer.SerializeToElement(text) },
 	};
 
 	public static DashboardDefinition Definition(params DashboardWidget[] widgets)
-		=> new() { SchemaVersion = DashboardDefinition.CurrentSchemaVersion, Title = "Operations", Widgets = widgets };
+		=> new() { SchemaVersion = DashboardDefinition.CURRENT_SCHEMA_VERSION, Title = "Operations", Widgets = widgets };
 
 	public static DashboardSummary Summary(Guid id, string name, bool isOwner = true, bool isFavorite = false)
 		=> new(id, name, "About " + name, 1, isOwner, isOwner ? DashboardPermission.Edit : DashboardPermission.View, isFavorite, false, Now, "someone");

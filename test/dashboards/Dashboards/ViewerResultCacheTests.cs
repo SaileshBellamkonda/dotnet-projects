@@ -92,12 +92,12 @@ public sealed class ViewerResultCacheTests
 		await _clock.AdvanceAsync(TimeSpan.FromMinutes(1));
 		Assert.False(cache.TryGet("key", out _));
 
-		for (int index = 0; index <= ViewerResultCache.Capacity; index++)
+		for (int index = 0; index <= ViewerResultCache.CAPACITY; index++)
 		{
 			cache.Set($"k{index}", _ok, TimeSpan.FromMinutes(1));
 		}
 
 		Assert.False(cache.TryGet("k0", out _));
-		Assert.True(cache.TryGet($"k{ViewerResultCache.Capacity}", out _));
+		Assert.True(cache.TryGet($"k{ViewerResultCache.CAPACITY}", out _));
 	}
 }

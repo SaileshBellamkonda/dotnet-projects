@@ -12,7 +12,7 @@ namespace GoldBull.Dashboards;
 public sealed class ViewerResultCache
 {
 	/// <summary>The largest number of results kept.</summary>
-	public const int Capacity = 100;
+	public const int CAPACITY = 100;
 
 	private readonly TimeProvider _timeProvider;
 	private readonly Lock _gate = new();
@@ -90,7 +90,7 @@ public sealed class ViewerResultCache
 				return;
 			}
 
-			while (_entries.Count >= Capacity)
+			while (_entries.Count >= CAPACITY)
 			{
 				_entries.RemoveAt(0);
 			}

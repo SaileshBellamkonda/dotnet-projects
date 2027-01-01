@@ -17,7 +17,7 @@ public sealed class EditAccessibilityTests : EditTestContext
 	[Trait("Case", "TC-EDIT-008")]
 	public async Task Move_ShouldAnnounceThePositionAndKeepFocusOnTheWidget()
 	{
-		IRenderedComponent<DashboardEdit> cut = Edit(Fixtures.Widget("a", DashboardWidgetKinds.Table), Fixtures.Widget("b", DashboardWidgetKinds.Table), Fixtures.Widget("c", DashboardWidgetKinds.Table));
+		IRenderedComponent<DashboardEdit> cut = Edit(Fixtures.Widget("a", DashboardWidgetKinds.TABLE), Fixtures.Widget("b", DashboardWidgetKinds.TABLE), Fixtures.Widget("c", DashboardWidgetKinds.TABLE));
 
 		await ClickAsync(cut, "later-a");
 
@@ -31,7 +31,7 @@ public sealed class EditAccessibilityTests : EditTestContext
 	[Trait("Case", "TC-EDIT-008")]
 	public async Task MoveToTheEnd_ShouldPutFocusOnTheButtonThatStillWorks()
 	{
-		IRenderedComponent<DashboardEdit> cut = Edit(Fixtures.Widget("a", DashboardWidgetKinds.Table), Fixtures.Widget("b", DashboardWidgetKinds.Table));
+		IRenderedComponent<DashboardEdit> cut = Edit(Fixtures.Widget("a", DashboardWidgetKinds.TABLE), Fixtures.Widget("b", DashboardWidgetKinds.TABLE));
 
 		await ClickAsync(cut, "later-a");
 
@@ -51,7 +51,7 @@ public sealed class EditAccessibilityTests : EditTestContext
 	[Trait("Case", "TC-EDIT-008")]
 	public void Actions_ShouldBeNamedForTheirWidgetAndNeedNoDragging()
 	{
-		IRenderedComponent<DashboardEdit> cut = Edit(Fixtures.Widget("a", DashboardWidgetKinds.Table));
+		IRenderedComponent<DashboardEdit> cut = Edit(Fixtures.Widget("a", DashboardWidgetKinds.TABLE));
 
 		Assert.Equal("Move Title a later", cut.Find("[data-testid=later-a]").GetAttribute("aria-label"));
 		Assert.Empty(cut.FindAll("[draggable=true]"));

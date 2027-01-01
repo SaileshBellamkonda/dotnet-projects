@@ -56,7 +56,7 @@ public sealed class DefinitionValidator
 			return ["The text is not a dashboard definition."];
 		}
 
-		return definition.SchemaVersion > DashboardDefinition.CurrentSchemaVersion ? [] : Check(definition);
+		return definition.SchemaVersion > DashboardDefinition.CURRENT_SCHEMA_VERSION ? [] : Check(definition);
 	}
 
 	/// <summary>Checks the limits of a definition of the current format.</summary>
@@ -162,7 +162,7 @@ public sealed class DefinitionValidator
 	/// <param name="kind">The kind.</param>
 	/// <returns>Whether it is known.</returns>
 	internal static bool IsKnownKind(string kind)
-		=> kind is DashboardWidgetKinds.Stat or DashboardWidgetKinds.TimeSeries or DashboardWidgetKinds.Bar or DashboardWidgetKinds.Table or DashboardWidgetKinds.Text;
+		=> kind is DashboardWidgetKinds.STAT or DashboardWidgetKinds.TIME_SERIES or DashboardWidgetKinds.BAR or DashboardWidgetKinds.TABLE or DashboardWidgetKinds.TEXT;
 
 	private static bool Fits(string? text, int longest) => !string.IsNullOrWhiteSpace(text) && text.Length <= longest;
 
@@ -170,7 +170,7 @@ public sealed class DefinitionValidator
 	{
 		List<string> problems = [];
 
-		Require(definition.SchemaVersion == DashboardDefinition.CurrentSchemaVersion, "The format version is not supported.", problems);
+		Require(definition.SchemaVersion == DashboardDefinition.CURRENT_SCHEMA_VERSION, "The format version is not supported.", problems);
 		Require(Fits(definition.Title, MAXIMUM_TITLE), "The title is empty or too long.", problems);
 		Require(definition.Description.Length <= MAXIMUM_DESCRIPTION, "The description is too long.", problems);
 		Require(definition.RefreshSeconds is 0 or (>= MINIMUM_REFRESH and <= MAXIMUM_REFRESH), "The refresh interval is out of range.", problems);
@@ -201,7 +201,7 @@ public sealed class DefinitionValidator
 		Require(widget.Width is >= 1 and <= 12, "A widget width is not 1 to 12.", problems);
 		Require(widget.Height is "small" or "medium" or "large", "A widget height is not known.", problems);
 
-		if (widget.Kind == DashboardWidgetKinds.Text && widget.Options.TryGetValue("text", out JsonElement text))
+		if (widget.Kind == DashboardWidgetKinds.TEXT && widget.Options.TryGetValue("text", out JsonElement text))
 		{
 			Require(text.ValueKind == JsonValueKind.String && text.GetString()!.Length <= MAXIMUM_TEXT, "A text widget holds no text of up to 4000 characters.", problems);
 		}

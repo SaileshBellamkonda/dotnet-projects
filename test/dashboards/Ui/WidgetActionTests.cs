@@ -17,7 +17,7 @@ public sealed class WidgetActionTests : EditTestContext
 		Catalog.Gate = new TaskCompletionSource();
 
 		_ = Overlays;
-		Catalog.Definition = Fixtures.Definition(Fixtures.Widget("a", DashboardWidgetKinds.Stat));
+		Catalog.Definition = Fixtures.Definition(Fixtures.Widget("a", DashboardWidgetKinds.STAT));
 		IRenderedComponent<DashboardEdit> cut = Render<DashboardEdit>(parameters => parameters.Add(page => page.Id, FakeDashboardCatalog.Id));
 
 		Assert.Equal("Edit dashboard", cut.Find("h1").TextContent.Trim());
@@ -76,7 +76,7 @@ public sealed class WidgetActionTests : EditTestContext
 	}
 
 	private IRenderedComponent<DashboardEdit> Three() => Edit(
-		Fixtures.Widget("a", DashboardWidgetKinds.Table),
-		Fixtures.Widget("b", DashboardWidgetKinds.Table),
-		Fixtures.Widget("c", DashboardWidgetKinds.Table));
+		Fixtures.Widget("a", DashboardWidgetKinds.TABLE),
+		Fixtures.Widget("b", DashboardWidgetKinds.TABLE),
+		Fixtures.Widget("c", DashboardWidgetKinds.TABLE));
 }

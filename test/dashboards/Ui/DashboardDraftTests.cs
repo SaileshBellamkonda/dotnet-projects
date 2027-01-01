@@ -14,7 +14,7 @@ public sealed class DashboardDraftTests : EditTestContext
 	[Trait("Case", "TC-EDIT-001")]
 	public void Draft_ShouldLeaveTheStoredDefinitionAlone()
 	{
-		DashboardDefinition stored = Fixtures.Definition(Fixtures.Widget("a", DashboardWidgetKinds.Table), Fixtures.Widget("b", DashboardWidgetKinds.Table));
+		DashboardDefinition stored = Fixtures.Definition(Fixtures.Widget("a", DashboardWidgetKinds.TABLE), Fixtures.Widget("b", DashboardWidgetKinds.TABLE));
 		DashboardDraft draft = new(stored, 3);
 
 		draft.Move("b", -1);
@@ -31,7 +31,7 @@ public sealed class DashboardDraftTests : EditTestContext
 	[Trait("Case", "TC-EDIT-006")]
 	public void Draft_ShouldKeepEveryActionWithinItsLimits()
 	{
-		DashboardDraft draft = new(Fixtures.Definition(Fixtures.Widget("a", DashboardWidgetKinds.Table)), 1);
+		DashboardDraft draft = new(Fixtures.Definition(Fixtures.Widget("a", DashboardWidgetKinds.TABLE)), 1);
 
 		Assert.False(draft.Move("a", -1));
 		Assert.False(draft.Move("a", 1));
@@ -47,7 +47,7 @@ public sealed class DashboardDraftTests : EditTestContext
 
 		for (int count = 1; count < 24; count++)
 		{
-			draft.Add(Fixtures.Widget("a", DashboardWidgetKinds.Table));
+			draft.Add(Fixtures.Widget("a", DashboardWidgetKinds.TABLE));
 		}
 
 		Assert.Null(draft.Duplicate("a"));

@@ -29,7 +29,7 @@ public sealed class BasicWidgetTests : DashboardsUiTestContext
 	{
 		Source.Handler = static _ => Fixtures.ByStatus();
 
-		IRenderedComponent<DashboardView> cut = Open(Fixtures.Widget("s", DashboardWidgetKinds.Stat));
+		IRenderedComponent<DashboardView> cut = Open(Fixtures.Widget("s", DashboardWidgetKinds.STAT));
 
 		cut.WaitForAssertion(() => Assert.Equal("0", cut.FindComponent<StatTile>().Instance.Value));
 	}
@@ -41,7 +41,7 @@ public sealed class BasicWidgetTests : DashboardsUiTestContext
 		DataResult result = Fixtures.Result([Fixtures.Dimension(HOSTILE)], [Fixtures.Text(HOSTILE)]);
 
 		IRenderedComponent<TableWidget> cut = Render<TableWidget>(parameters => parameters
-			.Add(table => table.Widget, Fixtures.Widget("t", DashboardWidgetKinds.Table) with { Title = HOSTILE })
+			.Add(table => table.Widget, Fixtures.Widget("t", DashboardWidgetKinds.TABLE) with { Title = HOSTILE })
 			.Add(table => table.Result, result));
 
 		Assert.Empty(cut.FindAll("img"));
@@ -55,7 +55,7 @@ public sealed class BasicWidgetTests : DashboardsUiTestContext
 		DataResult result = DataResult.Success([Fixtures.Dimension("name")], [new DataRow([Fixtures.Text("a")])], Fixtures.Now, isTruncated: true);
 
 		IRenderedComponent<TableWidget> cut = Render<TableWidget>(parameters => parameters
-			.Add(table => table.Widget, Fixtures.Widget("t", DashboardWidgetKinds.Table))
+			.Add(table => table.Widget, Fixtures.Widget("t", DashboardWidgetKinds.TABLE))
 			.Add(table => table.Result, result));
 
 		Assert.Contains("first 1 rows", cut.Markup, StringComparison.Ordinal);
@@ -72,6 +72,6 @@ public sealed class BasicWidgetTests : DashboardsUiTestContext
 	}
 
 	private IRenderedComponent<StatWidget> RenderStat(DataResult result) => Render<StatWidget>(parameters => parameters
-		.Add(stat => stat.Widget, Fixtures.Widget("s", DashboardWidgetKinds.Stat))
+		.Add(stat => stat.Widget, Fixtures.Widget("s", DashboardWidgetKinds.STAT))
 		.Add(stat => stat.Result, result));
 }

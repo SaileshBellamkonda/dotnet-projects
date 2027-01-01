@@ -55,7 +55,7 @@ public sealed class WidgetStateTests : DashboardsUiTestContext
 	public void View_ShouldShowNoEarlierRowsAfterARefusedRead()
 	{
 		Source.Handler = static _ => Fixtures.Result([Fixtures.Dimension("name")], [Fixtures.Text("secret-order")]);
-		IRenderedComponent<DashboardView> cut = Open(Fixtures.Widget("t", DashboardWidgetKinds.Table, "list"));
+		IRenderedComponent<DashboardView> cut = Open(Fixtures.Widget("t", DashboardWidgetKinds.TABLE, "list"));
 		cut.WaitForAssertion(() => Assert.Contains("secret-order", cut.Markup, StringComparison.Ordinal));
 		Source.Handler = static _ => DataResult.Failure(DataStatus.Forbidden, Fixtures.Now);
 
@@ -71,7 +71,7 @@ public sealed class WidgetStateTests : DashboardsUiTestContext
 	{
 		Source.CatalogStatus = DataStatus.Forbidden;
 
-		IRenderedComponent<DashboardView> cut = Open(Fixtures.Widget("t", DashboardWidgetKinds.Table, "list"));
+		IRenderedComponent<DashboardView> cut = Open(Fixtures.Widget("t", DashboardWidgetKinds.TABLE, "list"));
 
 		cut.WaitForAssertion(() => Assert.Contains("Access denied", cut.Markup, StringComparison.Ordinal));
 		Assert.Empty(Source.Queries);
@@ -79,10 +79,10 @@ public sealed class WidgetStateTests : DashboardsUiTestContext
 
 	[Theory]
 	[Trait("Case", "TC-VIEW-020")]
-	[InlineData(DashboardWidgetKinds.Table, true)]
-	[InlineData(DashboardWidgetKinds.Bar, true)]
-	[InlineData(DashboardWidgetKinds.Text, true)]
-	[InlineData(DashboardWidgetKinds.Stat, false)]
+	[InlineData(DashboardWidgetKinds.TABLE, true)]
+	[InlineData(DashboardWidgetKinds.BAR, true)]
+	[InlineData(DashboardWidgetKinds.TEXT, true)]
+	[InlineData(DashboardWidgetKinds.STAT, false)]
 	public void Frame_ShouldLetTheKeyboardScrollItsBody(string kind, bool focusable)
 	{
 		IRenderedComponent<WidgetFrame> cut = Render<WidgetFrame>(parameters => parameters.Add(frame => frame.Widget, Fixtures.Widget("w", kind)));
@@ -95,7 +95,7 @@ public sealed class WidgetStateTests : DashboardsUiTestContext
 	}
 
 	private IRenderedComponent<WidgetFrame> RenderFrame(DataResult? result, Action? retry = null) => Render<WidgetFrame>(parameters => parameters
-		.Add(frame => frame.Widget, Fixtures.Widget("w", DashboardWidgetKinds.Table))
+		.Add(frame => frame.Widget, Fixtures.Widget("w", DashboardWidgetKinds.TABLE))
 		.Add(frame => frame.Result, result)
 		.Add(frame => frame.OnRetry, retry ?? (static () => { }))
 		.Add(frame => frame.ChildContent, static _ => "the content"));

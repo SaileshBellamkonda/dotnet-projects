@@ -154,17 +154,17 @@ public sealed class SampleDataSource : IDataSource
 
 	private static string Overview() => DashboardDefinitionJson.Serialize(new DashboardDefinition
 	{
-		SchemaVersion = DashboardDefinition.CurrentSchemaVersion,
+		SchemaVersion = DashboardDefinition.CURRENT_SCHEMA_VERSION,
 		Title = "Order overview",
 		Description = "Invented orders of the last three days.",
 		TimeRange = new() { Last = "P3D" },
 		RefreshSeconds = 60,
 		Widgets =
 		[
-			Widget("total", DashboardWidgetKinds.Stat, "Orders", "total", 3),
-			Widget("status", DashboardWidgetKinds.Bar, "By status", "by-status", 9),
-			Widget("trend", DashboardWidgetKinds.TimeSeries, "Orders per hour", "per-hour", 12),
-			Widget("list", DashboardWidgetKinds.Table, "Latest orders", "orders", 12),
+			Widget("total", DashboardWidgetKinds.STAT, "Orders", "total", 3),
+			Widget("status", DashboardWidgetKinds.BAR, "By status", "by-status", 9),
+			Widget("trend", DashboardWidgetKinds.TIME_SERIES, "Orders per hour", "per-hour", 12),
+			Widget("list", DashboardWidgetKinds.TABLE, "Latest orders", "orders", 12),
 		],
 	});
 

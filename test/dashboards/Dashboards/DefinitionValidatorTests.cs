@@ -150,7 +150,7 @@ public sealed class DefinitionValidatorTests
 			Fixtures.Definition(Fixtures.Widget(filters: Fixtures.Filter("status", "in", hostile))),
 			Fixtures.Definition(Fixtures.Widget(filters: Fixtures.Filter("status", "in", [.. Enumerable.Repeat("Failed", 51)]))),
 			Fixtures.Definition(Fixtures.Widget(filters: [.. Enumerable.Repeat(Fixtures.Filter("status", "in", "Failed"), 21)])),
-			Fixtures.Definition(new DashboardWidget { Id = "t", Kind = DashboardWidgetKinds.Text, Options = new Dictionary<string, JsonElement> { ["text"] = JsonSerializer.SerializeToElement(1) } }),
+			Fixtures.Definition(new DashboardWidget { Id = "t", Kind = DashboardWidgetKinds.TEXT, Options = new Dictionary<string, JsonElement> { ["text"] = JsonSerializer.SerializeToElement(1) } }),
 		];
 
 		Assert.All(damaged, definition =>

@@ -232,7 +232,7 @@ public sealed partial class WidgetEditor : IDisposable
 		{
 			options["text"] = JsonElement.Parse(JsonValue.Create(_text).ToJsonString());
 
-			return Widget with { Kind = DashboardWidgetKinds.Text, Title = _title, Width = _width, Height = _height, Data = null, Options = options };
+			return Widget with { Kind = DashboardWidgetKinds.TEXT, Title = _title, Width = _width, Height = _height, Data = null, Options = options };
 		}
 
 		DashboardWidgetData data = Widget.Data is { } current && current.Source == _source && current.Dataset == _dataset
@@ -339,18 +339,18 @@ public sealed partial class WidgetEditor : IDisposable
 
 	private static IReadOnlyList<string> KindsOf(DatasetDescriptor? dataset) => dataset?.Shape switch
 	{
-		DataShape.Scalar => [DashboardWidgetKinds.Stat],
-		DataShape.Series => [DashboardWidgetKinds.TimeSeries, DashboardWidgetKinds.Table],
-		DataShape.Categories => [DashboardWidgetKinds.Bar, DashboardWidgetKinds.Stat, DashboardWidgetKinds.Table],
-		DataShape.Table => [DashboardWidgetKinds.Table],
+		DataShape.Scalar => [DashboardWidgetKinds.STAT],
+		DataShape.Series => [DashboardWidgetKinds.TIME_SERIES, DashboardWidgetKinds.TABLE],
+		DataShape.Categories => [DashboardWidgetKinds.BAR, DashboardWidgetKinds.STAT, DashboardWidgetKinds.TABLE],
+		DataShape.Table => [DashboardWidgetKinds.TABLE],
 		_ => [],
 	};
 
 	private static string NameOf(string kind) => kind switch
 	{
-		DashboardWidgetKinds.Stat => "Number",
-		DashboardWidgetKinds.TimeSeries => "Lines over time",
-		DashboardWidgetKinds.Bar => "Bars",
+		DashboardWidgetKinds.STAT => "Number",
+		DashboardWidgetKinds.TIME_SERIES => "Lines over time",
+		DashboardWidgetKinds.BAR => "Bars",
 		_ => "Table",
 	};
 

@@ -42,7 +42,7 @@ public sealed class QueryPlanner
 
 		foreach (DashboardWidget widget in definition.Widgets)
 		{
-			if (widget.Data is not { } data || !DefinitionValidator.IsKnownKind(widget.Kind) || widget.Kind == DashboardWidgetKinds.Text)
+			if (widget.Data is not { } data || !DefinitionValidator.IsKnownKind(widget.Kind) || widget.Kind == DashboardWidgetKinds.TEXT)
 			{
 				continue;
 			}

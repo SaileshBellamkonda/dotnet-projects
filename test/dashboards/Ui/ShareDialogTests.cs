@@ -14,7 +14,7 @@ public sealed class ShareDialogTests : EditTestContext
 	[Trait("Case", "TC-SHARE-001")]
 	public async Task Dialog_ShouldListEveryLiteralValueOfTheDefinition()
 	{
-		DashboardWidget widget = Fixtures.Widget("t", DashboardWidgetKinds.Table, "list") with
+		DashboardWidget widget = Fixtures.Widget("t", DashboardWidgetKinds.TABLE, "list") with
 		{
 			Data = new DashboardWidgetData
 			{

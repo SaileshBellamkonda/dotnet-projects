@@ -18,7 +18,7 @@ internal sealed record ChartData(string AxisTitle, bool IsStatusAxis, IReadOnlyL
 	{
 		IReadOnlyList<DataField> columns = result.Columns;
 		int[] indexes = [.. Enumerable.Range(0, columns.Count)];
-		int axis = indexes.FirstOrDefault(index => kind == DashboardWidgetKinds.TimeSeries
+		int axis = indexes.FirstOrDefault(index => kind == DashboardWidgetKinds.TIME_SERIES
 			? columns[index].Type == DataValueType.Instant
 			: columns[index].Role != DataFieldRole.Measure);
 		int[] measures = [.. indexes.Where(index => index != axis && columns[index].Type is DataValueType.Integer or DataValueType.Number or DataValueType.Duration)];

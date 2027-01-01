@@ -26,7 +26,7 @@
 				Message="@(Result.Status == DataStatus.Throttled ? "The data will be asked for again later." : null)"
 				OnRetry="@(Result.Status is DataStatus.Throttled or DataStatus.Failed ? OnRetry : default)" />
 		}
-		else if (Result.Rows.Count == 0 && !(Widget.Kind == DashboardWidgetKinds.Stat && StatWidget.CountsNothing(Result)))
+		else if (Result.Rows.Count == 0 && !(Widget.Kind == DashboardWidgetKinds.STAT && StatWidget.CountsNothing(Result)))
 		{
 			<StateView Kind="ViewStateKind.Empty" />
 		}
@@ -73,7 +73,7 @@
 
 	private bool Titled => !string.IsNullOrWhiteSpace(Widget.Title);
 
-	private bool Scrolls => Widget.Kind != DashboardWidgetKinds.Stat;
+	private bool Scrolls => Widget.Kind != DashboardWidgetKinds.STAT;
 
 	private static ViewStateKind KindOf(DataStatus status) => status switch
 	{

@@ -65,7 +65,7 @@ public sealed class QueryPlannerTests
 	{
 		QueryPlan plan = Plan(Fixtures.Definition(
 			Fixtures.Widget("a") with { Kind = "heatmap" },
-			new DashboardWidget { Id = "b", Kind = DashboardWidgetKinds.Text }));
+			new DashboardWidget { Id = "b", Kind = DashboardWidgetKinds.TEXT }));
 
 		Assert.Empty(plan.Queries);
 		Assert.Empty(plan.Rejected);

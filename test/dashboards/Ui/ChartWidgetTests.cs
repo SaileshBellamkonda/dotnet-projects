@@ -18,7 +18,7 @@ public sealed class ChartWidgetTests : DashboardsUiTestContext
 	[Trait("Case", "TC-VIEW-007")]
 	public void Chart_ShouldHaveATextLabelAndATableOfItsValues()
 	{
-		IRenderedComponent<ChartWidget> cut = RenderChart(DashboardWidgetKinds.TimeSeries, Trend(("created", 3), ("failed", 1)));
+		IRenderedComponent<ChartWidget> cut = RenderChart(DashboardWidgetKinds.TIME_SERIES, Trend(("created", 3), ("failed", 1)));
 
 		Assert.Contains("created, failed", cut.FindComponent<Lumeo.Chart>().Instance.AriaLabel, StringComparison.Ordinal);
 		Assert.Equal(["time", "created", "failed"], cut.FindAll("table th[scope=col]").Select(static cell => cell.TextContent.Trim()));
@@ -29,7 +29,7 @@ public sealed class ChartWidgetTests : DashboardsUiTestContext
 	[Trait("Case", "TC-VIEW-005")]
 	public void Chart_ShouldUseTheVendoredScriptAndNoFormatter()
 	{
-		IRenderedComponent<ChartWidget> cut = RenderChart(DashboardWidgetKinds.Bar, Fixtures.ByStatus((HOSTILE, 1)));
+		IRenderedComponent<ChartWidget> cut = RenderChart(DashboardWidgetKinds.BAR, Fixtures.ByStatus((HOSTILE, 1)));
 
 		Lumeo.Chart chart = cut.FindComponent<Lumeo.Chart>().Instance;
 		Assert.Equal("_content/GoldBull.Ui/vendor/echarts/echarts.min.js", chart.EChartsSource);
@@ -42,7 +42,7 @@ public sealed class ChartWidgetTests : DashboardsUiTestContext
 	[Trait("Case", "TC-VIEW-013")]
 	public void Chart_ShouldColourStatusesByWhatTheyMean()
 	{
-		IRenderedComponent<ChartWidget> cut = RenderChart(DashboardWidgetKinds.Bar, Fixtures.ByStatus(("Completed", 5), ("Failed", 2)));
+		IRenderedComponent<ChartWidget> cut = RenderChart(DashboardWidgetKinds.BAR, Fixtures.ByStatus(("Completed", 5), ("Failed", 2)));
 
 		Assert.Equal(
 			["var(--color-dash-status-success)", "var(--color-dash-status-failed)"],
@@ -53,7 +53,7 @@ public sealed class ChartWidgetTests : DashboardsUiTestContext
 	[Trait("Case", "TC-VIEW-013")]
 	public void Chart_ShouldGiveLanesInOrderAndFoldTheRestIntoOther()
 	{
-		IRenderedComponent<ChartWidget> cut = RenderChart(DashboardWidgetKinds.TimeSeries, Split([.. Enumerable.Range(0, 10).Select(static index => $"name-{index}")]));
+		IRenderedComponent<ChartWidget> cut = RenderChart(DashboardWidgetKinds.TIME_SERIES, Split([.. Enumerable.Range(0, 10).Select(static index => $"name-{index}")]));
 
 		Assert.Equal(
 			[.. Enumerable.Range(0, 8).Select(static lane => $"var(--color-dash-lane-{lane})"), "var(--color-dash-other)"],
@@ -66,7 +66,7 @@ public sealed class ChartWidgetTests : DashboardsUiTestContext
 	[Trait("Case", "TC-VIEW-006")]
 	public void Chart_ShouldDropARemovedSeriesAndKeepTheColoursOfTheOthers()
 	{
-		IRenderedComponent<ChartWidget> cut = RenderChart(DashboardWidgetKinds.TimeSeries, Split("alpha", "beta", "gamma"));
+		IRenderedComponent<ChartWidget> cut = RenderChart(DashboardWidgetKinds.TIME_SERIES, Split("alpha", "beta", "gamma"));
 
 		cut.Render(parameters => parameters.Add(chart => chart.Result, Split("alpha", "gamma")));
 
@@ -77,8 +77,8 @@ public sealed class ChartWidgetTests : DashboardsUiTestContext
 
 	[Theory]
 	[Trait("Case", "TC-VIEW-016")]
-	[InlineData(DashboardWidgetKinds.TimeSeries)]
-	[InlineData(DashboardWidgetKinds.Bar)]
+	[InlineData(DashboardWidgetKinds.TIME_SERIES)]
+	[InlineData(DashboardWidgetKinds.BAR)]
 	public void Chart_ShouldDrawTheValuesAsTheyAre(string kind)
 	{
 		IRenderedComponent<ChartWidget> cut = RenderChart(kind, Split("alpha", "beta"));

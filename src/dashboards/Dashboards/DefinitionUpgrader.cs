@@ -14,7 +14,7 @@ public sealed class DefinitionUpgrader
 	/// <summary>Initializes a new instance of the <see cref="DefinitionUpgrader"/> class with the steps of this version.</summary>
 	/// <remarks>Version 1 is the first format, so there are no steps yet.</remarks>
 	public DefinitionUpgrader()
-		: this(new Dictionary<int, Func<DashboardDefinition, DashboardDefinition>>(), DashboardDefinition.CurrentSchemaVersion)
+		: this(new Dictionary<int, Func<DashboardDefinition, DashboardDefinition>>(), DashboardDefinition.CURRENT_SCHEMA_VERSION)
 	{
 	}
 

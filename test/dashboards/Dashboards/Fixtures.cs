@@ -52,7 +52,7 @@ internal static class Fixtures
 		=> new() { SchemaVersion = 1, Title = "Orders", RefreshSeconds = 60, Widgets = widgets };
 
 	public static DashboardWidget Widget(string id = "w1", string dataset = "list", params DashboardFilter[] filters)
-		=> new() { Id = id, Kind = DashboardWidgetKinds.Table, Data = new() { Source = "workflow", Dataset = dataset, Filters = filters } };
+		=> new() { Id = id, Kind = DashboardWidgetKinds.TABLE, Data = new() { Source = "workflow", Dataset = dataset, Filters = filters } };
 
 	public static DashboardFilter Filter(string field, string comparison, params string[] values)
 		=> new() { Field = field, Operator = comparison, Values = values };

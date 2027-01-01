@@ -118,7 +118,7 @@ public sealed partial class DashboardEdit : IDisposable
 		if (id == Guid.Empty)
 		{
 			_draft = new DashboardDraft(
-				new DashboardDefinition { SchemaVersion = DashboardDefinition.CurrentSchemaVersion, Title = "New dashboard" },
+				new DashboardDefinition { SchemaVersion = DashboardDefinition.CURRENT_SCHEMA_VERSION, Title = "New dashboard" },
 				version: 0);
 			StateHasChanged();
 			return;
@@ -152,7 +152,7 @@ public sealed partial class DashboardEdit : IDisposable
 	{
 		if (_draft is { CanAdd: true })
 		{
-			_editing = new DashboardWidget { Id = string.Empty, Kind = DashboardWidgetKinds.Table, Width = 6 };
+			_editing = new DashboardWidget { Id = string.Empty, Kind = DashboardWidgetKinds.TABLE, Width = 6 };
 		}
 	}
 

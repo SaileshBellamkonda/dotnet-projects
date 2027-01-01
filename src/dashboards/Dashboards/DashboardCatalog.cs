@@ -129,7 +129,7 @@ public sealed partial class DashboardCatalog : IDashboardCatalog
 			return DashboardResult<Dashboard>.Failure(current.Status, current.Errors);
 		}
 
-		if (current.Value.Content.SchemaVersion > DashboardDefinition.CurrentSchemaVersion)
+		if (current.Value.Content.SchemaVersion > DashboardDefinition.CURRENT_SCHEMA_VERSION)
 		{
 			return DashboardResult<Dashboard>.Failure(DashboardStatus.Invalid, ["A later version wrote this dashboard, so it cannot be saved here."]);
 		}
@@ -160,7 +160,7 @@ public sealed partial class DashboardCatalog : IDashboardCatalog
 			return source;
 		}
 
-		if (source.Value.Definition.SchemaVersion > DashboardDefinition.CurrentSchemaVersion)
+		if (source.Value.Definition.SchemaVersion > DashboardDefinition.CURRENT_SCHEMA_VERSION)
 		{
 			return DashboardResult<Dashboard>.Failure(DashboardStatus.Invalid, ["A later version wrote this dashboard, so it cannot be copied here."]);
 		}

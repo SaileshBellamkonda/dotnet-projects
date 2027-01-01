@@ -10,13 +10,14 @@ namespace GoldBull.Dashboards;
 
 /// <summary>The stored form of a dashboard. It holds no markup, styles or addresses, and it is untrusted input when read.</summary>
 /// <remarks>Properties with a default have a setter: the generated serializer would overwrite the default of an init-only property that a definition leaves out.</remarks>
+[System.Diagnostics.CodeAnalysis.SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Matches this repo's UPPER_SNAKE_CASE convention for const fields.")]
 public sealed record DashboardDefinition
 {
 	/// <summary>The format version this version writes.</summary>
-	public const int CurrentSchemaVersion = 1;
+	public const int CURRENT_SCHEMA_VERSION = 1;
 
 	/// <summary>Gets the version of the format.</summary>
-	/// <value><see cref="CurrentSchemaVersion"/> for a definition this version writes.</value>
+	/// <value><see cref="CURRENT_SCHEMA_VERSION"/> for a definition this version writes.</value>
 	public required int SchemaVersion { get; init; }
 
 	/// <summary>Gets the title, shown as text.</summary>

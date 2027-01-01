@@ -30,7 +30,7 @@ public sealed class WidgetEditorTests : EditTestContext
 	[Trait("Case", "TC-EDIT-004")]
 	public async Task Editor_ShouldOfferAndKeepOnlyDeclaredChoices()
 	{
-		DashboardWidget widget = Fixtures.Widget("w", DashboardWidgetKinds.Bar) with
+		DashboardWidget widget = Fixtures.Widget("w", DashboardWidgetKinds.BAR) with
 		{
 			Data = new DashboardWidgetData
 			{
