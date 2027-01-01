@@ -1,0 +1,26 @@
+@switch (Widget.Kind)
+{
+	case DashboardWidgetKinds.Stat:
+		<StatWidget Widget="Widget" Result="Result" />
+		break;
+	case DashboardWidgetKinds.Table:
+		<TableWidget Widget="Widget" Result="Result" />
+		break;
+	default:
+		<ChartWidget Widget="Widget" Result="Result" />
+		break;
+}
+
+@code {
+	/// <summary>Gets or sets the widget.</summary>
+	/// <value>The widget.</value>
+	[Parameter]
+	[EditorRequired]
+	public required DashboardWidget Widget { get; set; }
+
+	/// <summary>Gets or sets an answer that has something to show.</summary>
+	/// <value>An answer that has something to show.</value>
+	[Parameter]
+	[EditorRequired]
+	public required DataResult Result { get; set; }
+}

@@ -102,6 +102,7 @@
     <Project Path="src/foundation/WinNative/WinNative.csproj" />
     <Project Path="src/foundation/CodeTools/CodeTools.csproj" />
     <Project Path="src/foundation/Compliance/Abstractions/Compliance.Abstractions.csproj" />
+    <Project Path="src/foundation/DataSources/Abstractions/DataSources.Abstractions.csproj" />
     <Project Path="src/foundation/Connections/Abstractions/Connections.Abstractions.csproj" />
     <Project Path="src/foundation/Connections/Connections.csproj" />
     <Project Path="src/foundation/Connections/PostgreSQL/Connections.PostgreSQL.csproj" />
@@ -163,6 +164,14 @@
   <Folder Name="/src/workflow/Ui/">
     <Project Path="src/workflow/Ui/Workflow.Ui.csproj" />
     <Project Path="src/workflow/Ui/Approvals/Workflow.Ui.Approvals.csproj" />
+    <Project Path="src/workflow/Ui/Dashboards/Workflow.Ui.Dashboards.csproj" />
+  </Folder>
+  <Folder Name="/src/dashboards/">
+    <Project Path="src/dashboards/Abstractions/Dashboards.Abstractions.csproj" />
+    <Project Path="src/dashboards/Dashboards/Dashboards.csproj" />
+    <Project Path="src/dashboards/PostgreSQL/Dashboards.PostgreSQL.csproj" />
+    <Project Path="src/dashboards/Ui/Dashboards.Ui.csproj" />
+    <Project Path="src/dashboards/Ui/Server/Dashboards.Ui.Server.csproj" />
   </Folder>
   <Folder Name="/src/dtfx/">
     <Project Path="src/dtfx/Core/DTFx.Core.csproj" />
@@ -428,6 +437,8 @@
   </Folder>
   <Folder Name="/samples/Ui/">
     <Project Path="samples/Ui/CustomHost/Ui.CustomHost.csproj" />
+    <Project Path="samples/Ui/DashboardHost/Ui.DashboardHost.csproj" />
+    <Project Path="samples/Ui/DashboardHost.Client/Ui.DashboardHost.Client.csproj" />
     <Project Path="samples/Ui/ShellApp/Ui.ShellApp.csproj" />
     <Project Path="samples/Ui/ShellApp.Client/Ui.ShellApp.Client.csproj" />
   </Folder>
@@ -530,6 +541,13 @@
     <Project Path="test/berth/Modules/WebDriver/Berth.Modules.WebDriver.Tests.csproj" />
     <Project Path="test/berth/XunitV3/Berth.XunitV3.Tests.csproj" />
   </Folder>
+  <Folder Name="/test/dashboards/">
+    <Project Path="test/dashboards/Abstractions/Dashboards.Abstractions.Tests.csproj" />
+    <Project Path="test/dashboards/Dashboards/Dashboards.Tests.csproj" />
+    <Project Path="test/dashboards/PostgreSQL/Dashboards.PostgreSQL.Tests.csproj" />
+    <Project Path="test/dashboards/Ui/Dashboards.Ui.Tests.csproj" />
+    <Project Path="test/dashboards/Ui/Server/Dashboards.Ui.Server.Tests.csproj" />
+  </Folder>
   <Folder Name="/test/dtfx/">
     <Project Path="test/dtfx/Core/DTFx.Core.Tests.csproj" />
     <Project Path="test/dtfx/Testing/DTFx.Testing.csproj" />
@@ -545,6 +563,7 @@
     <Project Path="test/foundation/CodeTools/CodeTools.Tests.csproj" />
     <Project Path="test/foundation/Compliance/Abstractions/Compliance.Abstractions.Tests.csproj" />
     <Project Path="test/foundation/ContainerRuntimes/ContainerRuntimes.Tests.csproj" />
+    <Project Path="test/foundation/DataSources/Abstractions/DataSources.Abstractions.Tests.csproj" />
     <Project Path="test/foundation/Connections/Abstractions/Connections.Abstractions.Tests.csproj" />
     <Project Path="test/foundation/Connections/Connections.Tests.csproj" />
     <Project Path="test/foundation/Connections/PostgreSQL/Connections.PostgreSQL.Tests.csproj" />
@@ -704,6 +723,7 @@
   </Folder>
   <Folder Name="/test/samples/Ui/">
     <Project Path="test/samples/Ui/CustomHost/Ui.CustomHost.Selenium.Tests.csproj" />
+    <Project Path="test/samples/Ui/DashboardHost/Ui.DashboardHost.Selenium.Tests.csproj" />
     <Project Path="test/samples/Ui/ShellApp/Ui.ShellApp.Selenium.Tests.csproj" />
   </Folder>
   <Folder Name="/test/samples/Web/">
@@ -833,6 +853,7 @@
   <Folder Name="/test/workflow/Ui/">
     <Project Path="test/workflow/Ui/Workflow.Ui.Tests.csproj" />
     <Project Path="test/workflow/Ui/Approvals/Workflow.Ui.Approvals.Tests.csproj" />
+    <Project Path="test/workflow/Ui/Dashboards/Workflow.Ui.Dashboards.Tests.csproj" />
   </Folder>
   <Folder Name="/_/">
     <File Path=".editorconfig" />

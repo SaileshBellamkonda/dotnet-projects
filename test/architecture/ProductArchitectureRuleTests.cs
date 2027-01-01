@@ -67,7 +67,7 @@ public sealed partial class ProductArchitectureRuleTests
 	/// <summary>
 	/// The projects checked by <see cref="DependencyFreeProjects_ShouldDeclareNoPackageReferences"/>.
 	/// </summary>
-	private static readonly ImmutableArray<string> _dependencyFreeProjects = ["Workflow.Abstractions", "TextExtract", "Lode", "Lode.Expressions", "Lode.Schema", "NetTiller.Protocol.Telnet"];
+	private static readonly ImmutableArray<string> _dependencyFreeProjects = ["Workflow.Abstractions", "TextExtract", "Lode", "Lode.Expressions", "Lode.Schema", "NetTiller.Protocol.Telnet", "DataSources.Abstractions"];
 
 	/// <summary>
 	/// Package name prefixes/exact names common enough across products that they never count as the one
@@ -245,6 +245,27 @@ public sealed partial class ProductArchitectureRuleTests
 			],
 			violations);
 		Assert.Empty(accepted);
+	}
+
+	/// <summary>
+	/// A dashboards project is a product of its own: its folder classifies as <c>dashboards</c>, and it reaches the workflow engine no more than any other product does.
+	/// </summary>
+	[Fact]
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+	public void DashboardsProject_ShouldBeItsOwnProductAndNotReachWorkflow()
+	{
+		// Arrange
+		string? product = ProductClassifier.Classify("Dashboards.Abstractions", "src/dashboards/Abstractions/Dashboards.Abstractions.csproj");
+		ProjectReferenceGraph dirty = SyntheticGraph(
+			SyntheticIn("dashboards", "Dashboards", "Dashboards", "Workflow.Abstractions"),
+			SyntheticIn("workflow", "Abstractions", "Workflow.Abstractions"));
+
+		// Act
+		List<string> violations = FindUnsanctionedCrossProductReferences(dirty);
+
+		// Assert
+		Assert.Equal("dashboards", product);
+		AssertLines(["Dashboards (dashboards) -> Workflow.Abstractions (workflow) in src/dashboards/Dashboards/Dashboards.csproj"], violations);
 	}
 
 	/// <summary>

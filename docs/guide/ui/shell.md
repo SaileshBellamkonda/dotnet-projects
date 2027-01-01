@@ -34,8 +34,9 @@ Package ids are the project names with the `GoldBull.` prefix.
 | `Ui.Shell` | the default shell: layout, navigation, command palette, appearance menu, colour scheme and fonts (`AddUiShell`, `AddUiShellWebAssembly`) | server and browser |
 | `Ui.Shell.Server` | the server half of a shell: sign-in, tokens and the forwarding of the browser's API calls (`AddUiShellServer`, `MapUiShellServer<TDocument>`). It references `Ui.Abstractions` only, so another shell can use it. | server |
 
-A **module** adds pages and navigation entries to a shell. The repository has two: `Workflow.Ui` (the workflow screens)
-and `Workflow.Ui.Approvals` (the approval inbox, [opt-in](workflow-screens.md#approval-inbox-opt-in)).
+A **module** adds pages and navigation entries to a shell. The repository has three: `Workflow.Ui` (the workflow screens),
+`Workflow.Ui.Approvals` (the approval inbox, [opt-in](workflow-screens.md#approval-inbox-opt-in)) and `Dashboards.Ui`
+([dashboards](../dashboards/index.md)).
 
 **Trimming and AOT.** `Ui` and `Ui.Shell` are marked trimmable and AOT-compatible, so a WebAssembly publish cuts what it
 does not use of them. The native AOT compiler still reports warnings for an application that includes them, and they come

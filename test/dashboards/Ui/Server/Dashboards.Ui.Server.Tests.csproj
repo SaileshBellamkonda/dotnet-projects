@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Dashboards.Ui.Server.Tests
+	The server half of the dashboards inside the shell's server: the principal, the endpoints, and the browser catalog
+	against them, over an in-memory store.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<PackageReference Include="Microsoft.AspNetCore.TestHost" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\src\dashboards\Ui\Server\Dashboards.Ui.Server.csproj" />
+		<ProjectReference Include="..\..\..\..\src\dashboards\Ui\Dashboards.Ui.csproj" />
+		<ProjectReference Include="..\..\..\..\src\foundation\Ui\Shell\Server\Ui.Shell.Server.csproj" />
+	</ItemGroup>
+
+	<!-- MapStaticAssets needs the manifest of the application, which the web SDK writes for a real host; this one lists no asset. -->
+	<ItemGroup>
+		<None Update="GoldBull.Dashboards.Ui.Server.Tests.staticwebassets.endpoints.json" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+</Project>

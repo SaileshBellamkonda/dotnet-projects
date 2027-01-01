@@ -7,6 +7,7 @@
 -->
 <Project Sdk="Microsoft.NET.Sdk.Web">
 	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\src\dashboards\Dashboards\Dashboards.csproj" />
 		<ProjectReference Include="..\..\..\..\samples\Web\WorkflowDemo\Web.WorkflowDemo.csproj" />
 		<!-- The REST client the screens use. -->
 		<ProjectReference Include="..\..\..\..\src\workflow\Api\Client\Workflow.Api.Client.csproj" />

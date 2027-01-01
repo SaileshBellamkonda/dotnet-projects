@@ -63,6 +63,7 @@ repository. How the two trees are organized and published: [Documentation](dev/d
 | [UI shell](guide/ui/shell.md) | A Blazor application on `Ui.Shell`: sign-in, modules, components, theming |
 | [Design tokens](guide/ui/design-tokens.md) | Colour, typography and spacing tokens |
 | [Workflow screens](guide/ui/workflow-screens.md) | The workflow Blazor screens of the Server host |
+| [Dashboards](guide/dashboards/index.md) | Building and sharing dashboards, hosting them, writing a data source, limits |
 | [WebAssembly render mode](guide/ui/webassembly.md) | How the WebAssembly host differs from Server |
 
 ## Contributor documentation
@@ -165,9 +166,27 @@ The numbered cases the Lode tests are written from.
 | [UI shell](dev/ui/shell.md) | Samples and tests |
 | [Workflow screens](dev/ui/workflow-screens.md) | Project layout, the approvals demo, testing |
 | [WebAssembly render mode](dev/ui/webassembly.md) | Project layout, configuration, hosting, testing |
+| [Dashboards](dev/dashboards.md) | Projects, data sources and rights, the browser endpoints, tests |
 | [Logging](dev/logging.md) | The in-repository quick start and where log methods live |
 | [Compliance](dev/compliance.md) | Rules for contributors |
 | [ITSM ticket dedup](dev/itsm-ticket-dedup.md) | Adding another ITSM product, testing, the Durable Task projects |
+
+### Dashboards test cases
+
+The numbered cases the dashboards tests are written from.
+
+| Page | What it covers |
+|---|---|
+| [Data source contract](dev/dashboards/test-cases/data-contract-00001.md) | Values, queries, results and row links |
+| [Definition format](dev/dashboards/test-cases/format-00001.md) | The JSON form and what it preserves |
+| [Catalog and store contracts](dev/dashboards/test-cases/catalog-00001.md) | What the screens call and what a store implements |
+| [Engine library](dev/dashboards/test-cases/engine-00001.md) | Validation, upgrades, sharing rules, planning, scheduling and cache |
+| [Storage](dev/dashboards/test-cases/store-00001.md) | The schema, its routines and the PostgreSQL store |
+| [Workflow data source](dev/dashboards/test-cases/data-source-00001.md) | Datasets, permissions and API mapping |
+| [View mode](dev/dashboards/test-cases/view-00001.md) | The list and view screens, widget states and refresh |
+| [Edit mode](dev/dashboards/test-cases/edit-00001.md) | The builder, saving, conflicts and sharing |
+| [Hosting](dev/dashboards/test-cases/hosting-00001.md) | Registration, render modes and product boundaries |
+| [Security](dev/dashboards/test-cases/security-00001.md) | The browser endpoints, identity and hostile input |
 
 ### SSH libraries
 

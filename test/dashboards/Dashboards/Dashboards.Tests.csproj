@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Dashboards.Tests
+	Tests of the dashboard engine with a fake data source, an in-memory store and a manual clock.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+	</ItemGroup>
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\src\dashboards\Dashboards\Dashboards.csproj" />
+	</ItemGroup>
+</Project>

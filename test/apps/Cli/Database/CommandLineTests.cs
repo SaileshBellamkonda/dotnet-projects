@@ -83,7 +83,7 @@ public sealed class CommandLineTests
 		ToolRun run = await ToolProcess.RunAsync(UNREACHABLE, "status", "--schema", "nope");
 
 		AssertUsageError(run, "'nope'");
-		Assert.Contains("core, logging, nettiller, opsrotaplus, workflow", run.Error, StringComparison.Ordinal);
+		Assert.Contains("core, dashboards, logging, nettiller, opsrotaplus, workflow", run.Error, StringComparison.Ordinal);
 	}
 
 	[Fact]

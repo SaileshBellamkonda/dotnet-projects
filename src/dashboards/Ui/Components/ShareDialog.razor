@@ -1,0 +1,168 @@
+@using Microsoft.AspNetCore.Components.Routing
+@implements IDisposable
+@inject IServiceProvider Services
+@inject NavigationManager Navigation
+
+@* Who may see the definition. The warning lists what it tells them; data access stays with each viewer's own rights. *@
+
+<div class="dash-share">
+	<p>Sharing shows others this dashboard's definition, with its titles, texts and the values below. It grants no access to data: each viewer reads with their own rights.</p>
+	<ul data-testid="dash-share-values">
+		@foreach (string value in Values)
+		{
+			<li>@value</li>
+		}
+	</ul>
+
+	@if (_loaded)
+	{
+		<ul class="dash-share-list">
+			@for (int row = 0; row < _shares.Count; row++)
+			{
+				int index = row;
+				DashboardShare share = _shares[index];
+				<li @key="share">
+					<span>@(share.Kind == DashboardPrincipalKind.Everyone ? "Everyone" : share.Principal): @(share.Permission == DashboardPermission.Edit ? "may edit" : "may view")</span>
+					<button type="button" class="dash-command" data-testid="@($"dash-share-remove-{index}")" aria-label="@($"Remove the share {index + 1}")" @onclick="() => _shares.Remove(share)">Remove</button>
+				</li>
+			}
+		</ul>
+
+		<div class="dash-share-add">
+			<label>
+				<span>Role</span>
+				<input type="text" maxlength="256" data-testid="dash-share-role" value="@_role" @onchange="args => _role = (string?)args.Value ?? string.Empty" />
+			</label>
+			<label>
+				<span>May</span>
+				<select data-testid="dash-share-permission" @onchange="args => _permission = Enum.Parse<DashboardPermission>((string)args.Value!)">
+					<option value="View" selected="@(_permission == DashboardPermission.View)">View</option>
+					<option value="Edit" selected="@(_permission == DashboardPermission.Edit)">Edit</option>
+				</select>
+			</label>
+			<button type="button" class="dash-command" data-testid="dash-share-add" @onclick="AddRole">Add role</button>
+		</div>
+
+		@if (Dashboard.CanShareWithEveryone)
+		{
+			<label class="dash-check">
+				<input type="checkbox" data-testid="dash-share-everyone" checked="@_shares.Any(static share => share.Kind == DashboardPrincipalKind.Everyone)"
+					@onchange="args => SetEveryone(args.Value is true)" />
+				<span>Everyone who is signed in may view</span>
+			</label>
+		}
+	}
+
+	@if (_problem is not null)
+	{
+		<p class="dash-problems" role="alert">@_problem</p>
+	}
+
+	<div class="dash-editor-actions">
+		@if (_loaded)
+		{
+			<button type="button" class="dash-command" data-testid="dash-share-save" disabled="@_saving" @onclick="SaveAsync">Save</button>
+		}
+		<button type="button" class="dash-command" data-testid="dash-share-close" @onclick="() => Overlay.Cancel()">Cancel</button>
+	</div>
+</div>
+
+@code {
+	private readonly CancellationTokenSource _lifetime = new();
+	private List<DashboardShare> _shares = [];
+	private bool _loaded;
+	private bool _saving;
+	private string _role = string.Empty;
+	private DashboardPermission _permission = DashboardPermission.View;
+	private string? _problem;
+
+	/// <summary>Gets or sets the dashboard to share.</summary>
+	/// <value>The dashboard to share.</value>
+	[Parameter]
+	[EditorRequired]
+	public required Dashboard Dashboard { get; set; }
+
+	[CascadingParameter]
+	private OverlayReference Overlay { get; set; } = null!;
+
+	private IDashboardCatalog Catalog => (IDashboardCatalog)Services.GetService(typeof(IDashboardCatalog))!;
+
+	// Scopes and filter values are what names hubs, workflows, tags and instances.
+	private IEnumerable<string> Values => Dashboard.Definition.Widgets
+		.Where(static widget => widget.Data is not null)
+		.SelectMany(static widget => (widget.Data!.Scope is { } scope ? [$"Scope: {scope}"] : Array.Empty<string>())
+			.Concat(widget.Data.Filters.SelectMany(static filter => filter.Values.Select(value => $"{filter.Field}: {value}"))))
+		.Distinct(StringComparer.Ordinal);
+
+	/// <inheritdoc/>
+	public void Dispose()
+	{
+		Navigation.LocationChanged -= OnLocationChanged;
+		_lifetime.Cancel();
+		_lifetime.Dispose();
+	}
+
+	/// <inheritdoc/>
+	protected override async Task OnInitializedAsync()
+	{
+		Navigation.LocationChanged += OnLocationChanged;
+		DashboardResult<IReadOnlyList<DashboardShare>> result = await Catalog.GetSharesAsync(Dashboard.Summary.Id, _lifetime.Token).ConfigureAwait(true);
+
+		// Without the current shares a save would remove them, so there is none to make.
+		if (result.Value is null)
+		{
+			_problem = "The shares could not be read.";
+			return;
+		}
+
+		_shares = [.. result.Value];
+		_loaded = true;
+	}
+
+	private void OnLocationChanged(object? sender, LocationChangedEventArgs args) => _ = InvokeAsync(() => Overlay.Cancel());
+
+	private void AddRole()
+	{
+		string role = _role.Trim();
+
+		if (role.Length == 0)
+		{
+			return;
+		}
+
+		_shares.RemoveAll(share => share.Kind == DashboardPrincipalKind.Role && string.Equals(share.Principal, role, StringComparison.Ordinal));
+		_shares.Add(new DashboardShare(DashboardPrincipalKind.Role, role, _permission));
+		_role = string.Empty;
+	}
+
+	private void SetEveryone(bool shared)
+	{
+		_shares.RemoveAll(static share => share.Kind == DashboardPrincipalKind.Everyone);
+
+		if (shared)
+		{
+			_shares.Add(new DashboardShare(DashboardPrincipalKind.Everyone, null, DashboardPermission.View));
+		}
+	}
+
+	private async Task SaveAsync()
+	{
+		if (_saving)
+		{
+			return;
+		}
+
+		_saving = true;
+		_problem = null;
+		DashboardResult result = await Catalog.SetSharesAsync(Dashboard.Summary.Id, [.. _shares], _lifetime.Token).ConfigureAwait(true);
+		_saving = false;
+
+		if (result.Status == DashboardStatus.Ok)
+		{
+			Overlay.Close(string.Empty);
+			return;
+		}
+
+		_problem = result.Errors.Count > 0 ? string.Join(' ', result.Errors) : "The shares could not be saved.";
+	}
+}

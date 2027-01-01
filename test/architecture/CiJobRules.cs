@@ -120,7 +120,7 @@ internal static class CiJobRules
 
 	private static readonly string[] _netTillerGroups = ["nettiller", "nettiller-protocols", "nettiller-management"];
 
-	// Three products whose tests are too short for a job each.
+	// Four products whose tests are too short for a job each.
 	private static readonly string[] _smallProductGroups = ["dtfx-logmgmt-servicenow"];
 
 	// Longest prefix first where one is below another.
@@ -139,6 +139,7 @@ internal static class CiJobRules
 		("test/samples/Web/", _workflowGroups),
 		("test/samples/DTFx/", _smallProductGroups),
 		("test/dtfx/", _smallProductGroups),
+		("test/dashboards/", _smallProductGroups),
 		("test/opsrotaplus/", ["opsrotaplus"]),
 		("test/logmgmt/", _smallProductGroups),
 		("test/servicenow/", _smallProductGroups),

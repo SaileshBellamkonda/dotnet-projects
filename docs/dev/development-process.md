@@ -246,7 +246,7 @@ pwsh scripts/pwsh/Invoke-Tests.ps1 -Tier All -WhatIf                  # print th
   `NetTiller.Integration.Workflow.Tests`, `Workflow.Store.PostgreSQL.Tests`, `Workflow.Store.Http.Tests`, `Workflow.Api.Tests`,
   `OpsRotaPlus.PostgreSQL.Tests` and the three sample agents' integration projects (`Agent.General.Tests`, `Agent.Test.Tests`,
   `Agent.DTFx.Test.Tests`). The script lists them by name at its top.
-- **Not run.** The four browser projects (they need Chrome and run `dotnet` themselves; CI runs them in `browser` and
+- **Not run.** The five browser projects (they need Chrome and run `dotnet` themselves; CI runs them in `browser` and
   `browser-wasm`), the
   ContainerLab labs and the Gated tier (run them directly with `dotnet test --project <project> --filter-trait Category=ContainerLab`,
   see [Docker-backed test tiers](#docker-backed-test-tiers)), and the projects outside the Linux solution filter (`Sap.NCo`, the SAP tests,
@@ -304,6 +304,7 @@ or build the image, and the variable that names another tag).
 | `Apps.Cli.Database.Tests` (`test/apps/Cli/Database`) | A PostgreSQL container for the classes that deploy the scripts (`DatabaseServerFixture`) |
 | `ContainerLab.Tests` (`test/foundation/ContainerLab`) | The privileged `clab` helper container and throwaway topologies |
 | `PostgreSQL.Tests` (`test/foundation/PostgreSQL`) | A PostgreSQL container without a schema script (`PostgreSqlContainerFixture`) |
+| `Ui.DashboardHost.Selenium.Tests` (`test/samples/Ui/DashboardHost`) | A PostgreSQL container for the security journeys (`DashboardSecurityTests`), which also need Chrome; the other classes need no container |
 | `Ui.ShellApp.Selenium.Tests` (`test/samples/Ui/ShellApp`) | A PostgreSQL container for the approval demo of the samples (`ShellApprovalTests`), which also needs Chrome; the other classes need no container |
 | `Workflow.Store.PostgreSQL.Tests` (`test/workflow/Store/PostgreSQL`) | One PostgreSQL container with the core and workflow schemas (`PostgreSqlContainerFixture`) |
 | `Workflow.Steps.Data.Tests` (`test/workflow/Steps/Data`) | A PostgreSQL container without a schema script (`PostgreSqlServerFixture`) for the transaction step |

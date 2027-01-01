@@ -28,6 +28,7 @@
 	-->
 	<ItemGroup>
 		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Web.WorkflowWorker.Tests$(AssemblyNameSuffix)" />
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Ui.DashboardHost.Selenium.Tests$(AssemblyNameSuffix)" />
 		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Ui.ShellApp.Selenium.Tests$(AssemblyNameSuffix)" />
 	</ItemGroup>
 </Project>

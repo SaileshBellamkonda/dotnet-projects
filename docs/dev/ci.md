@@ -111,7 +111,7 @@ in which no test is left to run fails.
 | `architecture` | `Architecture.Tests`: the rules of the repository itself. |
 | `foundation`, `foundation-containers` | `test/foundation` (`WinNative.Tests` excepted), the database deployment tool, the TextExtract converter app with the lint of the bundled templates, and the SSH command-line tool; `foundation-containers` holds the projects that wait for containers. |
 | `workflow`, `workflow-store`, `workflow-api`, `workflow-store-http` | `test/workflow`, the Workflow Server app, the agent samples and the workflow demo: `workflow-store` holds the stores, FTP and mail, the last two one long suite each. |
-| `dtfx-logmgmt-servicenow`, `opsrotaplus` | The tests of the products, their apps and samples; three small products share a job. |
+| `dtfx-logmgmt-servicenow`, `opsrotaplus` | The tests of the products, their apps and samples; four small products share a job. |
 | `ssh`, `ssh-system`, `ssh-server`, `ssh-interop`, `ssh-root` | `test/ssh` without the `Category=Pending` cases: the tests that need SYSTEM on Windows run in `ssh-system`, `ssh-server` holds the server side, `ssh-interop` those against OpenSSH, `ssh-root` those that need root in a throwaway container. |
 | `nettiller`, `nettiller-protocols`, `nettiller-management`, `nettiller-drivers`, `nettiller-engines` | `test/nettiller` except its integration hosts: the core and SSH, the other protocols, management and governance, the drivers, and NetTiller on the two engines. |
 | `browser`, `browser-screens`, `browser-wasm`, `browser-wasm-screens`, `browser-wasm-accessibility` | The browser tests; a project that is too long for one job is divided by test class. |
@@ -513,19 +513,24 @@ The gate measures line and branch coverage of the packages that `coverage-thresh
   `GoldBull.Lode.Http` and `GoldBull.Lode.Schema`;
 - the connection libraries `GoldBull.Connections`, `GoldBull.Connections.Abstractions` and
   `GoldBull.Connections.PostgreSQL`, the last fed by its hermetic and its Docker leg;
+- the dashboard packages `GoldBull.Dashboards`, `GoldBull.Dashboards.Abstractions`, `GoldBull.Dashboards.Ui`,
+  `GoldBull.Dashboards.Ui.Server` and `GoldBull.Workflow.Ui.Dashboards`, and `GoldBull.DataSources.Abstractions`;
 - the database deployment tool `GoldBull.Apps.Cli.Database` and the converter app `GoldBull.Apps.Cli.TextExtract`.
 
 These are not gated:
 
 | Not gated | Reason |
 |---|---|
-| `Workflow.Store.PostgreSQL`, `OpsRotaPlus.PostgreSQL`, `LogMgmt.PostgreSQL`, `NetTiller.Leasing.PostgreSQL`, `NetTiller.Management.Archive.PostgreSQL` | their tests need a database, in the Docker tier |
+| `Workflow.Store.PostgreSQL`, `OpsRotaPlus.PostgreSQL`, `LogMgmt.PostgreSQL`, `NetTiller.Leasing.PostgreSQL`, `NetTiller.Management.Archive.PostgreSQL`, `Dashboards.PostgreSQL` | their tests need a database, in the Docker tier |
 | `OpsRotaPlus.Abstractions` | only interfaces and data types |
 | `Apps.OpsRotaPlus.Server`, `Apps.Workflow.Server`, `Apps.Workflow.Wasm`, the samples | apps and demos, not libraries |
 | the test libraries and `Workflow.Store.ConformanceKit` | they serve tests |
 | `Apps.Cli.MemoryCleaner` | no leg collects its coverage |
 | the `Ssh.*` libraries | no leg collects the coverage of their tests; they reach a report only as references of NetTiller tests |
 | `Cli`, `ContainerLab`, `Utils`, `WinNative` (foundation), `Sap.*` | no leg collects their coverage |
+
+`DataSources.Abstractions` is fed by the legs of its consumers: coverage instrumentation adds an assembly reference
+that its own test of the references refuses.
 
 The assemblies of this table that appear in a report are named under `ignoredPackages`. The run fails when a minimum is
 missed. The minimums outside NetTiller were first measured without the Docker tiers, except `GoldBull.PostgreSQL`, which
@@ -631,10 +636,16 @@ integration projects and the ContainerLab tiers do not add a Docker-backed figur
 | `workflow-steps-webhook` | `workflow` | `Workflow.Steps.Webhook.Tests` | the whole project |
 | `workflow-ui` | `workflow` | `Workflow.Ui.Tests` | the whole project |
 | `workflow-ui-approvals` | `workflow` | `Workflow.Ui.Approvals.Tests` | the whole project |
+| `workflow-ui-dashboards` | `workflow` | `Workflow.Ui.Dashboards.Tests` | the whole project |
 | `workflow-store-http` | `workflow-store-http` | `Workflow.Store.Http.Tests` | the whole project |
 | `workflow-store-inmemory` | `workflow-store` | `Workflow.Store.InMemory.Tests` | the whole project |
 | `workflow-api` | `workflow-api` | `Workflow.Api.Tests` | the whole project |
 | `workflow-analyzers` | `workflow` | `Workflow.Analyzers.Tests` | the whole project |
+| `dashboards-abstractions` | `dtfx-logmgmt-servicenow` | `Dashboards.Abstractions.Tests` | the whole project |
+| `dashboards` | `dtfx-logmgmt-servicenow` | `Dashboards.Tests` | the whole project |
+| `dashboards` | `dtfx-logmgmt-servicenow` | `Dashboards.Ui.Tests` | the whole project |
+| `dashboards` | `dtfx-logmgmt-servicenow` | `Dashboards.Ui.Server.Tests` | the whole project |
+| `dashboards-postgresql` | `dtfx-logmgmt-servicenow` | `Dashboards.PostgreSQL.Tests` | the whole project |
 | `dtfx-core` | `dtfx-logmgmt-servicenow` | `DTFx.Core.Tests` | the whole project |
 | `dtfx-activities-data` | `dtfx-logmgmt-servicenow` | `DTFx.Activities.Data.Tests` | the whole project |
 | `dtfx-activities-http` | `dtfx-logmgmt-servicenow` | `DTFx.Activities.Http.Tests` | the whole project |
@@ -660,6 +671,11 @@ integration projects and the ContainerLab tiers do not add a Docker-backed figur
 | `servicenow-api-client` | `dtfx-logmgmt-servicenow` | `ServiceNow.Api.Client.Tests` | the whole project |
 | `servicenow-dtfx` | `dtfx-logmgmt-servicenow` | `ServiceNow.DTFx.Tests` | the whole project |
 | `servicenow-workflow` | `dtfx-logmgmt-servicenow` | `ServiceNow.Workflow.Tests` | the whole project |
+| `dashboards-abstractions` | `dtfx-logmgmt-servicenow` | `Dashboards.Abstractions.Tests` | the whole project |
+| `dashboards-engine` | `dtfx-logmgmt-servicenow` | `Dashboards.Tests` | the whole project |
+| `dashboards-ui` | `dtfx-logmgmt-servicenow` | `Dashboards.Ui.Tests` | the whole project |
+| `dashboards-ui-server` | `dtfx-logmgmt-servicenow` | `Dashboards.Ui.Server.Tests` | the whole project |
+| `workflow-ui-dashboards` | `workflow` | `Workflow.Ui.Dashboards.Tests` | the whole project |
 
 The `feeds` of each package in the thresholds file say which legs count for it, and several packages have more than one:
 `GoldBull.NetTiller.Core` is fed by its hermetic leg, `nettiller-acme` and the leg of every vendor driver package; a vendor

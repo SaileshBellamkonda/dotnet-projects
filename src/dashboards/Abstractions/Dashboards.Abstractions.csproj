@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Dashboards.Abstractions
+	The dashboard definition format and the catalog, store and authorizer contracts. It depends on the data source contract only, so it works in a browser.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>Contracts of the dashboards: the versioned definition format and the catalog, store and authorizer interfaces.</Description>
+	</PropertyGroup>
+	<ItemGroup>
+		<ProjectReference Include="..\..\foundation\DataSources\Abstractions\DataSources.Abstractions.csproj" />
+	</ItemGroup>
+</Project>

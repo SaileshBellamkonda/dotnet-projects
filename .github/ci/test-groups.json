@@ -41,6 +41,8 @@
     ],
     "browserHosts": [
       "samples/Ui/CustomHost/Ui.CustomHost.csproj",
+      "samples/Ui/DashboardHost/Ui.DashboardHost.csproj",
+      "samples/Ui/DashboardHost.Client/Ui.DashboardHost.Client.csproj",
       "samples/Ui/ShellApp/Ui.ShellApp.csproj",
       "samples/Ui/ShellApp.Client/Ui.ShellApp.Client.csproj",
       "samples/Web/WorkflowApi/Web.WorkflowApi.csproj",
@@ -205,6 +207,11 @@
           "title": "Connections.Abstractions.Tests",
           "project": "test/foundation/Connections/Abstractions/Connections.Abstractions.Tests.csproj",
           "coverage": true
+        },
+        {
+          "name": "datasources-abstractions",
+          "title": "DataSources.Abstractions.Tests",
+          "project": "test/foundation/DataSources/Abstractions/DataSources.Abstractions.Tests.csproj"
         },
         {
           "name": "connections",
@@ -509,6 +516,12 @@
           "coverage": true
         },
         {
+          "name": "workflow-ui-dashboards",
+          "title": "Workflow.Ui.Dashboards.Tests",
+          "project": "test/workflow/Ui/Dashboards/Workflow.Ui.Dashboards.Tests.csproj",
+          "coverage": true
+        },
+        {
           "name": "workflow-ui",
           "title": "Workflow.Ui.Tests",
           "project": "test/workflow/Ui/Workflow.Ui.Tests.csproj",
@@ -680,6 +693,35 @@
         "Postgres"
       ],
       "runs": [
+        {
+          "name": "dashboards-abstractions",
+          "title": "Dashboards.Abstractions.Tests",
+          "project": "test/dashboards/Abstractions/Dashboards.Abstractions.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "dashboards-engine",
+          "title": "Dashboards.Tests",
+          "project": "test/dashboards/Dashboards/Dashboards.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "dashboards-ui",
+          "title": "Dashboards.Ui.Tests",
+          "project": "test/dashboards/Ui/Dashboards.Ui.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "dashboards-ui-server",
+          "title": "Dashboards.Ui.Server.Tests",
+          "project": "test/dashboards/Ui/Server/Dashboards.Ui.Server.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "dashboards-postgresql",
+          "title": "Dashboards.PostgreSQL.Tests",
+          "project": "test/dashboards/PostgreSQL/Dashboards.PostgreSQL.Tests.csproj"
+        },
         {
           "name": "dtfx-core",
           "title": "DTFx.Core.Tests",
@@ -1678,6 +1720,18 @@
           "name": "ui-customhost-selenium",
           "title": "Ui.CustomHost.Selenium.Tests",
           "project": "test/samples/Ui/CustomHost/Ui.CustomHost.Selenium.Tests.csproj"
+        },
+        {
+          "name": "ui-dashboardhost-selenium",
+          "title": "Ui.DashboardHost.Selenium.Tests (hermetic)",
+          "project": "test/samples/Ui/DashboardHost/Ui.DashboardHost.Selenium.Tests.csproj",
+          "filter": "--filter-not-trait Category=Docker"
+        },
+        {
+          "name": "ui-dashboardhost-selenium-docker",
+          "title": "Ui.DashboardHost.Selenium.Tests (Docker)",
+          "project": "test/samples/Ui/DashboardHost/Ui.DashboardHost.Selenium.Tests.csproj",
+          "filter": "--filter-trait Category=Docker"
         },
         {
           "name": "ui-shellapp-selenium",

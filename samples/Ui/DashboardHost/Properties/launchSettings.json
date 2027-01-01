@@ -1,0 +1,21 @@
+{
+	"profiles": {
+		"Ui.DashboardHost (Server)": {
+			"commandName": "Project",
+			"launchBrowser": false,
+			"environmentVariables": {
+				"ASPNETCORE_ENVIRONMENT": "Development"
+			},
+			"applicationUrl": "https://localhost:52894"
+		},
+		"Ui.DashboardHost (WebAssembly)": {
+			"commandName": "Project",
+			"launchBrowser": false,
+			"environmentVariables": {
+				"ASPNETCORE_ENVIRONMENT": "Development",
+				"Ui__RenderMode": "WebAssembly"
+			},
+			"applicationUrl": "https://localhost:52894"
+		}
+	}
+}

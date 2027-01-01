@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "title": "Workflow overview",
+  "description": "What runs now, what failed and how much was done in the last day.",
+  "timeRange": { "last": "PT24H" },
+  "refreshSeconds": 60,
+  "widgets": [
+    { "id": "running", "kind": "stat", "title": "Running now", "width": 3, "height": "small",
+      "data": { "source": "workflow", "dataset": "instances.byStatus", "filters": [ { "field": "status", "operator": "in", "values": [ "Running" ] } ] } },
+    { "id": "pending", "kind": "stat", "title": "Waiting to start", "width": 3, "height": "small",
+      "data": { "source": "workflow", "dataset": "instances.byStatus", "filters": [ { "field": "status", "operator": "in", "values": [ "Pending" ] } ] } },
+    { "id": "failed", "kind": "stat", "title": "Failed", "width": 3, "height": "small",
+      "data": { "source": "workflow", "dataset": "instances.byStatus", "filters": [ { "field": "status", "operator": "in", "values": [ "Failed" ] } ] } },
+    { "id": "completed", "kind": "stat", "title": "Completed", "width": 3, "height": "small",
+      "data": { "source": "workflow", "dataset": "instances.byStatus", "filters": [ { "field": "status", "operator": "in", "values": [ "Completed" ] } ] } },
+    { "id": "trend", "kind": "timeSeries", "title": "Created and finished", "width": 8, "height": "medium",
+      "data": { "source": "workflow", "dataset": "instances.trend" } },
+    { "id": "statuses", "kind": "bar", "title": "By status", "width": 4, "height": "medium",
+      "data": { "source": "workflow", "dataset": "instances.byStatus" } },
+    { "id": "failures", "kind": "table", "title": "Recent failures", "width": 8, "height": "large",
+      "data": { "source": "workflow", "dataset": "instances.list", "filters": [ { "field": "status", "operator": "in", "values": [ "Failed" ] } ], "limit": 10 } },
+    { "id": "workers", "kind": "table", "title": "Workers", "width": 4, "height": "large",
+      "data": { "source": "workflow", "dataset": "workers" } }
+  ]
+}
