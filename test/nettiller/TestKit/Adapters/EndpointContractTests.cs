@@ -132,6 +132,41 @@ public abstract class EndpointContractTests
 	[Fact]
 	public virtual Task DangerousOperation_IsDeniedWhenDenyListsAreInstalled() => RunAsync(nameof(DangerousOperation_IsDeniedWhenDenyListsAreInstalled));
 
+	/// <summary>A stream that the policy or the approval path refuses is not started. Skipped for a harness without streams.</summary>
+	/// <returns>A task that completes when the scenario has passed.</returns>
+	[Fact]
+	public virtual Task Stream_IsRefusedAtOpen_ByPolicy() => RunAsync(nameof(Stream_IsRefusedAtOpen_ByPolicy));
+
+	/// <summary>A stream whose consumer does not read fails with the output limit. Skipped for a harness without streams.</summary>
+	/// <returns>A task that completes when the scenario has passed.</returns>
+	[Fact]
+	public virtual Task Stream_OverflowFails_ByDefault() => RunAsync(nameof(Stream_OverflowFails_ByDefault));
+
+	/// <summary>A stream is audited when it starts and once when it ends. Skipped for a harness without streams.</summary>
+	/// <returns>A task that completes when the scenario has passed.</returns>
+	[Fact]
+	public virtual Task Stream_DisposeEndsAudit() => RunAsync(nameof(Stream_DisposeEndsAudit));
+
+	/// <summary>A lost lease ends the operations and the streams on it. Skipped for a harness without streams.</summary>
+	/// <returns>A task that completes when the scenario has passed.</returns>
+	[Fact]
+	public virtual Task LostLease_CancelsInFlightOperationsAndStreams() => RunAsync(nameof(LostLease_CancelsInFlightOperationsAndStreams));
+
+	/// <summary>A stream holds the slot of its own pool group only. Skipped for a harness without streams.</summary>
+	/// <returns>A task that completes when the scenario has passed.</returns>
+	[Fact]
+	public virtual Task Stream_UsesItsOwnPoolGroup() => RunAsync(nameof(Stream_UsesItsOwnPoolGroup));
+
+	/// <summary>An open stream and its delivered events are counted. Skipped for a harness without streams.</summary>
+	/// <returns>A task that completes when the scenario has passed.</returns>
+	[Fact]
+	public virtual Task Stream_FeedsMetrics() => RunAsync(nameof(Stream_FeedsMetrics));
+
+	/// <summary>A canceled stream ends at once. Skipped for a harness without streams.</summary>
+	/// <returns>A task that completes when the scenario has passed.</returns>
+	[Fact]
+	public virtual Task Stream_Cancellation_ReturnsWithinTheBound() => RunAsync(nameof(Stream_Cancellation_ReturnsWithinTheBound));
+
 	private async Task RunAsync(string name)
 	{
 		ContractScenario<IEndpointContractHarness> scenario = EndpointContractScenarios.Find(name);

@@ -17,6 +17,19 @@ public sealed class EchoEndpointContractTests : EndpointContractTests
 	protected override ValueTask<IEndpointContractHarness> CreateHarnessAsync() => ValueTask.FromResult<IEndpointContractHarness>(EchoEndpointContractHarness.Create());
 
 	/// <summary>
+	/// Verifies that the adapter runs every scenario of the contract, and nothing else, so that a protocol which derives from it leaves none out.
+	/// </summary>
+	[Fact]
+	public void Adapter_HasOneFactForEveryScenario()
+	{
+		IEnumerable<string> facts = typeof(EndpointContractTests).GetMethods()
+			.Where(static method => method.IsVirtual && method.IsDefined(typeof(FactAttribute), inherit: false))
+			.Select(static method => method.Name);
+
+		Assert.Equal(EndpointContractScenarios.All.Select(static scenario => scenario.Name).Order(StringComparer.Ordinal), facts.Order(StringComparer.Ordinal));
+	}
+
+	/// <summary>
 	/// Verifies that the harness and the endpoint name no type of the SSH package: the contract holds for a channel of any carrier.
 	/// </summary>
 	[Fact]

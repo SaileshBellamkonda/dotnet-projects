@@ -28,10 +28,10 @@ internal sealed class EchoEndpointContractHarness : LineEndpointContractHarness
 	}
 
 	[SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The harness owns the server and disposes it.")]
-	internal static EchoEndpointContractHarness Create(bool supportsStreams = false)
+	internal static EchoEndpointContractHarness Create()
 	{
 		LineEchoDevice device = new();
-		return new EchoEndpointContractHarness(device, new Server(device)) { Capabilities = new() { SupportsStreams = supportsStreams } };
+		return new EchoEndpointContractHarness(device, new Server(device)) { Capabilities = new() { SupportsStreams = true } };
 	}
 
 	public override async ValueTask DisposeAsync()
