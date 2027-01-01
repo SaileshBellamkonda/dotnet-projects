@@ -21,11 +21,13 @@ public sealed class LoadedWorkspace : IDisposable
 	internal LoadedWorkspace(
 		IDisposable workspace,
 		Solution solution,
+		IReadOnlyDictionary<string, string> properties,
 		IReadOnlyList<string> failures,
 		IReadOnlyList<UnknownProject> unknownProjects)
 	{
 		_workspace = workspace;
 		Solution = solution;
+		Properties = properties;
 		Failures = failures;
 		UnknownProjects = unknownProjects;
 	}
@@ -53,6 +55,11 @@ public sealed class LoadedWorkspace : IDisposable
 	/// </summary>
 	/// <value><see langword="true"/> when there is neither a failure nor an unknown project.</value>
 	public bool IsComplete => Failures.Count == 0 && UnknownProjects.Count == 0;
+
+	/// <summary>
+	/// Gets the MSBuild global properties of the load, so that projects are evaluated the same way again.
+	/// </summary>
+	internal IReadOnlyDictionary<string, string> Properties { get; }
 
 	/// <inheritdoc />
 	public void Dispose() => _workspace.Dispose();

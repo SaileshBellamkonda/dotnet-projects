@@ -25,11 +25,15 @@ namespace GoldBull.AgentDotNet.Workspace;
 /// </remarks>
 public sealed class SolutionLoader
 {
-	private static readonly StringComparer _pathComparer = OperatingSystem.IsWindows() || OperatingSystem.IsMacOS()
-		? StringComparer.OrdinalIgnoreCase
-		: StringComparer.Ordinal;
+	internal const string NOT_LOADED = "was not loaded";
+
+	internal const string NO_SOURCE_FILES = "has no source files";
 
 	private readonly Dictionary<string, string> _properties;
+
+	internal static StringComparer PathComparer { get; } = OperatingSystem.IsWindows() || OperatingSystem.IsMacOS()
+		? StringComparer.OrdinalIgnoreCase
+		: StringComparer.Ordinal;
 
 	/// <summary>
 	/// Initializes a loader.
@@ -94,7 +98,7 @@ public sealed class SolutionLoader
 				? (await workspace.OpenProjectAsync(fullPath, cancellationToken: cancellationToken).ConfigureAwait(false)).Solution
 				: await workspace.OpenSolutionAsync(fullPath, cancellationToken: cancellationToken).ConfigureAwait(false);
 
-			return new LoadedWorkspace(workspace, solution, [.. failures], FindUnknown(solution, expected));
+			return new LoadedWorkspace(workspace, solution, _properties, [.. failures], FindUnknown(solution, expected));
 		}
 		catch
 		{
@@ -105,10 +109,10 @@ public sealed class SolutionLoader
 
 	private static IReadOnlyList<UnknownProject> FindUnknown(Solution solution, IReadOnlyList<string> expected)
 	{
-		HashSet<string> loaded = new(solution.Projects.Select(static project => project.FilePath).OfType<string>(), _pathComparer);
+		HashSet<string> loaded = new(solution.Projects.Select(static project => project.FilePath).OfType<string>(), PathComparer);
 		List<UnknownProject> unknown =
 		[
-			.. expected.Where(path => !loaded.Contains(path)).Select(static path => new UnknownProject(path, "was not loaded")),
+			.. expected.Where(path => !loaded.Contains(path)).Select(static path => new UnknownProject(path, NOT_LOADED)),
 		];
 
 		foreach (Project project in solution.Projects)
@@ -117,14 +121,14 @@ public sealed class SolutionLoader
 			unknown.AddRange(FindGaps(solution, project).Select(reason => new UnknownProject(path, reason)));
 		}
 
-		return [.. unknown.Distinct().OrderBy(static project => project.Path, _pathComparer).ThenBy(static project => project.Reason, StringComparer.Ordinal)];
+		return [.. unknown.Distinct().OrderBy(static project => project.Path, PathComparer).ThenBy(static project => project.Reason, StringComparer.Ordinal)];
 	}
 
 	private static IEnumerable<string> FindGaps(Solution solution, Project project)
 	{
 		if (project.DocumentIds.Count == 0)
 		{
-			yield return "has no source files";
+			yield return NO_SOURCE_FILES;
 		}
 
 		if (project.MetadataReferences.Count == 0)

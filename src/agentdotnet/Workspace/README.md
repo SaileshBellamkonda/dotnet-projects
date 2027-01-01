@@ -4,7 +4,8 @@ Loads a C# solution and answers questions about symbols, references and the impa
 
 This package is in development. So far `SolutionLoader` opens a solution, solution filter or project and
 `LoadedWorkspace` says which projects are missing or only partly loaded. `SymbolSearch` finds types and members by name
-and lists where they are used, calls through interfaces and base members included.
+and lists where they are used, calls through interfaces and base members included. `ImpactAnalyzer` says which members,
+projects and test projects a change of a symbol can reach; uses by reflection or by name are not seen.
 
 - Register the installed MSBuild with `MSBuildLocator` once, before the first load.
 - Restore the projects first, and build the analyzer and generator projects that are used by reference.

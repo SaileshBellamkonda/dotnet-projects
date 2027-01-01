@@ -97,6 +97,23 @@ public sealed class SymbolSearch
 		ArgumentException.ThrowIfNullOrWhiteSpace(id);
 		ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxResults);
 
+		if (await CollectUsesAsync(id, cancellationToken).ConfigureAwait(false) is not { } uses)
+		{
+			return null;
+		}
+
+		IReadOnlyList<SymbolLocation> references = Order(uses.References.Select(static reference => reference.Location));
+		return new SymbolReferences(
+			[.. references.Take(maxResults)], Math.Max(0, references.Count - maxResults), _workspace.IsComplete);
+	}
+
+	/// <summary>
+	/// Gets the projects that declare the symbol of an id and every use of it, or <see langword="null"/> when none does.
+	/// </summary>
+	internal async Task<(IReadOnlyList<Project> Declaring, IReadOnlyList<ReferenceLocation> References)?> CollectUsesAsync(
+		string id,
+		CancellationToken cancellationToken)
+	{
 		int separator = id.IndexOf(ID_SEPARATOR, StringComparison.Ordinal);
 		if (separator <= 0 || separator == id.Length - 1)
 		{
@@ -105,8 +122,8 @@ public sealed class SymbolSearch
 
 		string assembly = id[..separator];
 		string declaration = id[(separator + 1)..];
-		bool declared = false;
-		List<Location> locations = [];
+		List<Project> declaring = [];
+		List<ReferenceLocation> references = [];
 		foreach (Project project in _workspace.Solution.Projects.Where(project => project.AssemblyName == assembly))
 		{
 			Compilation? compilation = await project.GetCompilationAsync(cancellationToken).ConfigureAwait(false);
@@ -119,24 +136,17 @@ public sealed class SymbolSearch
 				continue;
 			}
 
-			declared = true;
+			declaring.Add(project);
 			IEnumerable<ReferencedSymbol> referenced = await SymbolFinder
 				.FindReferencesAsync(symbol, _workspace.Solution, cancellationToken)
 				.ConfigureAwait(false);
-			locations.AddRange(referenced.SelectMany(static entry => entry.Locations).Select(static reference => reference.Location));
+			references.AddRange(referenced.SelectMany(static entry => entry.Locations));
 		}
 
-		if (!declared)
-		{
-			return null;
-		}
-
-		IReadOnlyList<SymbolLocation> references = Order(locations);
-		return new SymbolReferences(
-			[.. references.Take(maxResults)], Math.Max(0, references.Count - maxResults), _workspace.IsComplete);
+		return declaring.Count == 0 ? null : (declaring, references);
 	}
 
-	private static string? GetId(ISymbol symbol) =>
+	internal static string? GetId(ISymbol symbol) =>
 		symbol.ContainingAssembly is { } assembly && DocumentationCommentId.CreateDeclarationId(symbol) is { } declaration
 			? $"{assembly.Name}{ID_SEPARATOR}{declaration}"
 			: null;
@@ -158,7 +168,7 @@ public sealed class SymbolSearch
 		return qualified == name || qualified.EndsWith("." + name, StringComparison.Ordinal);
 	}
 
-	private static IReadOnlyList<SymbolLocation> Order(IEnumerable<Location> locations) =>
+	internal static IReadOnlyList<SymbolLocation> Order(IEnumerable<Location> locations) =>
 	[
 		.. locations
 			.Where(static location => location.IsInSource)
