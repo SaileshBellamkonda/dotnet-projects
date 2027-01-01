@@ -160,6 +160,32 @@ public sealed class LogDetailTests : LogUiTestContext
 		cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("[data-testid=lm-detail]")));
 	}
 
+	[Fact]
+	public void Detail_RenderedAgainWithTheSameEntry_ReadsTheTraceOnce()
+	{
+		Api.Answer(Page(null, ("only", "2026-03-01T11:00:01+00:00")));
+		LogEntryResponse entry = Entry("only") with { TraceId = "trace-1", SpanId = "span-1" };
+		IRenderedComponent<LogDetail> cut = Show(entry);
+		cut.WaitForAssertion(() => Assert.Single(Trace(cut)));
+
+		cut.Render(parameters => parameters.Add(detail => detail.Entry, entry));
+
+		Assert.Single(Api.Requests);
+	}
+
+	[Fact]
+	public async Task Trace_AnsweredAfterTheDrawerClosed_IsDroppedAsync()
+	{
+		TaskCompletionSource<(HttpStatusCode, string)> held = Api.Hold();
+		IRenderedComponent<LogDetail> cut = Show(Entry("first") with { TraceId = "trace-1" });
+		cut.WaitForAssertion(() => Assert.Single(Api.Requests));
+
+		await cut.InvokeAsync(cut.Instance.Dispose).ConfigureAwait(true);
+		held.TrySetResult((HttpStatusCode.OK, Page(null, ("late", "2026-03-01T11:00:01+00:00"))));
+
+		Assert.Empty(Trace(cut));
+	}
+
 	private static LogEntryResponse Entry(string message) => new()
 	{
 		Id = Guid.NewGuid(),

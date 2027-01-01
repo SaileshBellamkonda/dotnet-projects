@@ -162,6 +162,124 @@ public sealed class LogRetentionPageTests : LogUiTestContext
 		Assert.Contains("all applications", cut.Find("[data-testid=lm-no-partitions]").TextContent, StringComparison.Ordinal);
 	}
 
+	[Theory]
+	[InlineData(HttpStatusCode.InternalServerError, HttpStatusCode.OK, "answered 500")]
+	[InlineData(HttpStatusCode.OK, HttpStatusCode.InternalServerError, "answered 500")]
+	[InlineData(HttpStatusCode.Unauthorized, HttpStatusCode.OK, "")]
+	public void Open_Failing_SaysSo(HttpStatusCode holds, HttpStatusCode partitions, string message)
+	{
+		Api.Answer(holds == HttpStatusCode.OK ? HOLDS : "{}", holds);
+		Api.Answer(partitions == HttpStatusCode.OK ? PARTITIONS : "{}", partitions);
+
+		IRenderedComponent<LogRetention> cut = Render<LogRetention>();
+
+		cut.WaitForAssertion(() => Assert.Contains(message, cut.Find("[data-testid=ui-state]").TextContent, StringComparison.Ordinal));
+		Assert.Empty(cut.FindAll("form"));
+	}
+
+	[Fact]
+	public void Open_UnreachableApi_OffersToTryAgain()
+	{
+		Api.Fail();
+		Api.Answer("[]");
+		Api.Answer(PARTITIONS);
+
+		IRenderedComponent<LogRetention> cut = Render<LogRetention>();
+		cut.WaitForAssertion(() => Assert.Contains("could not be reached", cut.Find("[data-testid=ui-state]").TextContent, StringComparison.Ordinal));
+		cut.Find("[data-testid=ui-state] button").Click();
+
+		cut.WaitForAssertion(() => Assert.Contains("No hold is in force.", cut.Markup, StringComparison.Ordinal));
+	}
+
+	[Fact]
+	public void Open_APartitionBeingDetached_SaysSo()
+	{
+		Api.Answer("[]");
+		Api.Answer(PARTITIONS.Replace("\"detachPending\":false", "\"detachPending\":true", StringComparison.Ordinal));
+
+		IRenderedComponent<LogRetention> cut = Render<LogRetention>();
+
+		cut.WaitForAssertion(() => Assert.Contains("Detach pending", cut.Find("[data-testid=lm-partition]").TextContent, StringComparison.Ordinal));
+	}
+
+	// What the API gives as the reason is shown when it can be read, and a plain sentence when it cannot.
+	[Theory]
+	[InlineData("""{"detail":"No."}""", "application/json", "No.")]
+	[InlineData("""{"detail":1}""", "application/json", "The hold could not be released.")]
+	[InlineData("[]", "application/json", "The hold could not be released.")]
+	[InlineData("not json", "text/plain", "The hold could not be released.")]
+	[InlineData("", "text/plain", "The hold could not be released.")]
+	public void Release_Refused_SaysWhy(string body, string mediaType, string message)
+	{
+		IRenderedComponent<LogRetention> cut = Opened();
+		cut.Find("[data-testid=lm-release]").Click();
+		cut.Find("[data-testid=lm-release-reason]").Input("done");
+		Api.MediaType = mediaType;
+		Api.Answer(body, HttpStatusCode.Conflict);
+		TaskCompletionSource<(HttpStatusCode, string)> reload = Api.Hold();
+
+		cut.Find("[data-testid=lm-release-confirm]").Click();
+
+		cut.WaitForAssertion(() => Assert.Equal(4, Api.Requests.Count));
+		cut.InvokeAsync(() => reload.SetResult((HttpStatusCode.OK, HOLDS)));
+		cut.WaitForAssertion(() => Assert.Equal(message, cut.Find("[data-testid=lm-invalid]").TextContent));
+	}
+
+	[Theory]
+	[InlineData("""{"detail":"No."}""", "application/json", "No.")]
+	[InlineData("""{"detail":1}""", "application/json", "The hold could not be placed.")]
+	[InlineData("[]", "application/json", "The hold could not be placed.")]
+	[InlineData("not json", "text/plain", "The hold could not be placed.")]
+	[InlineData("", "text/plain", "The hold could not be placed.")]
+	public void Place_RefusedInAnyForm_SaysWhy(string body, string mediaType, string message)
+	{
+		IRenderedComponent<LogRetention> cut = Filled();
+		Api.MediaType = mediaType;
+		Api.Answer(body, HttpStatusCode.BadRequest);
+
+		cut.Find("form").Submit();
+
+		cut.WaitForAssertion(() => Assert.Equal(message, cut.Find("[data-testid=lm-invalid]").TextContent));
+	}
+
+	[Fact]
+	public void Place_UnreachableApi_AsksToCheckTheList()
+	{
+		IRenderedComponent<LogRetention> cut = Filled();
+		Api.Fail();
+
+		cut.Find("form").Submit();
+
+		cut.WaitForAssertion(() => Assert.Contains("Check the list", cut.Find("[data-testid=lm-invalid]").TextContent, StringComparison.Ordinal));
+	}
+
+	[Fact]
+	public async Task Form_ClearedFields_AreReadAsEmptyAsync()
+	{
+		IRenderedComponent<LogRetention> cut = Filled();
+		await cut.Find("[data-testid=lm-release]").ClickAsync(new()).ConfigureAwait(true);
+
+		foreach (IRenderedComponent<Lumeo.Input> input in cut.FindComponents<Lumeo.Input>())
+		{
+			await cut.InvokeAsync(() => input.Instance.ValueChanged.InvokeAsync(null)).ConfigureAwait(true);
+		}
+
+		await cut.Find("form").SubmitAsync().ConfigureAwait(true);
+
+		Assert.Equal("Enter the first and the last day.", cut.Find("[data-testid=lm-invalid]").TextContent);
+		Assert.Equal(2, Api.Requests.Count);
+	}
+
+	private IRenderedComponent<LogRetention> Filled()
+	{
+		IRenderedComponent<LogRetention> cut = Opened();
+		cut.Find("[data-testid=lm-hold-from]").Input("2026-01-01");
+		cut.Find("[data-testid=lm-hold-to]").Input("2026-01-31");
+		cut.Find("[data-testid=lm-hold-reason]").Input("case");
+
+		return cut;
+	}
+
 	private IRenderedComponent<LogRetention> Opened()
 	{
 		Api.Answer(HOLDS);

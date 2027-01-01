@@ -55,6 +55,9 @@ internal sealed class StubLogApi : HttpMessageHandler
 
 	public void Answer(string body, HttpStatusCode status = HttpStatusCode.OK) => _answers.Enqueue(() => Task.FromResult((status, body)));
 
+	/// <summary>The media type of the next answers, instead of the one the status implies.</summary>
+	public string? MediaType { get; set; }
+
 	public TaskCompletionSource<(HttpStatusCode Status, string Body)> Hold()
 	{
 		TaskCompletionSource<(HttpStatusCode Status, string Body)> held = new();
@@ -83,7 +86,7 @@ internal sealed class StubLogApi : HttpMessageHandler
 
 		return new HttpResponseMessage(status)
 		{
-			Content = new StringContent(answer, Encoding.UTF8, status == HttpStatusCode.OK ? "application/json" : "application/problem+json"),
+			Content = new StringContent(answer, Encoding.UTF8, MediaType ?? (status == HttpStatusCode.OK ? "application/json" : "application/problem+json")),
 			RequestMessage = request,
 		};
 	}

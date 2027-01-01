@@ -240,6 +240,49 @@ public sealed class LogSearchPageTests : LogUiTestContext
 		Assert.Equal(["newer"], Messages(cut));
 	}
 
+	[Theory]
+	[InlineData("""{"detail":"Too wide."}""", "application/json", "Too wide.")]
+	[InlineData("""{"detail":1}""", "application/json", "The log API refused the search.")]
+	[InlineData("[]", "application/json", "The log API refused the search.")]
+	[InlineData("not json", "text/plain", "The log API refused the search.")]
+	[InlineData("", "text/plain", "The log API refused the search.")]
+	public void Search_RefusedInAnyForm_SaysWhy(string body, string mediaType, string message)
+	{
+		Api.MediaType = mediaType;
+		Api.Answer(body, HttpStatusCode.BadRequest);
+
+		IRenderedComponent<LogSearch> cut = Render<LogSearch>();
+
+		cut.WaitForAssertion(() => Assert.Contains(message, cut.Find("[data-testid=ui-state]").TextContent, StringComparison.Ordinal));
+	}
+
+	[Fact]
+	public async Task Filters_Cleared_AreReadAsEmptyAsync()
+	{
+		IRenderedComponent<LogSearch> cut = Opened();
+
+		foreach (IRenderedComponent<Lumeo.Input> input in cut.FindComponents<Lumeo.Input>())
+		{
+			await cut.InvokeAsync(() => input.Instance.ValueChanged.InvokeAsync(null)).ConfigureAwait(true);
+		}
+
+		await cut.InvokeAsync(() => cut.FindComponent<Lumeo.Textarea>().Instance.ValueChanged.InvokeAsync(null)).ConfigureAwait(true);
+		await cut.InvokeAsync(() => cut.FindComponent<Lumeo.Select>().Instance.ValueChanged.InvokeAsync(null)).ConfigureAwait(true);
+
+		Assert.All(cut.FindAll("input[data-testid^=lm-]"), static input => Assert.True(string.IsNullOrEmpty(input.GetAttribute("value"))));
+	}
+
+	[Fact]
+	public void Open_WithAnEmptyAddressFilter_KeepsTheDefaults()
+	{
+		Navigation.NavigateTo("logs?level=Loud");
+
+		IRenderedComponent<LogSearch> cut = Opened();
+
+		Assert.DoesNotContain("minimumLevel", Api.Requests[0].Body, StringComparison.Ordinal);
+		cut.Find("[data-testid=lm-from]").Input("2026-03-01T00:00:00");
+	}
+
 	private IRenderedComponent<LogSearch> Opened()
 	{
 		IRenderedComponent<LogSearch> cut = Render<LogSearch>();
