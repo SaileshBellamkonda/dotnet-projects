@@ -1,0 +1,6 @@
+%lode 1
+
+title: "attic"
+shapes: [
+  @Triangle({ a: 1.0 })
+]

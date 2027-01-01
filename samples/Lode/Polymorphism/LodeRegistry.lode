@@ -1,0 +1,26 @@
+%lode 1
+
+"GoldBull.Lode.Sample.Polymorphism.Shape" {
+  default: "Circle"
+  tags {
+    "Circle" {
+      type: "GoldBull.Lode.Sample.Polymorphism.Circle"
+      payload: "record"
+    }
+    "Nothing" {
+      type: "GoldBull.Lode.Sample.Polymorphism.Nothing"
+      payload: "unit"
+    }
+    "Rect" {
+      type: "GoldBull.Lode.Sample.Polymorphism.Rectangle"
+      payload: "record"
+      aliases: [
+        "Box"
+      ]
+    }
+    "Square" {
+      type: "GoldBull.Lode.Sample.Polymorphism.Square"
+      payload: "newtype"
+    }
+  }
+}

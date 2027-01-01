@@ -388,6 +388,17 @@
     <Project Path="benchmark/workflow/Store/PostgreSQL/Workflow.Store.PostgreSQL.Benchmarks.csproj" />
   </Folder>
   <Folder Name="/samples/" />
+  <Folder Name="/samples/Lode/">
+    <Project Path="samples/Lode/AppConfig/Lode.Sample.AppConfig.csproj" />
+    <Project Path="samples/Lode/Expressions/Lode.Sample.Expressions.csproj" />
+    <Project Path="samples/Lode/HttpClientDemo/Lode.Sample.HttpClientDemo.csproj" />
+    <Project Path="samples/Lode/JsonConverter/Lode.Sample.JsonConverter.csproj" />
+    <Project Path="samples/Lode/LowLevel/Lode.Sample.LowLevel.csproj" />
+    <Project Path="samples/Lode/MinimalApi/Lode.Sample.MinimalApi.csproj" />
+    <Project Path="samples/Lode/NativeAot/Lode.Sample.NativeAot.csproj" />
+    <Project Path="samples/Lode/Polymorphism/Lode.Sample.Polymorphism.csproj" />
+    <Project Path="samples/Lode/SchemaValidation/Lode.Sample.SchemaValidation.csproj" />
+  </Folder>
   <Folder Name="/samples/NetTiller/">
     <Project Path="samples/NetTiller/ArchiveAndCompliance/NetTiller.ArchiveAndCompliance.csproj" />
     <Project Path="samples/NetTiller/FileTransfer/NetTiller.FileTransfer.csproj" />

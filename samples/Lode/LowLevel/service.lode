@@ -1,0 +1,10 @@
+%lode 1
+
+name: "web"
+replicas: 2
+timeout: 30s
+started: 2026-12-01T08:00:00Z
+endpoints: [
+  @Http({ port: 80 })
+  @Http({ port: 443; tls: true })
+]

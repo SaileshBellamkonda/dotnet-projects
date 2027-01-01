@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Lode.Sample.HttpClientDemo
+	A typed HttpClient that sends and receives Lode, against a small server in the same process.
+-->
+<Project Sdk="Microsoft.NET.Sdk.Web">
+	<PropertyGroup>
+		<Description>Sample typed HttpClient that sends and receives Lode, with an in-process server.</Description>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\src\foundation\Lode\AspNetCore\Lode.AspNetCore.csproj" />
+		<ProjectReference Include="..\..\..\src\foundation\Lode\Http\Lode.Http.csproj" />
+		<ProjectReference Include="..\..\..\src\foundation\Lode\Generators\Lode.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+	</ItemGroup>
+</Project>

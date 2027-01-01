@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Lode.Sample.SchemaValidation
+	Validates Lode documents against a schema written in Lode.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>Sample: a Lode schema with ranges, patterns and where rules, run against good and bad documents.</Description>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\src\foundation\Lode\Lode.csproj" />
+		<ProjectReference Include="..\..\..\src\foundation\Lode\Expressions\Lode.Expressions.csproj" />
+		<ProjectReference Include="..\..\..\src\foundation\Lode\Schema\Lode.Schema.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<None Update="order.schema.lode" CopyToOutputDirectory="PreserveNewest" />
+		<None Update="good.lode" CopyToOutputDirectory="PreserveNewest" />
+		<None Update="bad-fields.lode" CopyToOutputDirectory="PreserveNewest" />
+		<None Update="bad-rules.lode" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+</Project>

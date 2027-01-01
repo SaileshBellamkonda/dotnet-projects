@@ -1,0 +1,11 @@
+%lode 1
+
+title: "ground floor"
+shapes: [
+  @Circle({ r: 2.5 })
+  @Rect({ w: 4.5; h: 3.5 })
+  @Box({ w: 1.5; h: 2.5 })    // a read alias of @Rect
+  @Square(2.25)               // a newtype
+  @Nothing                    // a unit variant
+  { r: 1.5 }                  // no tag: the default type, Circle
+]

@@ -1,0 +1,12 @@
+%lode 1
+
+// Every field is valid on its own; the where rules compare fields with each other.
+id: "A-000002"
+express: true
+orderDate: 2027-01-08
+deliveryDate: 2027-01-04
+lines: [
+  { sku: "ABC-1234"; quantity: 100; unitPrice: 99.00 }
+  { sku: "ABC-1235"; quantity: 1; unitPrice: 5.00 }
+  { sku: "ABC-1236"; quantity: 1; unitPrice: 5.00 }
+]

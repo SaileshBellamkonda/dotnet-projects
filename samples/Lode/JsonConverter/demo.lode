@@ -1,0 +1,8 @@
+%lode 1
+
+// Comments and layout are not data, so the formatter drops them.
+timeout: 1min30s
+startsAt: 2027-01-01T09:00:00+00:00
+key: b"c2FtcGxl"
+service.name: "orders-api"
+service.ports: [8080, 8443]

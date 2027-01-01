@@ -1,0 +1,19 @@
+%lode 1
+%profile full
+
+import "./defaults.lode" as defaults
+
+let region: (host.setting("region") ?? "local")
+let basePort: 8000
+let names: ["orders", "billing"]
+
+environment: (region == "local" ? "dev" : "prod")
+owner: (host.setting("owner") ?? "nobody")
+
+services: ([for n in names: {
+  name: n
+  url: t"https://${n}.${region}.example.com:${basePort + len(n)}/"
+}])
+
+retry: (merge(defaults.retry, { attempts: 5 }))
+timeout: (defaults.timeout * 2)

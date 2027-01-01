@@ -1,0 +1,21 @@
+%lode 1
+
+type Currency: "EUR" | "USD" | "GBP"
+
+type Line: {
+  sku: string & =~"^[A-Z]{3}-[0-9]{4}$"
+  quantity: int & 1..100
+  unitPrice: number & > 0
+}
+where (quantity * unitPrice <= 5000)
+
+type Order: {
+  id: string & len(8)
+  currency: Currency = "EUR"
+  express: bool = false
+  orderDate: date
+  deliveryDate: date
+  lines: list<Line> & len(1..20)
+}
+where (deliveryDate >= orderDate)
+where (!express || len(lines) <= 2)

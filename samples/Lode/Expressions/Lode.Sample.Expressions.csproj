@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Lode.Sample.Expressions
+	Evaluates a full-profile Lode document with an import, a host function and limits.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>Sample: the Lode full profile with let, computed values, interpolation, imports, host functions and limits.</Description>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\src\foundation\Lode\Lode.csproj" />
+		<ProjectReference Include="..\..\..\src\foundation\Lode\Expressions\Lode.Expressions.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<None Update="main.lode" CopyToOutputDirectory="PreserveNewest" />
+		<None Update="defaults.lode" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+</Project>
