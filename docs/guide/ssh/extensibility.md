@@ -19,8 +19,8 @@ reports every mistake at once. `AddSsh` gives each client or server name a regis
 ## Writing an extension
 
 The sample in `samples/Ssh/ThirdPartyExtension` is written the way another company would write one: it references only
-`Ssh.Abstractions` and `Ssh.Protocol` and uses public types only. It adds a cipher, a subsystem, a forwarding protocol and
-an audit sink.
+`Ssh.Abstractions`, `Ssh.Protocol` and `Ssh.Server` and uses public types only. It adds a cipher, a subsystem, a
+forwarding protocol and an audit sink, and with a verb of its own a server middleware.
 
 ⚠️ Its cipher has not been reviewed. Do not use it to protect anything.
 
@@ -42,7 +42,8 @@ public static ISshGovernanceBuilder AddSampleAuditSink(this ISshGovernanceBuilde
 ```
 
 `AddSample` calls all four verbs: `services.AddSsh().AddSample(new SampleAuditSink())`. A sink is registered under a
-name, so it can be removed again. See [the audit trail](audit.md) for what it receives.
+name, so it can be removed again. `AddSample` does not add the middleware: `AddSampleCommandMiddleware` does. See
+[the audit trail](audit.md) for what it receives.
 
 ## Algorithms from another library
 

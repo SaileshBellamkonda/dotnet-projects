@@ -17,9 +17,9 @@
 	</PropertyGroup>
 
 	<ItemGroup>
-		<ProjectReference Include="..\..\src\nettiller\Core\NetTiller.Core.csproj" />
-		<ProjectReference Include="..\..\src\nettiller\Profiles\NetTiller.Profiles.csproj" />
-		<ProjectReference Include="..\..\src\nettiller\Templates\TextExtract\NetTiller.Templates.TextExtract.csproj" />
+		<ProjectReference Include="..\..\..\src\nettiller\Core\NetTiller.Core.csproj" />
+		<ProjectReference Include="..\..\..\src\nettiller\Profiles\NetTiller.Profiles.csproj" />
+		<ProjectReference Include="..\..\..\src\nettiller\Templates\TextExtract\NetTiller.Templates.TextExtract.csproj" />
 	</ItemGroup>
 
 	<ItemGroup Label="Project Usings">

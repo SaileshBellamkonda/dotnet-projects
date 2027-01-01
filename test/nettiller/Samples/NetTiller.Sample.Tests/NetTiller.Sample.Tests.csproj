@@ -9,7 +9,7 @@
 -->
 <Project Sdk="Microsoft.NET.Sdk">
 	<ItemGroup>
-		<ProjectReference Include="..\..\..\..\samples\NetTiller.Sample\NetTiller.Sample.csproj" />
+		<ProjectReference Include="..\..\..\..\samples\NetTiller\ThirdPartyExtension\NetTiller.Sample.csproj" />
 		<ProjectReference Include="..\..\TestKit\NetTiller.TestKit.csproj" />
 	</ItemGroup>
 </Project>

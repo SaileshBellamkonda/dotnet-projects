@@ -289,16 +289,16 @@ public partial class SatelliteBypassRuleTests
 			"src/nettiller/Governance/Workflow/Steps/NetTiller.Governance.Workflow.Steps.csproj",
 			"src/nettiller/Governance/Workflow/Abstractions/NetTiller.Governance.Workflow.Abstractions.csproj",
 			"src/nettiller/Governance/NetTiller.Governance.csproj",
-			"samples/NetTiller.Sample.DTFx/Activities/NetTiller.Sample.DTFx.Activities.csproj",
-			"samples/NetTiller.Sample.Workflow/Steps/NetTiller.Sample.Workflow.Steps.csproj",
-			"samples/NetTiller.Sample.Workflow/Steps/SampleSteps.cs",
+			"samples/NetTiller/DTFx/ThirdPartyExtension/Activities/NetTiller.Sample.DTFx.Activities.csproj",
+			"samples/NetTiller/Workflow/ThirdPartyExtension/Steps/NetTiller.Sample.Workflow.Steps.csproj",
+			"samples/NetTiller/Workflow/ThirdPartyExtension/Steps/SampleSteps.cs",
 			"samples/Web/NetTiller/Web.NetTiller.csproj",
 			"test/nettiller/Samples/NetTiller.Sample.Workflow.Steps.Tests/NetTiller.Sample.Workflow.Steps.Tests.csproj",
 			"src/servicenow/Workflow/Steps/ServiceNow.Workflow.Steps.csproj",
 			"tools/NetTiller.Tool.Workflow.Steps/NetTiller.Tool.Workflow.Steps.csproj",
 			"src/other/NetTiller.Acme.DTFx.Activities/NetTiller.Acme.DTFx.Activities.csproj",
-			"samples\\NetTiller.Sample.Workflow\\Steps\\NetTiller.Sample.Workflow.Steps.csproj",
-			"samples/NetTiller.Sample.DTFx/Activities/NetTiller.Sample.DTFx.Activities.csproj",
+			"samples\\NetTiller\\Workflow\\ThirdPartyExtension\\Steps\\NetTiller.Sample.Workflow.Steps.csproj",
+			"samples/NetTiller/DTFx/ThirdPartyExtension/Activities/NetTiller.Sample.DTFx.Activities.csproj",
 			"samples\\NetTiller.Back.Workflow\\Steps\\NetTiller.Back.Workflow.Steps.csproj",
 		];
 
@@ -309,8 +309,8 @@ public partial class SatelliteBypassRuleTests
 		Assert.Equal(
 			[
 				"samples/NetTiller.Back.Workflow/Steps/NetTiller.Back.Workflow.Steps.csproj",
-				"samples/NetTiller.Sample.DTFx/Activities/NetTiller.Sample.DTFx.Activities.csproj",
-				"samples/NetTiller.Sample.Workflow/Steps/NetTiller.Sample.Workflow.Steps.csproj",
+				"samples/NetTiller/DTFx/ThirdPartyExtension/Activities/NetTiller.Sample.DTFx.Activities.csproj",
+				"samples/NetTiller/Workflow/ThirdPartyExtension/Steps/NetTiller.Sample.Workflow.Steps.csproj",
 				"src/nettiller/Governance/Workflow/Steps/NetTiller.Governance.Workflow.Steps.csproj",
 			],
 			projects);
@@ -340,8 +340,8 @@ public partial class SatelliteBypassRuleTests
 		List<string> violations = [.. sources.Values.SelectMany(static files => files).SelectMany(file => SatelliteBypassRules.Scan(file, targets)).Select(static violation => violation.ToString())];
 
 		// Assert
-		Assert.Contains("samples/NetTiller.Sample.Workflow/Steps/NetTiller.Sample.Workflow.Steps.csproj", projects);
-		Assert.Contains("samples/NetTiller.Sample.DTFx/Activities/NetTiller.Sample.DTFx.Activities.csproj", projects);
+		Assert.Contains("samples/NetTiller/Workflow/ThirdPartyExtension/Steps/NetTiller.Sample.Workflow.Steps.csproj", projects);
+		Assert.Contains("samples/NetTiller/DTFx/ThirdPartyExtension/Activities/NetTiller.Sample.DTFx.Activities.csproj", projects);
 		Assert.DoesNotContain(projects, static project => project.EndsWith("/NetTiller.Workflow.Steps.csproj", StringComparison.Ordinal) || project.EndsWith("/NetTiller.DTFx.Activities.csproj", StringComparison.Ordinal));
 		Assert.All(sources, static pair => Assert.NotEmpty(pair.Value));
 		Assert.Contains(targets, static name => name == "ResolveTarget");

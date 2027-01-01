@@ -14,7 +14,7 @@
 	</PropertyGroup>
 
 	<ItemGroup>
-		<ProjectReference Include="..\..\..\src\dtfx\Core\DTFx.Core.csproj" />
-		<ProjectReference Include="..\..\..\src\nettiller\DTFx\Abstractions\NetTiller.DTFx.Abstractions.csproj" />
+		<ProjectReference Include="..\..\..\..\..\src\dtfx\Core\DTFx.Core.csproj" />
+		<ProjectReference Include="..\..\..\..\..\src\nettiller\DTFx\Abstractions\NetTiller.DTFx.Abstractions.csproj" />
 	</ItemGroup>
 </Project>

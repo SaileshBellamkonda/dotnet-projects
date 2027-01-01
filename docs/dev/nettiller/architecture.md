@@ -94,7 +94,7 @@ and it covers ASP.NET Core and the concrete host. It is enforced by `test/archit
   projects. A body is any `NetTiller` project with a `Workflow` or `DTFx` name segment that is not a step layer (`.Steps`)
   or an activity layer (`.Activities`); inside a protocol pack only its `.Workflow.Steps` and `.DTFx.Activities`
   projects are not bodies. Bodies work from plain data that the step and activity layers serve;
-- the sample package `samples/NetTiller.Sample` references anything but `NetTiller.Core`, `NetTiller.Profiles` and
+- the sample package `samples/NetTiller/ThirdPartyExtension` references anything but `NetTiller.Core`, `NetTiller.Profiles` and
   `NetTiller.Templates.TextExtract`, leaves one of the three out, or declares a package, or its closure holds another
   NetTiller project, a workflow or Durable Task project, or such a package; its test project references anything but the
   sample and the shared test library, and the `NetTiller.Acme.Tests` project anything but `NetTiller.Core` and the test

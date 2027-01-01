@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Ssh.CertificatesAndSigners
+	User and host certificates of two authorities, and a signer of an application's own that keeps a private key to itself.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>Sample: SSH user and host certificates and a custom signer.</Description>
+	</PropertyGroup>
+
+	<ItemGroup Label="Shared Sample Files">
+		<Compile Include="..\Shared\*.cs" Exclude="..\Shared\TempFolder.cs" LinkBase="Shared" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Microsoft.Extensions.Hosting" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\src\ssh\Client\Ssh.Client.csproj" />
+		<ProjectReference Include="..\..\..\src\ssh\Server\Ssh.Server.csproj" />
+		<ProjectReference Include="..\..\..\src\ssh\Server\Policy\Ssh.Server.Policy.csproj" />
+		<ProjectReference Include="..\..\..\src\ssh\Certificates\Ssh.Certificates.csproj" />
+	</ItemGroup>
+
+	<ItemGroup Label="Project Usings">
+		<Using Include="GoldBull.Ssh.Samples" />
+	</ItemGroup>
+</Project>

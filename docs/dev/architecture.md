@@ -37,7 +37,7 @@ src/
 ├── berth/         # The Berth product: throwaway test containers driven through an engine's command line
 └── apps/          # Composition roots only — every project here is runnable (a hosted browser client counts)
 
-samples/           # Demo hosts (Web, Ui: an application on the UI shell), the NetTiller sample (a library of verbs) and its satellites
+samples/           # Demo hosts (Web, Ui: an application on the UI shell), NetTiller and SSH samples (console programs and libraries of verbs)
                    # NetTiller.Sample.Workflow and NetTiller.Sample.DTFx (Abstractions plus Steps or Activities) — not packaged, not part of src/ layering
 test/              # Mirrors src/ 1:1, plus test/architecture — the suite that enforces every rule in this document
 benchmark/         # Mirrors test/: benchmarks of the libraries, run by hand
@@ -440,7 +440,7 @@ the outer project, in `src/` and in `test/`.
 | `NetTiller.Testing` | `NetTiller.Core` only | exactly `Microsoft.Extensions.DependencyInjection.Abstractions`; no framework reference, so no test framework |
 | `NetTiller.Drivers.<Vendor>` | `NetTiller.Core` (required) and `NetTiller.Profiles` | none |
 | `NetTiller.Drivers` (umbrella) | `NetTiller.Core` (required) and vendor projects | none |
-| `samples/NetTiller.Sample` | exactly `NetTiller.Core`, `NetTiller.Profiles`, `NetTiller.Templates.TextExtract` | none |
+| `samples/NetTiller/ThirdPartyExtension` | exactly `NetTiller.Core`, `NetTiller.Profiles`, `NetTiller.Templates.TextExtract` | none |
 
 - `NetTiller.Templates.TextExtract` references `NetTiller.Core` and the foundation `TextExtract` engine, declares one
   package (`Microsoft.Extensions.DependencyInjection.Abstractions`) and embeds no template: the templates are in the
@@ -461,7 +461,7 @@ the outer project, in `src/` and in `test/`.
   the pack core, the pack's abstractions and workflow or orchestration project for that engine, the built-in step or
   activity layer, the NetTiller abstractions of the engine, the engine itself, `NetTiller.Core` and foundation projects
   (`EngineSeamRuleTests`).
-- The sample third-party package (`samples/NetTiller.Sample`) stands on the public surface of the product alone, the
+- The sample third-party package (`samples/NetTiller/ThirdPartyExtension`) stands on the public surface of the product alone, the
   surface a package outside this repository has: no other NetTiller project is in its closure, and its test project
   references only the sample and `NetTiller.TestKit` (`NetTillerStandaloneRuleTests`).
 - Under `src/`, a protocol package `NetTiller.Protocol.<X>` is referenced only by `Apps.*` composition roots and by the

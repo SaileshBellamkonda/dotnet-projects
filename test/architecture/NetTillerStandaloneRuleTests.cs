@@ -50,7 +50,7 @@ namespace GoldBull.Architecture;
 /// <item>the bodies of the workflow and Durable Task layers, found by name (a <c>NetTiller</c> project with a <c>Workflow</c> or <c>DTFx</c> segment that is not a <c>.Steps</c> or <c>.Activities</c> layer: <c>NetTiller.Workflow</c>,
 /// <c>NetTiller.Workflow.Abstractions</c>, <c>NetTiller.DTFx</c>, <c>NetTiller.DTFx.Abstractions</c> and the same layers of every pack, a protocol pack included; only the step layer and the activity layer of a protocol pack, which rule (g) governs, are no bodies), reach neither <c>NetTiller.Core</c>
 /// nor <c>NetTiller.Profiles</c> nor the core of a pack nor a step or activity layer: they work from plain data that the step and activity layers serve (rule (i));</item>
-/// <item>the sample third-party plugin (<c>samples/NetTiller.Sample</c>), which proves that a plugin written outside the product stands on the public surface of the product alone, references exactly
+/// <item>the sample third-party plugin (<c>samples/NetTiller/ThirdPartyExtension</c>), which proves that a plugin written outside the product stands on the public surface of the product alone, references exactly
 /// <c>NetTiller.Core</c>, <c>NetTiller.Profiles</c> and <c>NetTiller.Templates.TextExtract</c> (the core and the two packages whose seams it uses) and declares no package, and its test project references only the sample and the
 /// shared test library and passes the same closure rules as the tests of the two protocol plugins (rule (j)).</item>
 /// </list>
@@ -128,7 +128,7 @@ public partial class NetTillerStandaloneRuleTests
 
 	private const string SAMPLE_NAME = "NetTiller.Sample";
 
-	private const string SAMPLE_PROJECT_PATH = "samples/NetTiller.Sample/NetTiller.Sample.csproj";
+	private const string SAMPLE_PROJECT_PATH = "samples/NetTiller/ThirdPartyExtension/NetTiller.Sample.csproj";
 
 	private const string SAMPLE_TESTS_PATH = "test/nettiller/Samples/NetTiller.Sample.Tests/NetTiller.Sample.Tests.csproj";
 
@@ -265,7 +265,7 @@ public partial class NetTillerStandaloneRuleTests
 			"src/nettiller/NetTiller/bin/Release/readme.txt",
 			"src/nettiller\\Protocol\\Ssh\\NetTiller.Protocol.Ssh.csproj",
 			"src/workflow/Workflow/Workflow.csproj",
-			"samples/NetTiller.Sample/NetTiller.Sample.csproj",
+			"samples/NetTiller/ThirdPartyExtension/NetTiller.Sample.csproj",
 			"src/nettiller/Core/NetTiller.Core.csproj",
 		];
 

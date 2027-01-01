@@ -16,11 +16,11 @@
 	</PropertyGroup>
 
 	<ItemGroup>
-		<ProjectReference Include="..\..\..\src\dtfx\Core\DTFx.Core.csproj" />
+		<ProjectReference Include="..\..\..\..\..\src\dtfx\Core\DTFx.Core.csproj" />
 		<ProjectReference Include="..\Abstractions\NetTiller.Sample.DTFx.Abstractions.csproj" />
-		<ProjectReference Include="..\..\NetTiller.Sample\NetTiller.Sample.csproj" />
-		<ProjectReference Include="..\..\..\src\nettiller\DTFx\Activities\NetTiller.DTFx.Activities.csproj" />
-		<ProjectReference Include="..\..\..\src\nettiller\DTFx\Abstractions\NetTiller.DTFx.Abstractions.csproj" />
-		<ProjectReference Include="..\..\..\src\nettiller\Core\NetTiller.Core.csproj" />
+		<ProjectReference Include="..\..\..\ThirdPartyExtension\NetTiller.Sample.csproj" />
+		<ProjectReference Include="..\..\..\..\..\src\nettiller\DTFx\Activities\NetTiller.DTFx.Activities.csproj" />
+		<ProjectReference Include="..\..\..\..\..\src\nettiller\DTFx\Abstractions\NetTiller.DTFx.Abstractions.csproj" />
+		<ProjectReference Include="..\..\..\..\..\src\nettiller\Core\NetTiller.Core.csproj" />
 	</ItemGroup>
 </Project>

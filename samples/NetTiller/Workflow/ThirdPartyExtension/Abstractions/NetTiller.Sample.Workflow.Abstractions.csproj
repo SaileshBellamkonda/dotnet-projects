@@ -13,6 +13,6 @@
 	</PropertyGroup>
 
 	<ItemGroup>
-		<ProjectReference Include="..\..\..\src\nettiller\Workflow\Abstractions\NetTiller.Workflow.Abstractions.csproj" />
+		<ProjectReference Include="..\..\..\..\..\src\nettiller\Workflow\Abstractions\NetTiller.Workflow.Abstractions.csproj" />
 	</ItemGroup>
 </Project>

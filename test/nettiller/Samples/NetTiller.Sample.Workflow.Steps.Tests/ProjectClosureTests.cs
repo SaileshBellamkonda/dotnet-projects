@@ -38,7 +38,7 @@ public sealed class ProjectClosureTests : IDisposable
 	public void SampleCore_Closure_HoldsNeitherTheWorkflowNorTheDurableTaskEngine()
 	{
 		// Arrange
-		ProjectClosure.Closure closure = Read("samples/NetTiller.Sample/NetTiller.Sample.csproj");
+		ProjectClosure.Closure closure = Read("samples/NetTiller/ThirdPartyExtension/NetTiller.Sample.csproj");
 
 		// Act
 		string[] workflow = ProjectClosure.WithSegment(closure, "Workflow");
@@ -59,7 +59,7 @@ public sealed class ProjectClosureTests : IDisposable
 	public void WorkflowSatellite_Closure_HoldsNoDurableTaskProjectAndNoDurableTaskPackage()
 	{
 		// Arrange
-		ProjectClosure.Closure closure = Read("samples/NetTiller.Sample.Workflow/Steps/NetTiller.Sample.Workflow.Steps.csproj");
+		ProjectClosure.Closure closure = Read("samples/NetTiller/Workflow/ThirdPartyExtension/Steps/NetTiller.Sample.Workflow.Steps.csproj");
 
 		// Act
 		string[] durableTask = ProjectClosure.WithSegment(closure, "DTFx");
@@ -77,7 +77,7 @@ public sealed class ProjectClosureTests : IDisposable
 	public void WorkflowSatellite_Closure_HoldsTheContractsThePackCoreTheFacadeAndTheEngine()
 	{
 		// Arrange
-		ProjectClosure.Closure closure = Read("samples/NetTiller.Sample.Workflow/Steps/NetTiller.Sample.Workflow.Steps.csproj");
+		ProjectClosure.Closure closure = Read("samples/NetTiller/Workflow/ThirdPartyExtension/Steps/NetTiller.Sample.Workflow.Steps.csproj");
 
 		// Act
 		string[] withTheWorkflowSegment = ProjectClosure.WithSegment(closure, "Workflow");
@@ -104,7 +104,7 @@ public sealed class ProjectClosureTests : IDisposable
 	public void WorkflowAbstractions_Closure_HoldsNeitherCoreNorThePackCoreNorTheFacade()
 	{
 		// Arrange
-		ProjectClosure.Closure closure = Read("samples/NetTiller.Sample.Workflow/Abstractions/NetTiller.Sample.Workflow.Abstractions.csproj");
+		ProjectClosure.Closure closure = Read("samples/NetTiller/Workflow/ThirdPartyExtension/Abstractions/NetTiller.Sample.Workflow.Abstractions.csproj");
 
 		// Act
 		string[] projects = [.. closure.Projects];

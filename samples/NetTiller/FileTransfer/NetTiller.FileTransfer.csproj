@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	NetTiller.FileTransfer
+	Uploads and downloads a file over SCP with hash verification, against an OpenSSH server in a throwaway container. Needs a Docker-compatible engine.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>NetTiller file transfer: verified upload and download over SCP against an OpenSSH server in a container.</Description>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\src\nettiller\Core\NetTiller.Core.csproj" />
+		<ProjectReference Include="..\..\..\src\nettiller\Drivers\Linux\NetTiller.Drivers.Linux.csproj" />
+		<ProjectReference Include="..\..\..\src\nettiller\Protocol\Ssh\NetTiller.Protocol.Ssh.csproj" />
+		<ProjectReference Include="..\..\..\src\berth\Core\Berth.csproj" />
+	</ItemGroup>
+</Project>

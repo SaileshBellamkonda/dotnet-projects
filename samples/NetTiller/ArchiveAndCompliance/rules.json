@@ -1,0 +1,33 @@
+{
+	"id": "sample-branch",
+	"version": "1.0",
+	"rules": [
+		{
+			"id": "ssh-version-2",
+			"title": "SSH is set to version 2",
+			"severity": "high",
+			"appliesTo": { "deviceTypes": [ "cisco_ios", "cisco_xe" ] },
+			"check": { "kind": "present", "literal": "ip ssh version 2" },
+			"remediation": "Set 'ip ssh version 2'."
+		},
+		{
+			"id": "logging-host",
+			"title": "Log messages are sent to a server",
+			"severity": "low",
+			"check": { "kind": "present", "literal": "logging host <any>" },
+			"remediation": "Name a log server with 'logging host'."
+		},
+		{
+			"id": "vty-ssh-only",
+			"title": "Virtual terminal lines accept SSH only",
+			"severity": "medium",
+			"check": {
+				"kind": "section",
+				"regex": "^line vty ",
+				"requireSection": true,
+				"checks": [ { "kind": "present", "literal": "transport input ssh" } ]
+			},
+			"remediation": "Set 'transport input ssh' on every virtual terminal line."
+		}
+	]
+}

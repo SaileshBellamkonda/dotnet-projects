@@ -14,11 +14,11 @@
 	</PropertyGroup>
 
 	<ItemGroup>
-		<ProjectReference Include="..\..\..\src\workflow\Workflow\Workflow.csproj" />
+		<ProjectReference Include="..\..\..\..\..\src\workflow\Workflow\Workflow.csproj" />
 		<ProjectReference Include="..\Abstractions\NetTiller.Sample.Workflow.Abstractions.csproj" />
-		<ProjectReference Include="..\..\NetTiller.Sample\NetTiller.Sample.csproj" />
-		<ProjectReference Include="..\..\..\src\nettiller\Workflow\Steps\NetTiller.Workflow.Steps.csproj" />
-		<ProjectReference Include="..\..\..\src\nettiller\Workflow\Abstractions\NetTiller.Workflow.Abstractions.csproj" />
-		<ProjectReference Include="..\..\..\src\nettiller\Core\NetTiller.Core.csproj" />
+		<ProjectReference Include="..\..\..\ThirdPartyExtension\NetTiller.Sample.csproj" />
+		<ProjectReference Include="..\..\..\..\..\src\nettiller\Workflow\Steps\NetTiller.Workflow.Steps.csproj" />
+		<ProjectReference Include="..\..\..\..\..\src\nettiller\Workflow\Abstractions\NetTiller.Workflow.Abstractions.csproj" />
+		<ProjectReference Include="..\..\..\..\..\src\nettiller\Core\NetTiller.Core.csproj" />
 	</ItemGroup>
 </Project>

@@ -74,4 +74,17 @@ public static class SampleBuilderExtensions
 		SshFeatureOperations.RequireContract(scope, SampleNames.OWNER, SampleNames.BUILT_FOR_CONTRACT);
 		return scope.AddAuditSink(SampleNames.OWNER, SampleNames.AUDIT_SINK, sink);
 	}
+
+	/// <summary>Adds the sample middleware, which refuses a command line that holds a control character.</summary>
+	/// <remarks>
+	/// It is a server middleware, so it is not part of <see cref="AddSample{TBuilder}"/>, which takes a builder of either
+	/// side. An application orders it by the name <c>OWNER/COMMAND_MIDDLEWARE</c> of <see cref="SampleNames"/>.
+	/// </remarks>
+	/// <param name="builder">The builder.</param>
+	/// <returns><paramref name="builder"/>.</returns>
+	public static ISshServerBuilder AddSampleCommandMiddleware(this ISshServerBuilder builder)
+	{
+		SshFeatureOperations.RequireContract(builder, SampleNames.OWNER, SampleNames.BUILT_FOR_CONTRACT);
+		return builder.AddMiddleware(SampleNames.OWNER, SampleNames.COMMAND_MIDDLEWARE, new SampleCommandMiddleware());
+	}
 }

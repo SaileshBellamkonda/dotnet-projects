@@ -2,7 +2,7 @@
 
 #### A third-party package: the sample
 
-`samples/NetTiller.Sample`
+`samples/NetTiller/ThirdPartyExtension`
 is a set of verbs written the way a package outside this repository writes them, to prove that the public surface of the
 product is enough for the seams it shows and to show the shape. It references `NetTiller.Core`, `NetTiller.Profiles` and
 `NetTiller.Templates.TextExtract` (the core and the two packages whose seams it uses) and nothing else, declares no package
@@ -336,7 +336,7 @@ Each budget below is pinned by `test/architecture` (the repository's other budge
 | `NetTiller.Testing` | `NetTiller.Core` only | exactly `Microsoft.Extensions.DependencyInjection.Abstractions`; no framework reference and no test framework |
 | `NetTiller.Drivers.<Vendor>` | `NetTiller.Core` (required) and `NetTiller.Profiles` | none (`VendorDriverRuleTests`) |
 | `NetTiller.Drivers` | `NetTiller.Core` and vendor projects | none; under `src/` only an `Apps.*` project may reference it |
-| `samples/NetTiller.Sample` | exactly `NetTiller.Core`, `NetTiller.Profiles`, `NetTiller.Templates.TextExtract` | none |
+| `samples/NetTiller/ThirdPartyExtension` | exactly `NetTiller.Core`, `NetTiller.Profiles`, `NetTiller.Templates.TextExtract` | none |
 
 #### InternalsVisibleTo grants
 

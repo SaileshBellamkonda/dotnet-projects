@@ -155,7 +155,7 @@ succeeded.
 A pack outside NetTiller registers its activities with `AddContributedActivities` and its orchestrations with
 `AddContributedOrchestrations`, which check the name policy at registration and name the package on a clash, and runs
 device work through `DeviceActivityRunner.RunAsync`. The rules and limits are in the
-[satellite guide](../nettiller/18-satellite-authoring.md#18-satellite-authoring-guide); `samples/NetTiller.Sample.DTFx` is the example.
+[satellite guide](../nettiller/18-satellite-authoring.md#18-satellite-authoring-guide); `samples/NetTiller/DTFx/ThirdPartyExtension` is the example.
 
 An orchestration class is registered with `AddAnnotatedOrchestrationsFrom(typeof(MyOrchestration))` from the LLL worker.
 The data, mail and SSH libraries share one shape: a public interface, an internal implementation, one extension, and an

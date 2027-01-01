@@ -21,6 +21,21 @@ written from published specifications. The targets are linux-x64 and win-x64, wi
 | Draft features and their diagnostic ids | [Experimental SSH features](experimental.md) |
 | Generate keys, transfer files and serve from a shell | [SSH command-line tool](cli.md) |
 
+## Samples
+
+Console programs that run a server and a client on the loopback address, and two extension libraries.
+
+| Sample | Shows |
+|---|---|
+| `samples/Ssh/QuickStart` | A server with public key login and a client that runs a command |
+| `samples/Ssh/Middleware` | Middleware on both sides: logging, a limit, refused commands and their audit |
+| `samples/Ssh/Sftp` | Upload, listing and download under path rules |
+| `samples/Ssh/Tunnels` | Local, remote, SOCKS5 and jump host forwarding |
+| `samples/Ssh/CertificatesAndSigners` | User and host certificates and a signer of your own |
+| `samples/Ssh/AuditAndRecording` | A chained audit trail, its verification and session recording |
+| `samples/Ssh/ThirdPartyExtension` | A library that adds a cipher, a subsystem, forwarding, an audit sink and middleware |
+| `samples/Ssh/BouncyCastleAlgorithms` | A library that adds a cipher on the primitives of another package |
+
 ## Algorithms
 
 The libraries use only what the .NET class library provides:
