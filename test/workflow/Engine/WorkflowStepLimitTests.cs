@@ -263,7 +263,8 @@ public sealed class WorkflowStepLimitTests
 		Assert.Equal(KEY, message.FairnessKey);
 
 		WorkflowMessage payload = (WorkflowMessage)JsonPayloadSerializer.Default.Deserialize(message.Payload, typeof(WorkflowMessage))!;
-		foreach (StepScheduledRecord recorded in new[] { Assert.IsType<StepScheduledRecord>(payload.Event), Assert.Single(History(checkpoint).OfType<StepScheduledRecord>()) })
+		StepScheduledRecord[] recordings = [Assert.IsType<StepScheduledRecord>(payload.Event), Assert.Single(History(checkpoint).OfType<StepScheduledRecord>())];
+		foreach (StepScheduledRecord recorded in recordings)
 		{
 			Assert.Equal(_limit, recorded.Limit);
 			Assert.Equal(priority, recorded.Priority);

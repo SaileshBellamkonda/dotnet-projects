@@ -72,11 +72,11 @@ public sealed partial class PostgreSqlLimitRoutineTests
 	{
 		await UseDatabaseAsync().ConfigureAwait(true);
 		await SetRateAsync(burst: 1).ConfigureAwait(true);
-		await QueueStepsAsync([.. Enumerable.Range(1, 25).SelectMany(key => new[]
-		{
-			new Step($"first-{key:D2}", "api", $"{key:D2}"),
-			new Step($"second-{key:D2}", "api", $"{key:D2}"),
-		})]).ConfigureAwait(true);
+		await QueueStepsAsync([.. Enumerable.Range(1, 25).SelectMany<int, Step>(key =>
+		[
+			new($"first-{key:D2}", "api", $"{key:D2}"),
+			new($"second-{key:D2}", "api", $"{key:D2}"),
+		])]).ConfigureAwait(true);
 		await ExecuteAsync($"DELETE FROM workflow.step_messages WHERE hub = '{_hub}' AND payload LIKE 'first-%'").ConfigureAwait(true);
 		await ExecuteAsync($"UPDATE workflow.limit_keys SET next_token_at = CURRENT_TIMESTAMP, wake_at = CURRENT_TIMESTAMP - limit_key::INTEGER * INTERVAL '1 second' WHERE hub = '{_hub}'").ConfigureAwait(true);
 

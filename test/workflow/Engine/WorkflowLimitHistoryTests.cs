@@ -47,7 +47,8 @@ public sealed class WorkflowLimitHistoryTests
 		SubWorkflowCreatedRecord child = new() { EventId = 1, FairnessKey = string.Empty };
 
 		Assert.Null(step.Priority);
-		foreach (WorkflowEvent record in new WorkflowEvent[] { step, started, child })
+		WorkflowEvent[] records = [step, started, child];
+		foreach (WorkflowEvent record in records)
 		{
 			string json = Write(record);
 			Assert.DoesNotContain("priority", json, StringComparison.Ordinal);
