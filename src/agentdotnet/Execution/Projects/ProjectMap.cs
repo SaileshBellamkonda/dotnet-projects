@@ -7,6 +7,7 @@ using System.Collections.Concurrent;
 
 using GoldBull.AgentDotNet.Execution.Changes;
 using GoldBull.AgentDotNet.Execution.Diagnostics;
+using GoldBull.AgentDotNet.Selection;
 
 using Microsoft.Build.Construction;
 using Microsoft.Build.Evaluation;
@@ -39,6 +40,11 @@ public sealed class ProjectMap
 	private readonly Dictionary<string, HashSet<string>> _folders = new(PathResolver.Comparer);
 	private readonly Dictionary<string, HashSet<string>> _dependants = new(PathResolver.Comparer);
 	private readonly SortedSet<string> _projects = new(StringComparer.Ordinal);
+	private readonly HashSet<string> _tests = new(PathResolver.Comparer);
+	private readonly HashSet<string> _declaredNotTests = new(PathResolver.Comparer);
+	private readonly List<(string Project, string AssetsFile, string[] Packages)> _restores = [];
+	private HashSet<string>? _unrestored;
+	private HashSet<string>? _mayMissPackages;
 	private readonly List<ProjectLoadFailure> _failures = [];
 
 	private ProjectMap(string root) => _root = root;
@@ -124,25 +130,107 @@ public sealed class ProjectMap
 		return new AffectedProjects(projects, [.. unowned], Failures);
 	}
 
+	/// <summary>Gets the projects that own a file, in ordinal order.</summary>
+	internal IReadOnlyList<string> FindOwners(string file) => [.. OwnersOf(file).Order(StringComparer.Ordinal)];
+
+	/// <summary>Gets the projects that reference a project directly, in ordinal order.</summary>
+	internal IReadOnlyList<string> DependantsOf(string project)
+		=> [.. _dependants.GetValueOrDefault(project, []).Order(StringComparer.Ordinal)];
+
+	/// <summary>Determines whether the evaluation marks a project as a test project.</summary>
+	internal bool IsTestProject(string project) => _tests.Contains(project);
+
+	/// <summary>Determines whether a project is a test project, or cannot be told apart from one.</summary>
+	/// <remarks>A package of a referenced project can be what marks a test project, so its restore counts too.</remarks>
+	internal bool MayBeTestProject(string project)
+	{
+		if (_tests.Contains(project) || _failures.Any(failure => PathResolver.Comparer.Equals(failure.ProjectPath, project)))
+		{
+			return true;
+		}
+
+		_mayMissPackages ??= FindDependantsOfUnrestored();
+		return _mayMissPackages.Contains(project) && !_declaredNotTests.Contains(project);
+	}
+
+	private HashSet<string> FindDependantsOfUnrestored()
+	{
+		Queue<string> pending = new(_projects.Where(NeedsRestore));
+		HashSet<string> found = new(pending, PathResolver.Comparer);
+		while (pending.TryDequeue(out string? project))
+		{
+			foreach (string dependant in DependantsOf(project).Where(found.Add))
+			{
+				pending.Enqueue(dependant);
+			}
+		}
+
+		return found;
+	}
+
+	/// <summary>Determines whether a package of a project is not restored, so that its properties are missing.</summary>
+	internal bool NeedsRestore(string project)
+	{
+		_unrestored ??= FindUnrestored();
+		return _unrestored.Contains(project);
+	}
+
+	private HashSet<string> FindUnrestored()
+	{
+		Dictionary<string, HashSet<string>?> restored = new(PathResolver.Comparer);
+		HashSet<string> unrestored = new(PathResolver.Comparer);
+		foreach ((string project, string assetsFile, string[] packages) in _restores)
+		{
+			if (!restored.TryGetValue(assetsFile, out HashSet<string>? libraries))
+			{
+				restored.Add(assetsFile, libraries = ReadLibraries(assetsFile));
+			}
+
+			if (libraries is null || !packages.All(libraries.Contains))
+			{
+				unrestored.Add(project);
+			}
+		}
+
+		return unrestored;
+	}
+
+	private static HashSet<string>? ReadLibraries(string assetsFile)
+	{
+		try
+		{
+			using JsonDocument assets = JsonDocument.Parse(File.ReadAllBytes(assetsFile));
+			return assets.RootElement.GetProperty("libraries").EnumerateObject()
+				.Select(static library => library.Name.Split('/')[0])
+				.ToHashSet(StringComparer.OrdinalIgnoreCase);
+		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException or JsonException or KeyNotFoundException or InvalidOperationException)
+		{
+			return null;
+		}
+	}
+
+	// A file that is gone has left the items that a wildcard gave it, so its folder speaks for it too.
 	private HashSet<string> OwnersOf(string file)
 	{
-		if (_owners.TryGetValue(file, out HashSet<string>? named))
+		bool gone = !File.Exists(file);
+		HashSet<string> named = _owners.GetValueOrDefault(file, []);
+		if (named.Count > 0 && !gone)
 		{
 			return named;
 		}
 
-		bool gone = !File.Exists(file);
 		for (string? folder = Path.GetDirectoryName(file); folder is not null && IsInside(folder); folder = Path.GetDirectoryName(folder))
 		{
 			if (_folders.TryGetValue(folder, out HashSet<string>? projects))
 			{
 				return gone || projects.Any(project => _failures.Any(failure => PathResolver.Comparer.Equals(failure.ProjectPath, project)))
-					? projects
-					: [];
+					? [.. named, .. projects]
+					: named;
 			}
 		}
 
-		return [];
+		return named;
 	}
 
 	private void Spread(string owner, string file, Dictionary<string, SortedSet<string>> affected)
@@ -227,6 +315,7 @@ public sealed class ProjectMap
 			_projects.Add(project);
 			Link(_folders, Path.GetDirectoryName(project)!, project);
 			Link(_owners, project, project);
+			AddTestFacts(project, instance);
 
 			IEnumerable<string> files = instance.ImportPaths.Concat(
 				_itemTypes.SelectMany(instance.GetItems).Select(static item => item.GetMetadataValue("FullPath")));
@@ -235,15 +324,35 @@ public sealed class ProjectMap
 				Link(_owners, file, project);
 			}
 
-			// The frameworks of a multi-targeted project are nodes of the same path.
-			foreach (ProjectGraphNode reference in node.ProjectReferences)
+			// The declared items, not the edges of the node: the SDK makes the graph add every transitive reference as a
+			// direct one. The frameworks of a multi-targeted project are nodes of the same path.
+			foreach (ProjectItemInstance reference in instance.GetItems("ProjectReference"))
 			{
-				string referenced = resolver.Resolve(reference.ProjectInstance.FullPath);
+				string referenced = resolver.Resolve(reference.GetMetadataValue("FullPath"));
 				if (!PathResolver.Comparer.Equals(referenced, project))
 				{
 					Link(_dependants, referenced, project);
 				}
 			}
+		}
+	}
+
+	private void AddTestFacts(string project, ProjectInstance instance)
+	{
+		string declared = instance.GetPropertyValue("IsTestProject");
+		if (TestProjectRule.IsTestProject(declared, instance.GetPropertyValue("IsTestingPlatformApplication")))
+		{
+			_ = _tests.Add(project);
+		}
+		else if (string.Equals(declared, bool.FalseString, StringComparison.OrdinalIgnoreCase))
+		{
+			_ = _declaredNotTests.Add(project);
+		}
+
+		string[] packages = [.. instance.GetItems("PackageReference").Select(static item => item.EvaluatedInclude)];
+		if (packages.Length > 0)
+		{
+			_restores.Add((project, instance.GetPropertyValue("ProjectAssetsFile"), packages));
 		}
 	}
 
