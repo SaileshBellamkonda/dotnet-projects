@@ -30,9 +30,23 @@
       "test/ssh/Server/TestKit/Ssh.Server.TestKit.csproj"
     ],
     "assetHosts": [
+      "src/dashboards/Ui/Dashboards.Ui.csproj",
       "src/foundation/Ui/Shell/Ui.Shell.csproj",
       "src/foundation/Ui/Ui.csproj",
+      "src/logmgmt/Ui/LogMgmt.Ui.csproj",
+      "src/opsrotaplus/Ui/OpsRotaPlus.Ui.csproj",
       "src/workflow/Ui/Workflow.Ui.csproj"
+    ],
+    "logmgmtHosts": [
+      "samples/LogMgmt/SearchPortal/LogMgmt.SearchPortal.csproj"
+    ],
+    "opsrotaplusHosts": [
+      "samples/OpsRotaPlus/ConsoleHost/OpsRotaPlus.ConsoleHost.csproj",
+      "samples/OpsRotaPlus/CustomNotifier/OpsRotaPlus.CustomNotifier.csproj",
+      "samples/OpsRotaPlus/Workflow/AlertSources/OpsRotaPlus.Workflow.AlertSources.csproj",
+      "samples/OpsRotaPlus/Workflow/EscalationHost/OpsRotaPlus.Workflow.EscalationHost.csproj",
+      "samples/OpsRotaPlus/Workflow/TicketSla/OpsRotaPlus.Workflow.TicketSla.csproj",
+      "src/apps/OpsRotaPlus/Server/Apps.OpsRotaPlus.Server.csproj"
     ],
     "workflowHosts": [
       "src/apps/Workflow/Server/Apps.Workflow.Server.csproj",
@@ -68,7 +82,9 @@
       "assetHosts"
     ],
     "opsrotaplus": [
-      "testLibraries"
+      "testLibraries",
+      "opsrotaplusHosts",
+      "assetHosts"
     ],
     "ssh": [
       "testLibraries",
@@ -111,7 +127,9 @@
       "testLibraries"
     ],
     "dtfx-logmgmt-servicenow": [
-      "testLibraries"
+      "testLibraries",
+      "logmgmtHosts",
+      "assetHosts"
     ]
   },
   "groups": [
