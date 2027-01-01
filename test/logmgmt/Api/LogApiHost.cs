@@ -24,6 +24,9 @@ namespace GoldBull.LogMgmt.Api;
 internal sealed class LogApiHost : IAsyncDisposable
 {
 	public const string SUBJECT_HEADER = "X-Test-Subject";
+
+	/// <summary>A subject that signs the caller in without any claim that names them.</summary>
+	public const string NO_NAME = "-";
 	public const string SCOPE_HEADER = "X-Test-Scopes";
 	public const string APPLICATIONS_HEADER = "X-Test-Applications";
 
@@ -155,7 +158,7 @@ internal sealed class LogApiHost : IAsyncDisposable
 
 			ClaimsIdentity identity = new(
 				[
-					new Claim("sub", subject.ToString()),
+					new Claim(subject.ToString() == NO_NAME ? "unnamed" : "sub", subject.ToString()),
 					new Claim("scope", Request.Headers[SCOPE_HEADER].ToString()),
 					new Claim("applications", Request.Headers[APPLICATIONS_HEADER].ToString()),
 				],

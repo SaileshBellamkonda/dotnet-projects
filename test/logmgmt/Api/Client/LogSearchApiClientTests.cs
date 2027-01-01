@@ -137,6 +137,71 @@ public sealed class LogSearchApiClientTests
 		Assert.Equal([new DateOnly(2026, 1, 1)], response.Content!.DroppedMonths);
 	}
 
+	[Fact]
+	public async Task HoldClient_Registered_IsConfiguredAndReadsTheHoldsAsync()
+	{
+		using StubHandler stub = new("[]");
+		ServiceCollection services = new();
+		services.AddLogMgmtHoldApiClient(new Uri("https://logs.example.com"), static client => client.DefaultRequestHeaders.Add("X-Configured", "yes"))
+			.ConfigurePrimaryHttpMessageHandler(() => stub);
+		using ServiceProvider provider = services.BuildServiceProvider();
+
+		using ApiResponse<IReadOnlyList<LogHoldResponse>> response = await provider.GetRequiredService<ILogHoldApiClient>()
+			.ListHoldsAsync(cancellationToken: Token).ConfigureAwait(true);
+
+		Assert.Equal((HttpMethod.Get, "/logmgmt/v1/holds", "yes"), (stub.Method, stub.Uri!.AbsolutePath, stub.Configured));
+		Assert.Empty(response.Content!);
+	}
+
+	[Fact]
+	public async Task ExportClient_Registered_IsConfiguredAndReadsTheRunAsync()
+	{
+		using StubHandler stub = new("""{"sent":2,"more":false}""");
+		ServiceCollection services = new();
+		services.AddLogMgmtExportApiClient(new Uri("https://logs.example.com"), static client => client.DefaultRequestHeaders.Add("X-Configured", "yes"))
+			.ConfigurePrimaryHttpMessageHandler(() => stub);
+		using ServiceProvider provider = services.BuildServiceProvider();
+
+		using ApiResponse<LogExportResponse> response = await provider.GetRequiredService<ILogExportApiClient>()
+			.ExportAsync(new LogExportRequest { Destination = "siem" }, Token).ConfigureAwait(true);
+
+		Assert.Equal((HttpMethod.Post, "/logmgmt/v1/exports", "yes"), (stub.Method, stub.Uri!.AbsolutePath, stub.Configured));
+		Assert.Equal((2, false), (response.Content!.Sent, response.Content.More));
+		Assert.Empty(response.Content.Rejections);
+		Assert.Empty(response.Content.TooLarge);
+		Assert.Null(response.Content.Cursor);
+		Assert.Null(response.Content.Failure);
+	}
+
+	[Fact]
+	public async Task SearchClient_Registered_AppliesTheHostConfigurationAsync()
+	{
+		using StubHandler stub = new("""{"entries":[]}""");
+		ServiceCollection services = new();
+		services.AddLogMgmtApiClient(new Uri("https://logs.example.com"), static client => client.DefaultRequestHeaders.Add("X-Configured", "yes"))
+			.ConfigurePrimaryHttpMessageHandler(() => stub);
+		using ServiceProvider provider = services.BuildServiceProvider();
+
+		using ApiResponse<LogPageResponse> response = await provider.GetRequiredService<ILogSearchApiClient>()
+			.SearchAsync(new LogSearchRequest { From = DateTimeOffset.UnixEpoch, To = DateTimeOffset.UnixEpoch.AddDays(1) }, Token).ConfigureAwait(true);
+
+		Assert.Equal("yes", stub.Configured);
+	}
+
+	[Fact]
+	public async Task Factory_MakesEveryClientOverAGivenHttpClientAsync()
+	{
+		using StubHandler stub = new("[]");
+		using HttpClient http = new(stub, disposeHandler: false) { BaseAddress = new Uri("https://logs.example.com") };
+
+		using ApiResponse<IReadOnlyList<LogHoldResponse>> holds = await LogMgmtApiClientFactory.CreateHoldClient(http)
+			.ListHoldsAsync(includeReleased: true, Token).ConfigureAwait(true);
+
+		Assert.Equal("?includeReleased=True", stub.Uri!.Query, ignoreCase: true);
+		Assert.NotNull(LogMgmtApiClientFactory.Create(http));
+		Assert.NotNull(LogMgmtApiClientFactory.CreateExportClient(http));
+	}
+
 	private static ServiceProvider Provider(StubHandler stub, string baseAddress)
 	{
 		ServiceCollection services = new();
@@ -153,10 +218,13 @@ public sealed class LogSearchApiClientTests
 
 		public string? Body { get; private set; }
 
+		public string? Configured { get; private set; }
+
 		protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
 		{
 			Method = request.Method;
 			Uri = request.RequestUri;
+			Configured = request.Headers.TryGetValues("X-Configured", out IEnumerable<string>? values) ? string.Join(',', values) : null;
 			Body = request.Content is null ? null : await request.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
 
 			return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(response, Encoding.UTF8, "application/json") };

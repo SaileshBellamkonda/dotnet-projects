@@ -191,6 +191,43 @@ public sealed class OtlpSenderTests
 		await Assert.ThrowsAsync<LogExportException>(() => receiver.SendAsync(Entries(1)));
 	}
 
+	[Fact]
+	public async Task Send_AReceiverThatDoesNotAnswerInTime_IsAskedAgainAsync()
+	{
+		using Receiver receiver = new();
+		receiver.Answers.Enqueue(static () => throw new TaskCanceledException());
+
+		LogExportSendResult result = await receiver.SendAsync(Entries(1));
+
+		Assert.Equal((1, 2), (result.Sent, receiver.Requests.Count));
+	}
+
+	[Fact]
+	public async Task Send_APauseNamedAsADate_IsWaitedForAsync()
+	{
+		using Receiver receiver = new();
+		receiver.Answers.Enqueue(static () =>
+		{
+			HttpResponseMessage response = new(HttpStatusCode.TooManyRequests);
+			response.Headers.RetryAfter = new System.Net.Http.Headers.RetryConditionHeaderValue(DateTimeOffset.UtcNow);
+
+			return response;
+		});
+
+		LogExportSendResult result = await receiver.SendAsync(Entries(1));
+
+		Assert.Equal((1, 2), (result.Sent, receiver.Requests.Count));
+	}
+
+	[Fact]
+	public async Task Send_AnAnswerWithoutAContentType_IsRefusedAsync()
+	{
+		using Receiver receiver = new();
+		receiver.Answers.Enqueue(static () => Ok("{}", contentType: null));
+
+		await Assert.ThrowsAsync<LogExportException>(() => receiver.SendAsync(Entries(1)));
+	}
+
 	private static List<LogExportEntry> Entries(int count)
 		=> [.. Enumerable.Range(1, count).Select(static number => OtlpMappingTests.Entry(OtlpMappingTests.Record() with { Id = new Guid(number, 0, 0, new byte[8]) }))];
 

@@ -109,6 +109,23 @@ public sealed class OtlpMappingTests
 
 	internal static LogExportEntry Entry(LogRecord record) => new() { Record = record, ReceivedAt = new DateTimeOffset(2020, 1, 1, 0, 0, 1, TimeSpan.Zero) };
 
+	[Theory]
+	[InlineData("Trace", 1)]
+	[InlineData("Debug", 5)]
+	[InlineData("Information", 9)]
+	[InlineData("Warning", 13)]
+	[InlineData("Error", 17)]
+	[InlineData("Critical", 21)]
+	[InlineData("Loud", 0)]
+	public void Record_NumbersEachLevel(string level, int severity)
+	{
+		using JsonDocument json = Map(Record() with { Level = level });
+
+		int written = json.RootElement.TryGetProperty("severityNumber", out JsonElement number) ? number.GetInt32() : 0;
+
+		Assert.Equal(severity, written);
+	}
+
 	private static JsonDocument Map(LogRecord record) => JsonDocument.Parse(OtlpMapper.Record(Entry(record)));
 
 	private static List<(string Key, string Value)> Attributes(JsonElement record)

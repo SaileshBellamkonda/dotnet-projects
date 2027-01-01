@@ -69,9 +69,12 @@ internal sealed class FakeLogQueryAuditStore : ILogQueryAuditStore
 
 	public bool Fails { get; set; }
 
+	/// <summary>How many records are taken before every later one fails.</summary>
+	public int FailsAfter { get; set; } = int.MaxValue;
+
 	public Task RecordAsync(LogQueryAudit audit, CancellationToken cancellationToken = default)
 	{
-		if (Fails)
+		if (Fails || Audits.Count >= FailsAfter)
 		{
 			throw new InvalidOperationException("The audit cannot be stored.");
 		}
