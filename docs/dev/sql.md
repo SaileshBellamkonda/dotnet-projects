@@ -261,7 +261,7 @@ already.
 
 | Lock | First key | Shared | Exclusive |
 |---|---|---|---|
-| Step lock | `2003200115` | `sp_lock_step_hub`: a checkpoint that queues steps, a completion of a limited or capped step, a replacing create, `sp_admit_waiting_steps`. `sp_lock_release_hubs`: entity cleanup and purges, for every such hub before any row. `fn_claim_step` only tries it, before a rate refill and before it moves due steps into the ready set | `sp_lock_limit_hub`, for every change of a limit, a fairness key or the fairness settings, and `sp_delete_hub` |
+| Step lock | `2003200115` | `sp_lock_step_hub`: a checkpoint that queues steps, a completion of a step that has a limit, or of any step in a hub with a cap or weighted order, a replacing create, `sp_admit_waiting_steps`. `sp_lock_release_hubs`: entity cleanup and purges, for every such hub before any row. `fn_claim_step` only tries it, before a rate refill and before it moves due steps into the ready set | `sp_lock_limit_hub`, for every change of a limit, a fairness key or the fairness settings, and `sp_delete_hub` |
 | Writer lock | `2003200119` | every caller of `sp_lock_hub` | `sp_delete_hub` |
 
 The second key is `(hashtextextended(hub, 0) % 2147483647)::INTEGER`. Two hubs with the same value only wait for each
