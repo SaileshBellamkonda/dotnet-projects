@@ -11,6 +11,9 @@ namespace GoldBull.AgentDotNet.Analyzers;
 [SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 public sealed class ReleaseTrackingTests
 {
+	private static IEnumerable<DiagnosticDescriptor> Rules =>
+		[.. new EffectAnalyzer().SupportedDiagnostics, .. new FireAndForgetAnalyzer().SupportedDiagnostics];
+
 	[Fact]
 	public void ReleaseRows_MatchTheSupportedDiagnostics()
 	{
@@ -25,7 +28,7 @@ public sealed class ReleaseTrackingTests
 
 		List<string> rules =
 		[
-			.. new EffectAnalyzer().SupportedDiagnostics
+			.. Rules
 				.Select(static rule => $"{rule.Id}|{rule.Category}|{rule.DefaultSeverity}")
 				.Order(StringComparer.Ordinal),
 		];
@@ -34,7 +37,7 @@ public sealed class ReleaseTrackingTests
 	}
 
 	[Fact]
-	public void Rules_AreWarningsOfTheProductWithoutAHelpLink() => Assert.All(new EffectAnalyzer().SupportedDiagnostics, static rule =>
+	public void Rules_AreWarningsOfTheProductWithoutAHelpLink() => Assert.All(Rules, static rule =>
 	{
 		Assert.Equal(("GoldBull.AgentDotNet", DiagnosticSeverity.Warning, true), (rule.Category, rule.DefaultSeverity, rule.IsEnabledByDefault));
 		Assert.Empty(rule.HelpLinkUri);

@@ -20,6 +20,14 @@ internal static class DiagnosticDescriptors
 		"Undeclared effect",
 		"'{0}' has the effect {1}, which the declaration on '{2}' does not list");
 
+	/// <summary>
+	/// GBAG101: a task is neither awaited nor handed on.
+	/// </summary>
+	public static readonly DiagnosticDescriptor FireAndForget = Create(
+		"GBAG101",
+		"Fire-and-forget task",
+		"This task is neither awaited nor handed on, so nothing observes its failure");
+
 	private static DiagnosticDescriptor Create(string id, string title, string messageFormat)
 		=> new(id, title, messageFormat, CATEGORY, DiagnosticSeverity.Warning, isEnabledByDefault: true);
 }

@@ -13,6 +13,8 @@
 		<ProjectReference Include="..\..\..\src\agentdotnet\Analyzers\AgentDotNet.Analyzers.csproj" />
 		<!-- The attributes the compiled test sources use, so the analyzers see the real ones. -->
 		<ProjectReference Include="..\..\..\src\agentdotnet\Annotations\AgentDotNet.Annotations.csproj" />
+		<!-- The real TaskScope, which the concurrency rules match by name. -->
+		<ProjectReference Include="..\..\..\src\agentdotnet\Concurrency\AgentDotNet.Concurrency.csproj" />
 	</ItemGroup>
 
 	<ItemGroup Label="Release Tracking">

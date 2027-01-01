@@ -33,6 +33,7 @@ internal static class AnalyzerHarness
 		using System.Security.Cryptography;
 		using System.Threading.Tasks;
 		using GoldBull.AgentDotNet.Annotations;
+		using GoldBull.AgentDotNet.Concurrency;
 
 		""";
 
@@ -46,7 +47,21 @@ internal static class AnalyzerHarness
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="Task{TResult}"/> that returns one finding per diagnostic, in source order.</returns>
 	/// <exception cref="InvalidOperationException">Thrown when the source does not compile or the analyzer throws.</exception>
-	public static async Task<IReadOnlyList<Finding>> AnalyzeAsync(DiagnosticAnalyzer analyzer, string source, CancellationToken cancellationToken = default)
+	public static Task<IReadOnlyList<Finding>> AnalyzeAsync(DiagnosticAnalyzer analyzer, string source, CancellationToken cancellationToken = default) =>
+		RunAsync(analyzer, source, includeUnawaitedCallWarnings: false, cancellationToken);
+
+	/// <summary>
+	/// Compiles a source file and returns the diagnostics of the analyzer together with the compiler's CS4014 warnings.
+	/// </summary>
+	/// <param name="analyzer">The analyzer to run.</param>
+	/// <param name="source">The C# source without using directives.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+	/// <returns>A <see cref="Task{TResult}"/> that returns one finding per diagnostic, in source order.</returns>
+	/// <exception cref="InvalidOperationException">Thrown when the source does not compile or the analyzer throws.</exception>
+	public static Task<IReadOnlyList<Finding>> AnalyzeWithUnawaitedCallWarningsAsync(DiagnosticAnalyzer analyzer, string source, CancellationToken cancellationToken = default) =>
+		RunAsync(analyzer, source, includeUnawaitedCallWarnings: true, cancellationToken);
+
+	private static async Task<IReadOnlyList<Finding>> RunAsync(DiagnosticAnalyzer analyzer, string source, bool includeUnawaitedCallWarnings, CancellationToken cancellationToken)
 	{
 		CSharpCompilation compilation = CSharpCompilation.Create(
 			"AnalyzerTests",
@@ -75,6 +90,11 @@ internal static class AnalyzerHarness
 		if (failures.Count > 0)
 		{
 			throw new InvalidOperationException("The analyzer threw: " + failures[0]);
+		}
+
+		if (includeUnawaitedCallWarnings)
+		{
+			diagnostics = diagnostics.AddRange(compilation.GetDiagnostics(cancellationToken).Where(static diagnostic => diagnostic.Id == "CS4014"));
 		}
 
 		return

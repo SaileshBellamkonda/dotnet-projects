@@ -4,3 +4,4 @@
 Rule ID | Category | Severity | Notes
 --------|----------|----------|-------
 GBAG001 | GoldBull.AgentDotNet | Warning | Undeclared effect
+GBAG101 | GoldBull.AgentDotNet | Warning | Fire-and-forget task
