@@ -194,7 +194,7 @@ VyOS and RouterOS images above, whose tests skip.
 #### Job timeouts
 
 A job that hangs holds one of the runners that the account may use at once, so every job ends soon after the time it
-normally takes: its latest measured run, rounded up to a whole minute, plus five.
+normally takes: its latest measured run, rounded up to a whole minute, plus twenty.
 
 - A group sets `timeout` for its Linux job and `windowsJobTimeout` for its Windows job; a runtime of `runtimes` sets its
   own `timeout`. `Get-CiMatrix.ps1` fails when one is missing. The workflows set the limits of the other jobs.

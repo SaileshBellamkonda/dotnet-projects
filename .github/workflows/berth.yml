@@ -42,7 +42,7 @@ jobs:
   prepare:
     name: Prepare
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 20
     outputs:
       linux-runtimes: ${{ steps.matrix.outputs.linux-runtimes }}
       windows-runtimes: ${{ steps.matrix.outputs.windows-runtimes }}
@@ -76,7 +76,7 @@ jobs:
     name: Berth (docker, Ubuntu)
     needs: build-linux
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
