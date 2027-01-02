@@ -71,6 +71,20 @@ public sealed class LogRetentionPageTests : LogUiTestContext
 	}
 
 	[Fact]
+	public void Release_UnreachableApi_AsksToCheckTheList()
+	{
+		IRenderedComponent<LogRetention> cut = Opened();
+		cut.Find("[data-testid=lm-release]").Click();
+		cut.Find("[data-testid=lm-release-reason]").Input("case closed");
+		Api.Fail();
+
+		cut.Find("[data-testid=lm-release-confirm]").Click();
+
+		cut.WaitForAssertion(() => Assert.Contains("Check the list", cut.Find("[data-testid=lm-invalid]").TextContent, StringComparison.Ordinal));
+		Assert.NotEmpty(cut.FindAll("[data-testid=lm-release]"));
+	}
+
+	[Fact]
 	public void Release_Cancelled_SendsNothing()
 	{
 		IRenderedComponent<LogRetention> cut = Opened();

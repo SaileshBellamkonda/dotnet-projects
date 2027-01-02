@@ -13,6 +13,9 @@ namespace GoldBull.LogMgmt.Ui.Pages;
 /// <summary>Shows the legal holds and the monthly partitions, and places and releases holds.</summary>
 public sealed partial class LogRetention : IDisposable
 {
+	// A change that got no answer may still have been made.
+	private const string UNREACHABLE = "The log API could not be reached. Check the list before you try again.";
+
 	private readonly CancellationTokenSource _disposed = new();
 
 	private IReadOnlyList<LogHoldResponse>? _holds;
@@ -135,7 +138,7 @@ public sealed partial class LogRetention : IDisposable
 			using ApiResponse<LogHoldPlacementResponse> response = await Client.PlaceHoldAsync(request, cancellationToken).ConfigureAwait(true);
 			if (response is not { IsSuccessStatusCode: true, Content: { } placement })
 			{
-				_invalid = Detail(response.Error) ?? "The hold could not be placed.";
+				_invalid = response.StatusCode is null ? UNREACHABLE : Detail(response.Error) ?? "The hold could not be placed.";
 				return false;
 			}
 
@@ -231,10 +234,11 @@ public sealed partial class LogRetention : IDisposable
 			_releasing = null;
 			if (!response.IsSuccessStatusCode)
 			{
-				_invalid = Detail(response.Error) ?? "The hold could not be released.";
+				_invalid = response.StatusCode is null ? UNREACHABLE : Detail(response.Error) ?? "The hold could not be released.";
 			}
 
-			return true;
+			// Without an answer the list cannot be read either, and reading it would hide the message.
+			return response.StatusCode is not null;
 		});
 	}
 
@@ -251,7 +255,7 @@ public sealed partial class LogRetention : IDisposable
 		}
 		catch (Exception exception) when (exception is HttpRequestException or ApiExceptionBase or TimeoutException or OperationCanceledException)
 		{
-			_invalid = "The log API could not be reached. Check the list before you try again.";
+			_invalid = UNREACHABLE;
 		}
 		finally
 		{
