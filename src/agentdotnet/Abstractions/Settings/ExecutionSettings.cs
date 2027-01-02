@@ -46,6 +46,26 @@ public sealed record ExecutionSettings
 		}
 	}
 
+	/// <summary>Gets how many test projects an affected test run starts side by side.</summary>
+	/// <value>
+	/// The limit, at least 1, or <see langword="null"/> for a quarter of the processors, at least 1 and at most 4.
+	/// <see cref="MaxParallelism"/> also bounds it, and is shared among the projects that run together.
+	/// </value>
+	/// <exception cref="ArgumentOutOfRangeException">Thrown when the value is below 1.</exception>
+	public int? MaxParallelProjects
+	{
+		get;
+		init
+		{
+			if (value is int limit)
+			{
+				ArgumentOutOfRangeException.ThrowIfLessThan(limit, 1, nameof(value));
+			}
+
+			field = value;
+		}
+	}
+
 	/// <summary>Gets how long to wait while another command is working on the same work tree.</summary>
 	/// <value>The wait, zero or more; 30 minutes by default. A command that waited this long does not run.</value>
 	/// <exception cref="ArgumentOutOfRangeException">Thrown when the value is negative.</exception>

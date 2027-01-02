@@ -40,6 +40,33 @@ public sealed class TestCommandTests : IDisposable
 		Assert.Equal(ToolExitCodes.USAGE_ERROR, exitCode);
 	}
 
+	[Theory]
+	[InlineData("--affected", "--project", "A")]
+	[InlineData("--affected", "--class", "N.C")]
+	[InlineData("--affected", "--parallel-projects", "0")]
+	[InlineData("--build-map", "--stop-at-first-failure", "--json")]
+	public async Task RunAsync_OptionsThatDoNotFit_AreAUsageError(string first, string second, string third)
+	{
+		(int exitCode, _) = await RunToolAsync("test", first, second, third, "--directory", _root);
+
+		Assert.Equal(ToolExitCodes.USAGE_ERROR, exitCode);
+	}
+
+	[Fact]
+	public async Task RunAsync_NamedProjectAndDeferredOne_RunOrNameThem()
+	{
+		await CreateSolutionAsync();
+
+		(int exitCode, string output) = await RunToolAsync("test", "--project", "Other.Tests", "--directory", _root, "--state-folder", _state, "--max-parallelism", "2");
+		(int deferredCode, string deferred) = await RunToolAsync("test", "--project", "Other.Tests", "--defer-project", "Other.Tests", "--directory", _root, "--state-folder", _state, "--max-parallelism", "2");
+
+		Assert.True(exitCode == ToolExitCodes.CLEAN, output);
+		Assert.Contains("clean Other.Tests/Other.Tests.csproj: passed 1", output, StringComparison.Ordinal);
+		Assert.Contains("finished Other.Tests: clean", output, StringComparison.Ordinal);
+		Assert.True(deferredCode == ToolExitCodes.NOT_RUN, deferred);
+		Assert.Contains("Deferred, so not run: Other.Tests.", deferred, StringComparison.Ordinal);
+	}
+
 	[Fact]
 	public async Task RunAsync_AffectedTests_RunsOnlyTheReachingProjectAndSaysWhy()
 	{

@@ -29,6 +29,7 @@ internal sealed class McpCommand : AsyncCommand<McpSettings>
 			{
 				CommandPrefix = settings.Prefix ?? [],
 				MaxParallelism = settings.MaxParallelism,
+				MaxParallelProjects = settings.ParallelProjects,
 				Configuration = settings.Configuration,
 				ExcludedTraits = settings.ExcludedTraits ?? [],
 				// Standard output carries the protocol.

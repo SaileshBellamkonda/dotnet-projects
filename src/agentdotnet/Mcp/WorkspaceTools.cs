@@ -55,11 +55,15 @@ internal sealed class WorkspaceTools(McpToolSettings settings, CheckService chec
 	/// </summary>
 	/// <param name="baseRef">The commit, branch or tag to compare with.</param>
 	/// <param name="listOnly">Whether the tests are only selected.</param>
+	/// <param name="project">The only test project to run, whatever the change, or <see langword="null"/> for the affected ones.</param>
+	/// <param name="testClass">The only test class of <paramref name="project"/> to run, or <see langword="null"/> for all.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
 	/// <returns>A <see cref="Task{TResult}"/> that returns the report as JSON.</returns>
 	public async Task<string> AffectedTestsAsync(
 		[Description("Also count what changed since this commit, branch or tag. Without it, only what is not committed.")] string? baseRef = null,
 		[Description("Only list the selected test projects with their reasons and run no test.")] bool listOnly = false,
+		[Description("Run only this test project, named without extension or by its path, whatever the change.")] string? project = null,
+		[Description("Run only this test class of project, with its namespace, such as Namespace.Class.")] string? testClass = null,
 		CancellationToken cancellationToken = default)
 	{
 		AffectedTestRequest request = new()
@@ -71,7 +75,16 @@ internal sealed class WorkspaceTools(McpToolSettings settings, CheckService chec
 			Settings = settings.Execution,
 			Limits = settings.Limits,
 			ListOnly = listOnly,
+			ProjectName = Blank(project),
+			TestClass = Blank(testClass),
 		};
+
+		if (request.TestClass is not null && request.ProjectName is null)
+		{
+			return ToolResults.ToJson(
+				new AffectedTestReport { Outcome = CheckOutcome.NotRun, Detail = "A test class needs the project it belongs to." },
+				McpJsonContext.Default.AffectedTestReport);
+		}
 
 		await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
 		try

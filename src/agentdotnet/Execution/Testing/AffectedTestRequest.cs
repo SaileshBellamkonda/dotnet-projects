@@ -43,4 +43,28 @@ public sealed record AffectedTestRequest
 	/// <summary>Gets the folder of the logs and test results.</summary>
 	/// <value>The folder path, or <see langword="null"/> for a folder of the user's application data.</value>
 	public string? StateFolder { get; init; }
+
+	/// <summary>Gets the only test project to run, instead of the affected ones.</summary>
+	/// <value>The name without extension or the path of a test project of the solution, or <see langword="null"/>.</value>
+	public string? ProjectName { get; init; }
+
+	/// <summary>Gets the only test class to run of <see cref="ProjectName"/>; it needs xUnit v3.</summary>
+	/// <value>The class with its namespace, such as <c>Namespace.Class</c>, or <see langword="null"/> to run all.</value>
+	public string? TestClass { get; init; }
+
+	/// <summary>Gets whether no further project is started after one with a failed test.</summary>
+	/// <value><see langword="false"/> by default. Projects that already run are finished.</value>
+	public bool StopAtFirstFailure { get; init; }
+
+	/// <summary>Gets the projects that are not run now.</summary>
+	/// <value>Names of test projects without extension. A run with such a project is never clean.</value>
+	public IReadOnlyList<string> DeferredProjects { get; init; } = [];
+
+	/// <summary>Gets the time above which a project is not run now, judged by how long its last run took.</summary>
+	/// <value>The time, or <see langword="null"/> to defer none. A run with a deferred project is never clean.</value>
+	public TimeSpan? DeferSlowerThan { get; init; }
+
+	/// <summary>Gets what is told the result of each project as soon as its run ends.</summary>
+	/// <value>The receiver, called for one result at a time, or <see langword="null"/>.</value>
+	public Action<TestProjectResult>? Progress { get; init; }
 }

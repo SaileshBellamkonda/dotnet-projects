@@ -11,6 +11,7 @@ namespace GoldBull.AgentDotNet.Execution.Diagnostics;
 public static class DiagnosticAggregator
 {
 	private const string ELLIPSIS = "...";
+	private const int MAX_OTHER_PROJECTS = 4;
 
 	private static bool IgnoresCase => OperatingSystem.IsWindows() || OperatingSystem.IsMacOS();
 
@@ -40,19 +41,15 @@ public static class DiagnosticAggregator
 				.ThenBy(g => g.Message, StringComparer.Ordinal),
 		];
 
-		ProjectProblem[] problems =
+		// Grouped by the whole reason, before it is cut, so that two reasons with one beginning stay apart.
+		(ProjectProblem Problem, int Projects)[] problems =
 		[
 			.. result.Projects
 				.Where(p => p.Status is CheckOutcome.Unknown or CheckOutcome.NotRun)
 				.OrderBy(p => p.Project, StringComparer.Ordinal)
 				.ThenBy(p => p.TargetFramework, StringComparer.Ordinal)
-				.Select(p => new ProjectProblem
-				{
-					Project = Line(p.Project),
-					TargetFramework = p.TargetFramework,
-					Status = p.Status,
-					Detail = p.Detail is null ? null : Cut(Line(p.Detail), caps.MaxMessageLength),
-				}),
+				.GroupBy(p => (p.Status, Detail: p.Detail is null ? null : Line(p.Detail)))
+				.Select(group => Problem(group.Key.Status, group.Key.Detail, [.. group], caps)),
 		];
 
 		return new DiagnosticReport
@@ -62,9 +59,25 @@ public static class DiagnosticAggregator
 			Groups = [.. groups.Take(caps.MaxGroups)],
 			OmittedGroups = Math.Max(0, groups.Length - caps.MaxGroups),
 			OmittedInformation = merged.Count(m => m.Severity == BuildSeverity.Info),
-			Problems = [.. problems.Take(caps.MaxGroups)],
-			OmittedProblems = Math.Max(0, problems.Length - caps.MaxGroups),
+			Problems = [.. problems.Take(caps.MaxGroups).Select(static entry => entry.Problem)],
+			OmittedProblems = problems.Skip(caps.MaxGroups).Sum(static entry => entry.Projects),
 		};
+	}
+
+	private static (ProjectProblem Problem, int Projects) Problem(CheckOutcome status, string? detail, ProjectDiagnostics[] entries, AggregationLimits caps)
+	{
+		string[] projects = [.. entries.Select(static entry => Line(entry.Project)).Distinct(StringComparer.Ordinal)];
+		string?[] frameworks = [.. entries.Select(static entry => entry.TargetFramework).Distinct(StringComparer.Ordinal)];
+		ProjectProblem problem = new()
+		{
+			Project = projects[0],
+			TargetFramework = frameworks.Length == 1 ? frameworks[0] : null,
+			Status = status,
+			Detail = detail is null ? null : Cut(detail, caps.MaxMessageLength),
+			Count = projects.Length,
+			OtherProjects = [.. projects.Skip(1).Take(MAX_OTHER_PROJECTS)],
+		};
+		return (problem, projects.Length);
 	}
 
 	private static List<Merged> Merge(IEnumerable<BuildDiagnostic> diagnostics)

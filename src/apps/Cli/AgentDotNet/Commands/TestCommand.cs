@@ -24,11 +24,20 @@ internal sealed class TestCommand(AffectedTestService service, CommandOutput out
 			StateFolder = settings.StateFolder,
 			ListOnly = settings.List,
 			UseCoverageMap = !settings.NoMap,
+			ProjectName = settings.Project,
+			TestClass = settings.TestClass,
+			StopAtFirstFailure = settings.StopAtFirstFailure,
+			DeferredProjects = settings.DeferredProjects ?? [],
+			DeferSlowerThan = settings.DeferSlowerThan is int seconds ? TimeSpan.FromSeconds(seconds) : null,
+
+			// Standard error, so that the result on standard output stays whole.
+			Progress = result => output.WriteError(TestFormatter.Progress(result)),
 			Limits = new AggregationLimits { MaxGroups = settings.MaxDiagnostics },
 			Settings = new ExecutionSettings
 			{
 				CommandPrefix = settings.Prefix ?? [],
 				MaxParallelism = settings.MaxParallelism,
+				MaxParallelProjects = settings.ParallelProjects,
 				Configuration = settings.Configuration,
 				ExcludedTraits = settings.ExcludedTraits ?? [],
 				Notice = output.WriteError,

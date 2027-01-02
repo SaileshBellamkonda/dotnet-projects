@@ -66,7 +66,7 @@ public static class McpToolServer
 			McpServerTool.Create(tools.AffectedTestsAsync, new McpServerToolCreateOptions
 			{
 				Name = "affected_tests",
-				Description = "Selects the test projects that the change of the workspace affects, builds and runs them and returns the result as JSON. Runs dotnet restore, build and test, which execute code of the repository.",
+				Description = "Selects the test projects that the change of the workspace affects, or takes the named one, builds and runs them and returns the result as JSON. Runs dotnet restore, build and test, which execute code of the repository.",
 			}),
 			McpServerTool.Create(tools.VerifyAsync, new McpServerToolCreateOptions
 			{

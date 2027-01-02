@@ -41,6 +41,7 @@ These are fixed when the server starts. No argument of a tool changes them.
 | `--max-parallelism <count>` | How many processors a build may use |
 | `-c`, `--configuration <name>` | The build configuration (`Debug`) |
 | `--max-diagnostics <count>` | How many groups of diagnostics to report (20) |
+| `--parallel-projects <count>` | How many test projects may run side by side |
 | `--exclude-trait <name=value>` | Leave out the tests with the trait and report them as not run (xUnit v3); repeatable |
 | `--state-folder <path>` | Where the build records, logs and test results are kept |
 
@@ -51,11 +52,14 @@ The load of `impact`, `rename` and `change_signature` runs MSBuild without `--pr
 | Tool | Arguments | Runs | Same result as |
 |------|-----------|------|----------------|
 | `check` | `baseRef` | `dotnet build` | `agentdotnet check --json` |
-| `affected_tests` | `baseRef`, `listOnly` | `dotnet restore`, and unless `listOnly` `build` and `test` | `agentdotnet test --affected --json` |
+| `affected_tests` | `baseRef`, `listOnly`, `project`, `testClass` | `dotnet restore`, and unless `listOnly` `build` and `test` | `agentdotnet test --affected --json` |
 | `verify` | `project`, `test`, `seed`, `trace` | `dotnet restore`, `build` and `test` | `agentdotnet verify --json` |
 | `impact` | `symbol`, `id` | the load of the solution | `agentdotnet impact --json` |
 | `rename` | `symbol`, `newName`, `id`, `previewId` | the load of the solution | `agentdotnet rename --json` |
 | `change_signature` | `symbol`, `parameters`, `id`, `previewId` | the load of the solution | `agentdotnet change-signature --json` |
+
+With `project`, `affected_tests` runs only that test project, and with `testClass` also only that class, as
+[`test --project`](commands.md#one-project-or-class) does.
 
 `rename` and `change_signature` answer with a preview and its `previewId`. Only a second call with the same arguments and
 that `previewId` writes files, inside the workspace, and only while the change is still the previewed one. See

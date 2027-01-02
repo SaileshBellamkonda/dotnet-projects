@@ -3,6 +3,7 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using System.Diagnostics;
 using System.Globalization;
 using System.Xml;
 
@@ -13,12 +14,18 @@ using GoldBull.AgentDotNet.Selection;
 namespace GoldBull.AgentDotNet.Execution.Testing;
 
 /// <summary>
-/// Runs the selected test projects one after the other, behind the command prefix and under the parallelism cap.
+/// Runs the selected test projects, behind the command prefix and under the parallelism cap.
 /// </summary>
 /// <remarks>
 /// <para>
 /// Each run is <c>dotnet test --project</c>, which needs the Microsoft.Testing.Platform runner in <c>global.json</c>.
-/// Every run writes into a new folder, so that no earlier report is read.
+/// Every run writes into a new folder, one for each project, so that no earlier report and no report of another project
+/// is read.
+/// </para>
+/// <para>
+/// Projects run side by side only where they were built before, because runs that build would write the outputs of the
+/// projects that they share. The projects whose last run was shortest start first. The results keep the order of the
+/// selection, whatever the order of the runs.
 /// </para>
 /// <para>
 /// A run is clean only when it ended with the exit code 0 and its report shows at least one passed test and no failed
@@ -36,6 +43,7 @@ public sealed class TestRunner(ExecutionSettings settings)
 	private const int FAILED_TESTS = 2;
 	private const int ZERO_TESTS = 8;
 	private const int MAX_FAILURES = 20;
+	private const int MAX_DEFAULT_PARALLEL = 4;
 	private const string XUNIT_REPORT = TestProjectFacts.XUNIT_REPORT;
 
 	// A command line of Windows holds 32767 characters, and one that goes through cmd far less.
@@ -57,6 +65,47 @@ public sealed class TestRunner(ExecutionSettings settings)
 	/// class of the project runs.
 	/// </summary>
 	internal IReadOnlyDictionary<string, IReadOnlyList<string>>? ExcludedClasses { get; init; }
+
+	/// <summary>
+	/// Gets the only test class to run, which needs xUnit v3, or <see langword="null"/> to run all.
+	/// </summary>
+	internal string? FilterClass { get; init; }
+
+	/// <summary>
+	/// Gets whether the projects were built already, so that the runs build nothing. Only then do projects run side by side.
+	/// </summary>
+	internal bool NoBuild { get; init; }
+
+	/// <summary>
+	/// Gets the solution folder of the earlier build, which the runs must share to find its outputs, or
+	/// <see langword="null"/>.
+	/// </summary>
+	internal string? SolutionDirectory { get; init; }
+
+	/// <summary>
+	/// Gets the file that keeps how long each project ran, or <see langword="null"/> to run in the order of the selection.
+	/// </summary>
+	internal string? DurationsPath { get; init; }
+
+	/// <summary>
+	/// Gets whether no further project is started after one with a failed test. Projects that already run are finished.
+	/// </summary>
+	internal bool StopAtFirstFailure { get; init; }
+
+	/// <summary>
+	/// Gets the names, without extension, of projects that are not run now.
+	/// </summary>
+	internal IReadOnlyCollection<string> DeferredProjects { get; init; } = [];
+
+	/// <summary>
+	/// Gets the time above which a project whose last run took longer is not run now, or <see langword="null"/>.
+	/// </summary>
+	internal TimeSpan? DeferSlowerThan { get; init; }
+
+	/// <summary>
+	/// Gets what is told each result as its run ends, one call at a time.
+	/// </summary>
+	internal Action<TestProjectResult>? Completed { get; init; }
 
 	/// <summary>
 	/// Runs the projects of a selection.
@@ -86,31 +135,134 @@ public sealed class TestRunner(ExecutionSettings settings)
 		}
 
 		string run = Path.Join(Path.GetFullPath(resultsFolder), Guid.NewGuid().ToString("N"));
-		List<TestProjectResult> results = [];
-		CheckOutcome outcome = CheckOutcome.Clean;
-		for (int index = 0; index < selection.Projects.Count; index++)
+		string[] projects = [.. selection.Projects.Select(static project => Path.GetFullPath(project.ProjectPath))];
+		TestDurations durations = TestDurations.Load(DurationsPath);
+		TestProjectResult?[] results = new TestProjectResult?[projects.Length];
+		List<string> deferred = [];
+		for (int index = 0; index < projects.Length; index++)
 		{
-			string folder = Path.Join(run, index.ToString(CultureInfo.InvariantCulture));
-			IReadOnlyList<string> excluded = ExcludedClasses?.GetValueOrDefault(selection.Projects[index].ProjectPath) ?? [];
-			TestProjectResult result = await RunProjectAsync(Path.GetFullPath(selection.Projects[index].ProjectPath), excluded, folder, deadline, cancellationToken)
-				.ConfigureAwait(false);
-			results.Add(result);
-			outcome = CheckOutcomeRules.Combine(outcome, result.Outcome);
+			if (Deferral(projects[index], durations) is string reason)
+			{
+				results[index] = new TestProjectResult { Project = projects[index], Outcome = CheckOutcome.NotRun, Detail = reason };
+				deferred.Add(Name(projects[index]));
+			}
 		}
 
-		string[] traits = [.. results.SelectMany(static result => result.NotRunTraits).Distinct(StringComparer.Ordinal)];
-		string? detail = traits.Length == 0 ? null : "Tests with these traits were not run: " + string.Join(", ", traits) + ".";
-		return new TestRunResult(outcome, detail, results);
+		// A project without a recorded time comes after those with one, because it may be slow.
+		(int Index, TestProjectFacts Facts)[] queue =
+		[
+			.. Enumerable.Range(0, projects.Length)
+				.Where(index => results[index] is null)
+				.OrderBy(index => durations.Find(projects[index]) ?? TimeSpan.MaxValue)
+				.Select(index => (index, TestProjectFacts.Read(projects[index]))),
+		];
+
+		int parallel = Parallelism(queue.Length);
+
+		// The cap holds for the projects together, so each one gets a share of it.
+		ExecutionSettings share = parallel > 1 && settings.MaxParallelism is int cap
+			? settings with { MaxParallelism = Math.Max(1, cap / parallel) }
+			: settings;
+		Lock sync = new();
+		bool stopped = false;
+		ParallelOptions options = new() { MaxDegreeOfParallelism = parallel, CancellationToken = cancellationToken };
+		await Parallel.ForEachAsync(queue, options, async (entry, token) =>
+		{
+			lock (sync)
+			{
+				if (stopped)
+				{
+					return;
+				}
+			}
+
+			string project = projects[entry.Index];
+			IReadOnlyList<string> excluded = ExcludedClasses?.GetValueOrDefault(selection.Projects[entry.Index].ProjectPath) ?? [];
+			string folder = Path.Join(run, entry.Index.ToString(CultureInfo.InvariantCulture));
+			TestProjectResult result = await RunProjectAsync(share, project, entry.Facts, excluded, folder, deadline, token).ConfigureAwait(false);
+			lock (sync)
+			{
+				results[entry.Index] = result;
+				stopped |= StopAtFirstFailure && result.Outcome == CheckOutcome.Findings;
+
+				// A filtered run says nothing about how long the project takes.
+				if (FilterClass is null && FilterMethod is null && result is { ExitCode: 0 or FAILED_TESTS, Seconds: double seconds })
+				{
+					durations.Record(project, TimeSpan.FromSeconds(seconds));
+				}
+
+				Completed?.Invoke(result);
+			}
+		}).ConfigureAwait(false);
+		durations.Save();
+
+		List<string> unstarted = [];
+		for (int index = 0; index < projects.Length; index++)
+		{
+			if (results[index] is null)
+			{
+				results[index] = new TestProjectResult { Project = projects[index], Outcome = CheckOutcome.NotRun, Detail = "Not started, because an earlier project failed." };
+				unstarted.Add(Name(projects[index]));
+			}
+		}
+
+		TestProjectResult[] done = [.. results.Select(static result => result!)];
+		CheckOutcome outcome = done.Aggregate(CheckOutcome.Clean, static (all, result) => CheckOutcomeRules.Combine(all, result.Outcome));
+		List<string> notes = [];
+		string[] traits = [.. done.SelectMany(static result => result.NotRunTraits).Distinct(StringComparer.Ordinal)];
+		if (traits.Length > 0)
+		{
+			notes.Add("Tests with these traits were not run: " + string.Join(", ", traits) + ".");
+		}
+
+		if (deferred.Count > 0)
+		{
+			notes.Add("Deferred, so not run: " + string.Join(", ", deferred) + ".");
+		}
+
+		if (unstarted.Count > 0)
+		{
+			notes.Add("Stopped at the first failure, so not run: " + string.Join(", ", unstarted) + ".");
+		}
+
+		return new TestRunResult(outcome, notes.Count == 0 ? null : string.Join('\n', notes), done);
+	}
+
+	private static string Name(string project)
+		=> SecretRedactor.Redact(Path.GetFileNameWithoutExtension(project).ReplaceLineEndings(" "));
+
+	private string? Deferral(string project, TestDurations durations)
+	{
+		if (DeferredProjects.Contains(Path.GetFileNameWithoutExtension(project), StringComparer.OrdinalIgnoreCase))
+		{
+			return "Deferred by name, so not run.";
+		}
+
+		return DeferSlowerThan is TimeSpan limit && durations.Find(project) is TimeSpan last && last > limit
+			? string.Create(CultureInfo.InvariantCulture, $"Deferred, so not run: its last run took {last.TotalSeconds:0.#} s.")
+			: null;
+	}
+
+	private int Parallelism(int projects)
+	{
+		if (!NoBuild)
+		{
+			return 1;
+		}
+
+		int limit = settings.MaxParallelProjects ?? Math.Clamp(Environment.ProcessorCount / 4, 1, MAX_DEFAULT_PARALLEL);
+		return Math.Max(1, Math.Min(Math.Min(limit, settings.MaxParallelism ?? int.MaxValue), projects));
 	}
 
 	private async Task<TestProjectResult> RunProjectAsync(
+		ExecutionSettings share,
 		string project,
+		TestProjectFacts facts,
 		IReadOnlyList<string> excluded,
 		string folder,
 		TimeSpan? deadline,
 		CancellationToken cancellationToken)
 	{
-		TestProjectFacts facts = TestProjectFacts.Read(project);
 		string log = Path.Join(folder, "test.log");
 		IReadOnlyList<string> traits = settings.ExcludedTraits;
 		if (traits.Count > 0 && facts.ReportOption != XUNIT_REPORT)
@@ -124,13 +276,13 @@ public sealed class TestRunner(ExecutionSettings settings)
 			};
 		}
 
-		if (FilterMethod is not null && facts.ReportOption != XUNIT_REPORT)
+		if ((FilterMethod is not null || FilterClass is not null) && facts.ReportOption != XUNIT_REPORT)
 		{
 			return new TestProjectResult
 			{
 				Project = project,
 				Outcome = CheckOutcome.NotRun,
-				Detail = "A single test can only be run in an xUnit v3 project, so the project was not run.",
+				Detail = "A single test or class can only be run in an xUnit v3 project, so the project was not run.",
 			};
 		}
 
@@ -145,9 +297,26 @@ public sealed class TestRunner(ExecutionSettings settings)
 
 		// No report file name: a project with several frameworks would write every report over the one before.
 		List<string> arguments = ["test", "--project", project, "-c", settings.Configuration, "--results-directory", folder];
+		if (NoBuild)
+		{
+			arguments.Add("--no-build");
+		}
+
+		if (SolutionDirectory is not null)
+		{
+			string solutionDirectory = Path.TrimEndingDirectorySeparator(Path.GetFullPath(SolutionDirectory)) + Path.DirectorySeparatorChar;
+			arguments.Add("-p:SolutionDir=" + SarifCollector.Escape(solutionDirectory));
+		}
+
 		if (facts.ReportOption is not null)
 		{
 			arguments.Add(facts.ReportOption);
+		}
+
+		if (FilterClass is not null)
+		{
+			arguments.Add("--filter-class");
+			arguments.Add(FilterClass);
 		}
 
 		if (FilterMethod is not null)
@@ -173,7 +342,8 @@ public sealed class TestRunner(ExecutionSettings settings)
 			arguments.AddRange(excluded);
 		}
 
-		ProcessRunner processes = new(settings) { Variables = Variables };
+		ProcessRunner processes = new(share) { Variables = Variables };
+		long start = Stopwatch.GetTimestamp();
 		ProcessResult process = await processes
 			.RunDotnetAsync(arguments, Path.GetDirectoryName(project)!, log, deadline, cancellationToken)
 			.ConfigureAwait(false);
@@ -197,6 +367,7 @@ public sealed class TestRunner(ExecutionSettings settings)
 			NotRunTraits = traits,
 			ExitCode = exitCode,
 			LogPath = log,
+			Seconds = Math.Round(Stopwatch.GetElapsedTime(start).TotalSeconds, 1),
 		};
 	}
 

@@ -24,6 +24,11 @@ internal static partial class ReplayArguments
 	public static bool IsTestMethod(string name) => MethodName().IsMatch(name);
 
 	/// <summary>
+	/// Determines whether a name is a test class filter that can be put into a command as it is.
+	/// </summary>
+	public static bool IsTestClass(string name) => ClassName().IsMatch(name);
+
+	/// <summary>
 	/// Gets a path bare or in double quotes, so that the command reads the same to a POSIX shell, cmd and PowerShell, or
 	/// <see langword="null"/> when it cannot be written that way.
 	/// </summary>
@@ -39,6 +44,9 @@ internal static partial class ReplayArguments
 
 	[GeneratedRegex(@"^\w+([.+]\w+)*\z", RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture, TIMEOUT_MILLISECONDS)]
 	private static partial Regex MethodName();
+
+	[GeneratedRegex(@"^[\w*][\w.+`*]*\z", RegexOptions.CultureInvariant, TIMEOUT_MILLISECONDS)]
+	private static partial Regex ClassName();
 
 	[GeneratedRegex(@"^[\w./\\:][\w./\\:+-]*\z", RegexOptions.CultureInvariant, TIMEOUT_MILLISECONDS)]
 	private static partial Regex PlainPath();

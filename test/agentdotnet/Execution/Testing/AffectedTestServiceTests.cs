@@ -98,13 +98,58 @@ public sealed class AffectedTestServiceTests : IAsyncLifetime
 		Assert.Contains("75", report.Detail, StringComparison.Ordinal);
 	}
 
-	private Task<AffectedTestReport> RunAsync(IReadOnlyList<string> prefix, bool listOnly = false)
+	[Fact]
+	public async Task RunAsync_Tests_AreRunWithoutABuildAndInTheSolutionFolderOfTheBuild()
+	{
+		AffectedTestReport report = await RunAsync(_fake.Write("echo \"$*\"", "echo %*"));
+
+		string log = await File.ReadAllTextAsync(Assert.Single(report.Results).LogPath!, TestContext.Current.CancellationToken);
+		Assert.Contains("--no-build", log, StringComparison.Ordinal);
+		Assert.Contains("-p:SolutionDir=", log, StringComparison.Ordinal);
+	}
+
+	[Theory]
+	[InlineData("Tests")]
+	[InlineData("tests")]
+	[InlineData("Tests/Tests.csproj")]
+	public async Task RunAsync_NamedProject_RunsItWithoutAChangeAndSaysSo(string name)
+	{
+		await _repository.CommitAllAsync();
+
+		AffectedTestReport report = await RunAsync(_fake.Write("echo \"$*\"", "echo %*"), named: name);
+
+		Assert.EndsWith("Tests.csproj", Assert.Single(report.Results).Project, StringComparison.Ordinal);
+		Assert.Contains("Only the named project was run", report.Detail, StringComparison.Ordinal);
+	}
+
+	[Fact]
+	public async Task RunAsync_UnknownProjectName_IsNotRunAndNamesIt()
+	{
+		AffectedTestReport report = await RunAsync(_fake.Write("exit 0", "exit /b 0"), named: "Absent.Tests");
+
+		Assert.Equal(CheckOutcome.NotRun, report.Outcome);
+		Assert.Contains("Absent.Tests", report.Detail, StringComparison.Ordinal);
+		Assert.Empty(report.Results);
+	}
+
+	[Fact]
+	public async Task RunAsync_ClassThatIsNoClassName_IsNotRun()
+	{
+		AffectedTestReport report = await RunAsync(_fake.Write("exit 0", "exit /b 0"), named: "Tests", testClass: "--list-tests");
+
+		Assert.Equal(CheckOutcome.NotRun, report.Outcome);
+		Assert.Empty(report.Results);
+	}
+
+	private Task<AffectedTestReport> RunAsync(IReadOnlyList<string> prefix, bool listOnly = false, string? named = null, string? testClass = null)
 	{
 		AffectedTestRequest request = new()
 		{
 			Directory = _repository.Root,
 			StateFolder = _fake.File("state"),
 			ListOnly = listOnly,
+			ProjectName = named,
+			TestClass = testClass,
 			Settings = new ExecutionSettings { CommandPrefix = prefix },
 		};
 		return new AffectedTestService().RunAsync(request, TestContext.Current.CancellationToken);

@@ -19,6 +19,10 @@ internal sealed class McpSettings : RunSettings
 	[DefaultValue(20)]
 	public int MaxDiagnostics { get; init; }
 
+	[CommandOption("--parallel-projects <COUNT>")]
+	[Description("How many test projects may run side by side. Without it, a quarter of the processors, from 1 to 4.")]
+	public int? ParallelProjects { get; init; }
+
 	[CommandOption("--exclude-trait <TRAIT>")]
 	[Description("A name=value trait whose tests are left out and reported as not run. Repeat it for each one.")]
 	public string[]? ExcludedTraits { get; init; }
@@ -26,7 +30,7 @@ internal sealed class McpSettings : RunSettings
 	/// <inheritdoc/>
 	public override Spectre.Console.ValidationResult Validate()
 	{
-		if (MaxDiagnostics < 1)
+		if (MaxDiagnostics < 1 || ParallelProjects < 1)
 		{
 			return Spectre.Console.ValidationResult.Error("A count must be at least 1.");
 		}

@@ -53,4 +53,8 @@ public sealed record TestProjectResult
 	/// <summary>Gets the log of the run.</summary>
 	/// <value>The file path, or <see langword="null"/> when the run never started.</value>
 	public string? LogPath { get; init; }
+
+	/// <summary>Gets how long the run took.</summary>
+	/// <value>The seconds, or <see langword="null"/> when the project was not run.</value>
+	public double? Seconds { get; init; }
 }

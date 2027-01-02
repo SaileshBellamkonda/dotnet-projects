@@ -3,6 +3,7 @@
 ```text
 agentdotnet check [SOLUTION] [options]
 agentdotnet test --affected [SOLUTION] [options]
+agentdotnet test --project <NAME> [SOLUTION] [options]
 agentdotnet verify [SOLUTION] [options]
 agentdotnet impact <SYMBOL> [SOLUTION] [options]
 agentdotnet rename <SYMBOL> <NEW_NAME> [SOLUTION] [options]
@@ -66,6 +67,7 @@ agentdotnet check --base "$(git merge-base HEAD main)"
 Builds the projects that own a changed file, and the projects that reference them, and reports their warnings and errors.
 
 A result is clean only when every affected project was loaded and built and left a current record without a finding.
+Projects that are unknown or not run for the same reason are one line with their count and the first names.
 Diagnostics of an up-to-date project are reported again from the record of the run that built it.
 
 - A project that cannot be loaded, or a changed project file that the solution does not hold, makes the result unknown.
@@ -101,12 +103,19 @@ Declare the same way any other file that a build or a test reads and that no ite
 agentdotnet test --affected
 ```
 
-Selects the test projects that the change reaches, builds them and runs them one after the other with `dotnet test`. Each
-is printed with the reason of its selection. The selection is by project: all tests of a selected project run.
+Selects the test projects that the change reaches, builds them together and then runs each with `dotnet test`,
+[several side by side](#order-and-parallel-runs). Each is printed with the reason of its selection. The selection is by
+project: all tests of a selected project run.
 
 | Option | Meaning |
 |--------|---------|
-| `--affected` | Required; no other selection exists |
+| `--affected` | Select by the change; this, `--project` or `--build-map` is required |
+| `--project <name\|path>` | [Run one test project](#one-project-or-class) instead, whatever the change |
+| `--class <Namespace.Class>` | With `--project`, run only this class (xUnit v3) |
+| `--parallel-projects <count>` | How many projects may run side by side; by default a quarter of the processors, from 1 to 4 |
+| `--stop-at-first-failure` | Start no further project after one with a failed test |
+| `--defer-project <name>` | Build but do not run this test project; repeat it for each one |
+| `--defer-slower-than <seconds>` | Do not run a project whose last run took longer |
 | `--list` | Print the selection and its reasons, and build and run no test; exits 0, and `--json` says `NotRun` with `selectionOnly` |
 | `--build-map` | Instead of `--affected`: record which files each test class executes. Takes minutes for a large project |
 | `--map-project <NAME>` | With `--build-map`, map only this test project; repeat it for each one |
@@ -146,6 +155,38 @@ every test was skipped, is not run.
 > [!IMPORTANT]
 > With `--exclude-trait` the excluded tests count as not run, so a run whose other tests all pass ends with exit code 4,
 > not 0. A project that is not xUnit v3 is not run at all when a trait is excluded.
+
+### Order and parallel runs
+
+The selected projects are built once, and the runs then build nothing, so projects that run side by side write no shared
+output. Each run has its own folder for its log and reports. `--max-parallelism` also bounds the number of projects, and
+the processors are shared among those that run together. Tests that contend for a port, a container or memory may need
+`--parallel-projects 1`.
+
+The time of each run is kept in the state folder. The projects that were shortest the last time start first, and those
+without a recorded time come last. A line on standard error tells each result as soon as its run ends; the report lists
+the projects in the order of the selection.
+
+### Leaving tests for later
+
+| What is left out | Option | Reported as |
+|------------------|--------|-------------|
+| Tests with a trait | `--exclude-trait` | Not run, with the traits |
+| Named projects, or those that were slow | `--defer-project`, `--defer-slower-than` | Not run, with the project names |
+| Projects after a failure | `--stop-at-first-failure` | Not run, with the project names |
+
+A run that left something out is never clean. A project without a recorded time is not deferred for being slow. With
+`--stop-at-first-failure`, projects that already run are finished.
+
+### One project or class
+
+```bash
+agentdotnet test --project Orders.Tests --class Orders.OrderTests
+```
+
+The project is a test project of the solution, named without extension or by its path. Neither the selection nor a
+coverage map applies, so a clean result speaks only for what was named, and the result says so. A name that stands for no
+project or for several ends as not run, as does a class that matches no test.
 
 ### Narrowing to test classes
 
@@ -387,7 +428,7 @@ never ends with 2, which Claude Code would read as a block.
 ## mcp
 
 Serves the [MCP server](mcp.md) until the client closes it. It takes `--directory`, `--state-folder`, `--prefix`,
-`--max-parallelism`, `-c`, `--max-diagnostics` and `--exclude-trait`, and refuses `--base` and `--json`. The exit code is
+`--max-parallelism`, `-c`, `--max-diagnostics`, `--parallel-projects` and `--exclude-trait`, and refuses `--base` and `--json`. The exit code is
 0 when the client closed the connection.
 
 ## One command at a time
@@ -414,6 +455,7 @@ spoil a result.
 | Changed files in no project | 10 |
 | Failed tests of a project | 20 |
 | Projects of `test` and `verify` | 50 |
+| Names shown of projects that are unknown or not run for one reason | 5 |
 | Concurrency reports of a project | 20 |
 | Entries of an `impact` list | 20, or `--max-results` |
 | Uses of one referencing member | 5 |

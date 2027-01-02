@@ -13,6 +13,7 @@ using GoldBull.AgentDotNet.Execution.Diagnostics;
 using GoldBull.AgentDotNet.Execution.Processes;
 using GoldBull.AgentDotNet.Execution.Projects;
 using GoldBull.AgentDotNet.Execution.Selection;
+using GoldBull.AgentDotNet.Execution.Verify;
 using GoldBull.AgentDotNet.Selection;
 
 namespace GoldBull.AgentDotNet.Execution.Testing;
@@ -91,6 +92,11 @@ public sealed class AffectedTestService
 		}
 
 		string state = Path.Join(request.StateFolder ?? CheckService.DefaultStateFolder(solution, request.Settings.Configuration), "test");
+		if (request.ProjectName is not null)
+		{
+			return await RunNamedAsync(request, solution, root, state, changes.Files.Count, cancellationToken).ConfigureAwait(false);
+		}
+
 		if (changes.Files.Count > 0 && await RestoreAsync(request.Settings, solution, state, cancellationToken).ConfigureAwait(false) is string failure)
 		{
 			return NotRun(failure, root);
@@ -122,6 +128,71 @@ public sealed class AffectedTestService
 		return request.ListOnly && report is { Outcome: CheckOutcome.Clean, Selected.Count: > 0 }
 			? report with { Outcome = CheckOutcome.NotRun, SelectionOnly = true, Detail = "Only the selection was listed; no test was run." }
 			: report;
+	}
+
+	// The named project whatever the change, so neither the selection nor a coverage map applies.
+	private static async Task<AffectedTestReport> RunNamedAsync(
+		AffectedTestRequest request,
+		string solution,
+		string root,
+		string state,
+		int changedFiles,
+		CancellationToken cancellationToken)
+	{
+		string name = request.ProjectName!;
+		if (request.TestClass is string type && !ReplayArguments.IsTestClass(type))
+		{
+			return NotRun("A test class is named with its namespace, such as Namespace.Class.", root);
+		}
+
+		if (await RestoreAsync(request.Settings, solution, state, cancellationToken).ConfigureAwait(false) is string failure)
+		{
+			return NotRun(failure, root);
+		}
+
+		string resolved = WorkspacePath.Resolve(Path.GetFullPath(root), Path.GetFullPath(root));
+		ProjectMap map = ProjectMap.Load(Path.GetFullPath(solution, resolved), resolved, false, cancellationToken);
+		string? path = name.EndsWith("proj", StringComparison.OrdinalIgnoreCase)
+			? WorkspacePath.Resolve(Path.GetFullPath(name, Path.GetFullPath(request.Directory)), resolved)
+			: null;
+		string[] found =
+		[
+			.. map.Projects.Where(project => map.IsTestProject(project)
+				&& (path is null
+					? string.Equals(Path.GetFileNameWithoutExtension(project), name, StringComparison.OrdinalIgnoreCase)
+					: PathResolver.Comparer.Equals(project, path))),
+		];
+		if (found.Length != 1)
+		{
+			string shown = name.ReplaceLineEndings(" ");
+			return NotRun(
+				found.Length > 1
+					? $"Several test projects are named '{shown}'; name one by its path."
+					: $"No test project '{shown}' is in the solution" + (map.IsComplete ? "." : ", whose projects could not all be read."),
+				root);
+		}
+
+		SelectionResult selection = new()
+		{
+			Projects = [new SelectedProject { ProjectPath = found[0], Reason = SelectionReason.ProjectChanged, Detail = "named by the caller" }],
+		};
+		AffectedTestReport report = new()
+		{
+			Outcome = CheckOutcome.Clean,
+			WorkspaceRoot = root,
+			ChangedFiles = changedFiles,
+			Selected = selection.Projects,
+		};
+		report = await RunSelectionAsync(request, solution, state, selection, [], report, cancellationToken).ConfigureAwait(false);
+		if (request.ListOnly)
+		{
+			return report with { Outcome = CheckOutcome.NotRun, SelectionOnly = true, Detail = "Only the selection was listed; no test was run." };
+		}
+
+		string scope = request.TestClass is null
+			? "Only the named project was run, not the projects that the change affects."
+			: "Only the named class of the named project was run, not the tests that the change affects.";
+		return report with { Detail = report.Detail is null ? scope : report.Detail + "\n" + scope };
 	}
 
 	/// <summary>
@@ -277,8 +348,20 @@ public sealed class AffectedTestService
 			return report with { Outcome = build.Diagnostics.Outcome, Detail = "The build failed or did not run, so no test was run.", Build = build };
 		}
 
-		TestRunResult run = await new TestRunner(request.Settings) { ExcludedClasses = excluded }
-			.RunAsync(selection, Path.Join(state, "results"), cancellationToken: cancellationToken)
+		// Built above, so the runs build nothing and can run side by side without writing what they share.
+		TestRunner runner = new(request.Settings)
+		{
+			ExcludedClasses = excluded,
+			NoBuild = true,
+			SolutionDirectory = Path.GetDirectoryName(solution),
+			DurationsPath = Path.Join(state, "durations.txt"),
+			StopAtFirstFailure = request.StopAtFirstFailure,
+			DeferredProjects = request.DeferredProjects,
+			DeferSlowerThan = request.DeferSlowerThan,
+			FilterClass = request.TestClass,
+			Completed = request.Progress,
+		};
+		TestRunResult run = await runner.RunAsync(selection, Path.Join(state, "results"), cancellationToken: cancellationToken)
 			.ConfigureAwait(false);
 		return report with { Outcome = run.Outcome, Detail = run.Detail, Results = run.Projects };
 	}

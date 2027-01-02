@@ -29,7 +29,7 @@ public sealed class McpToolServerTests : IDisposable
 
 			Assert.Equal(["affected_tests", "change_signature", "check", "impact", "rename", "verify"], tools.Select(static tool => tool.Name).Order(StringComparer.Ordinal));
 			Assert.Equal(["baseRef"], ParametersOf(tools, "check"));
-			Assert.Equal(["baseRef", "listOnly"], ParametersOf(tools, "affected_tests"));
+			Assert.Equal(["baseRef", "listOnly", "project", "testClass"], ParametersOf(tools, "affected_tests"));
 			Assert.Equal(["project", "seed", "test", "trace"], ParametersOf(tools, "verify"));
 			Assert.Equal(["id", "symbol"], ParametersOf(tools, "impact"));
 			Assert.Equal(["id", "newName", "previewId", "symbol"], ParametersOf(tools, "rename"));

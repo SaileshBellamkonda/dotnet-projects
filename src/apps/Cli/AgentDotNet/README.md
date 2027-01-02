@@ -9,6 +9,7 @@ command reference. The commands:
 ```text
 agentdotnet check [SOLUTION] [--base <ref>] [--json]
 agentdotnet test --affected [SOLUTION] [--base <ref>] [--json] [--list]
+agentdotnet test --project <name> [SOLUTION] [--class <Namespace.Class>]
 agentdotnet verify [SOLUTION] [--base <ref>] [--project <csproj>] [--test <name>] [--seed <seed>] [--trace <file>] [--api <ref>] [--mutants] [--json]
 agentdotnet impact <symbol> [SOLUTION] [--id <id>] [--json]
 agentdotnet rename <symbol> <new-name> [SOLUTION] [--apply] [--preview-id <id>] [--json]
@@ -40,6 +41,10 @@ reason of its selection. It takes the options of `check` and these:
 |--------|---------|
 | `--affected` | Required |
 | `--list` | Print the selection and build and run no test |
+| `--project <name\|path>`, `--class <name>` | Instead of `--affected`: run one test project, or one of its classes |
+| `--parallel-projects <count>` | How many test projects may run side by side |
+| `--stop-at-first-failure` | Start no further project after one with a failed test |
+| `--defer-project <name>`, `--defer-slower-than <seconds>` | Leave projects for later; the result is then not clean |
 | `--exclude-trait <name=value>` | Leave out the tests with the trait and report them as not run (xUnit v3); repeatable |
 
 `verify` runs the affected test projects, or the one of `--project`, and reports each failed CsCheck property and Coyote
@@ -78,7 +83,7 @@ that would not compile, or that cannot be rewritten safely, is refused.
 `mcp` serves the `check`, `affected_tests`, `verify`, `impact`, `rename` and `change_signature` tools to a Model Context Protocol client on standard input and output,
 until the client closes it; only protocol messages go to standard output. The folder, solution and these options of
 `check` and `test` are fixed at start, and no argument of a tool changes them: `--directory`, `--state-folder`,
-`--prefix`, `--max-parallelism`, `-c`, `--max-diagnostics` and `--exclude-trait`. Calls run one after the other. Its
+`--prefix`, `--max-parallelism`, `-c`, `--max-diagnostics`, `--parallel-projects` and `--exclude-trait`. Calls run one after the other. Its
 tools build, test and load repository code, so serve only a repository you trust.
 
 `init` adds the analyzer package, in the version of the tool, to each `--project`; with central package management the

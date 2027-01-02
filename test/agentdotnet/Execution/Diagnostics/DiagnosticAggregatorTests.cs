@@ -155,7 +155,7 @@ public sealed class DiagnosticAggregatorTests
 		CheckResult result = new()
 		{
 			Status = CheckOutcome.Clean,
-			Projects = [.. Enumerable.Range(10, 25).Select(i => new ProjectDiagnostics { Project = $"/src/P{i}.csproj", Status = CheckOutcome.Unknown })],
+			Projects = [.. Enumerable.Range(10, 25).Select(i => new ProjectDiagnostics { Project = $"/src/P{i}.csproj", Status = CheckOutcome.Unknown, Detail = $"Reason {i}." })],
 		};
 
 		DiagnosticReport report = DiagnosticAggregator.Aggregate(result);
@@ -164,6 +164,50 @@ public sealed class DiagnosticAggregatorTests
 		Assert.Equal(20, report.Problems.Count);
 		Assert.Equal(5, report.OmittedProblems);
 		Assert.Equal("/src/P10.csproj", report.Problems[0].Project);
+	}
+
+	[Fact]
+	public void Aggregate_ManyProjectsWithOneReason_AreOneGroupWithACount()
+	{
+		CheckResult result = new()
+		{
+			Status = CheckOutcome.Clean,
+			Projects =
+			[
+				.. Enumerable.Range(10, 25).Select(i => new ProjectDiagnostics { Project = $"/src/P{i}.csproj", Status = CheckOutcome.Unknown, Detail = "The project has no SARIF log." }),
+				new ProjectDiagnostics { Project = "/src/P99.csproj", Status = CheckOutcome.NotRun, Detail = "The project has no SARIF log." },
+			],
+		};
+
+		DiagnosticReport report = DiagnosticAggregator.Aggregate(result);
+
+		Assert.Equal(2, report.Problems.Count);
+		ProjectProblem group = Assert.Single(report.Problems, static problem => problem.Status == CheckOutcome.Unknown);
+		Assert.Equal(25, group.Count);
+		Assert.Equal("/src/P10.csproj", group.Project);
+		Assert.Equal(["/src/P11.csproj", "/src/P12.csproj", "/src/P13.csproj", "/src/P14.csproj"], group.OtherProjects);
+		Assert.Equal(0, report.OmittedProblems);
+		Assert.Equal(1, Assert.Single(report.Problems, static problem => problem.Status == CheckOutcome.NotRun).Count);
+	}
+
+	[Fact]
+	public void Aggregate_FrameworksOfOneProjectWithOneReason_CountTheProjectOnce()
+	{
+		CheckResult result = new()
+		{
+			Status = CheckOutcome.Clean,
+			Projects =
+			[
+				new ProjectDiagnostics { Project = "/src/A.csproj", TargetFramework = "net8.0", Status = CheckOutcome.Unknown },
+				new ProjectDiagnostics { Project = "/src/A.csproj", TargetFramework = "net10.0", Status = CheckOutcome.Unknown },
+			],
+		};
+
+		ProjectProblem problem = Assert.Single(DiagnosticAggregator.Aggregate(result).Problems);
+
+		Assert.Equal(1, problem.Count);
+		Assert.Null(problem.TargetFramework);
+		Assert.Empty(problem.OtherProjects);
 	}
 
 	[Theory]

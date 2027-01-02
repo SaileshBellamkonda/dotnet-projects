@@ -50,6 +50,16 @@ internal static class TestFormatter
 		}
 	}
 
+	public static string Progress(TestProjectResult result)
+	{
+		string name = Path.GetFileNameWithoutExtension(result.Project).ReplaceLineEndings(" ");
+		string counts = result.Passed is null
+			? "counts unknown"
+			: string.Create(CultureInfo.InvariantCulture, $"passed {result.Passed}, failed {result.Failed}, skipped {result.Skipped}");
+		string time = result.Seconds is double seconds ? string.Create(CultureInfo.InvariantCulture, $", {seconds:0.#} s") : string.Empty;
+		return $"finished {name}: {CheckFormatter.Name(result.Outcome)}, {counts}{time}";
+	}
+
 	// The runs that are not clean come first, so that the cap cuts the ones with nothing to tell.
 	private static void WriteResults(AffectedTestReport report, CommandOutput output)
 	{

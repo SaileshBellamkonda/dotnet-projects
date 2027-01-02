@@ -43,7 +43,16 @@ internal static class CheckFormatter
 		foreach (ProjectProblem problem in diagnostics.Problems)
 		{
 			string framework = problem.TargetFramework is null ? string.Empty : $" [{problem.TargetFramework}]";
-			output.WriteLine($"{Name(problem.Status)}: {Relative(report, problem.Project)}{framework}: {problem.Detail}");
+			if (problem.Count == 1)
+			{
+				output.WriteLine($"{Name(problem.Status)}: {Relative(report, problem.Project)}{framework}: {problem.Detail}");
+				continue;
+			}
+
+			string names = string.Join(", ", problem.OtherProjects.Prepend(problem.Project).Select(project => Relative(report, project)));
+			int more = problem.Count - problem.OtherProjects.Count - 1;
+			string rest = more > 0 ? string.Create(CultureInfo.InvariantCulture, $" and {more} more") : string.Empty;
+			output.WriteLine(string.Create(CultureInfo.InvariantCulture, $"{Name(problem.Status)}: {problem.Count} projects: {problem.Detail} ({names}{rest})"));
 		}
 
 		Omitted(output, "projects", diagnostics.OmittedProblems);

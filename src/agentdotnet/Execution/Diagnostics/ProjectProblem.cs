@@ -25,4 +25,12 @@ public sealed record ProjectProblem
 	/// <summary>Gets why.</summary>
 	/// <value>The redacted explanation, cut to the limit, or <see langword="null"/>.</value>
 	public string? Detail { get; init; }
+
+	/// <summary>Gets how many projects have this status for this reason.</summary>
+	/// <value>At least 1; <see cref="Project"/> is the first of them.</value>
+	public int Count { get; init; } = 1;
+
+	/// <summary>Gets the projects that follow <see cref="Project"/> with the same status and reason.</summary>
+	/// <value>The first of them, at most 4, so <see cref="Count"/> says how many there are.</value>
+	public IReadOnlyList<string> OtherProjects { get; init; } = [];
 }
