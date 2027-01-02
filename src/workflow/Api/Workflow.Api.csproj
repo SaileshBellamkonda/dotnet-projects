@@ -91,6 +91,7 @@
 		<Using Include="GoldBull.Workflow.Api.Chat" />
 		<Using Include="GoldBull.Workflow.Api.Configuration" />
 		<Using Include="GoldBull.Workflow.Api.Contracts" />
+		<Using Include="GoldBull.Workflow.Api.Diagnostics" />
 		<Using Include="GoldBull.Workflow.Api.Endpoints" />
 		<Using Include="GoldBull.Workflow.Api.Security" />
 		<Using Include="GoldBull.Workflow.Api.Webhooks" />

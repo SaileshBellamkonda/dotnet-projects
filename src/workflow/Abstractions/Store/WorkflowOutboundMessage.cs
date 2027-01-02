@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using GoldBull.Workflow.Limits;
+
 namespace GoldBull.Workflow.Store;
 
 /// <summary>
@@ -50,4 +52,20 @@ public sealed record WorkflowOutboundMessage
 	/// checks that member first. Defaults to <see langword="false"/>.
 	/// </remarks>
 	public bool RevivesForRerun { get; init; }
+
+	/// <summary>Gets the named limit of the step this message schedules, or <see langword="null"/> when it names none.</summary>
+	/// <remarks>
+	/// This, <see cref="Priority"/> and <see cref="FairnessKey"/> are set only on a message that schedules a step, and
+	/// only a store whose <see cref="IWorkflowMessageTransport.SupportsStepLimits"/> is <see langword="true"/> honors
+	/// them; see there.
+	/// </remarks>
+	public WorkflowStepLimit? Limit { get; init; }
+
+	/// <summary>Gets the level the step waits in once it is ready.</summary>
+	/// <value>Defaults to <see cref="WorkflowStepPriority.Normal"/>.</value>
+	public WorkflowStepPriority Priority { get; init; } = WorkflowStepPriority.Normal;
+
+	/// <summary>Gets the fairness key the step is counted and ordered by, or <see langword="null"/> when it has none.</summary>
+	/// <remarks>It is stored and shown in clear text, also when payload encryption is on, so it must hold no personal data or secret. The empty string reads as <see langword="null"/>.</remarks>
+	public string? FairnessKey { get; init => field = string.IsNullOrEmpty(value) ? null : value; }
 }

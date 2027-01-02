@@ -1706,10 +1706,12 @@ package of this repository.
 
 ## Kubernetes C# client (repository only, not packaged)
 
-The tests of the Berth K3s module use the NuGet package KubernetesClient
-(https://github.com/kubernetes-client/csharp), under the Apache License, Version 2.0. It depends on YamlDotNet, under
-the MIT License, and on Fractions, Copyright (c) 2013-2022, Daniel Mueller, under the BSD 2-Clause License. They are
-NuGet dependencies of a test project, and none of their files is part of a package of this repository.
+The package GoldBull.Workflow.Steps.Kubernetes talks to a cluster with the NuGet package KubernetesClient
+(https://github.com/kubernetes-client/csharp), Copyright 2017 The Kubernetes Project Authors, under the Apache License,
+Version 2.0; the license text is the one given above under Scripts. It depends on YamlDotNet, Copyright (c) Antoine Aubry
+and contributors, and on Fractions, Copyright (c) 2013-2025 Daniel Mueller, both under the MIT License. They are NuGet
+dependencies, and none of their files is copied into a package of this repository. The tests of the Berth K3s module use
+the same client.
 
 ## IBM Data Server Provider for .NET (repository only, not packaged)
 
@@ -1878,6 +1880,28 @@ Azure.Security.KeyVault.Secrets, those of the Event Hubs module Azure.Messaging.
 module Azure.Messaging.ServiceBus, all under the MIT License. Their dependencies are Microsoft packages under the MIT
 License. In these tests they are dependencies of a test project only.
 
+The package GoldBull.Connections.Azure signs in with the NuGet package Azure.Identity (MIT), which depends on
+Azure.Core, Microsoft.Identity.Client, Microsoft.Identity.Client.Extensions.Msal, Microsoft.IdentityModel.Abstractions,
+System.ClientModel, System.Memory.Data, System.Security.Cryptography.ProtectedData, Microsoft.Bcl.AsyncInterfaces and
+Microsoft.Extensions packages, all of Microsoft and under the MIT License. They are NuGet dependencies, and none of
+their files is copied into a package of this repository.
+
+The workflow Service Bus steps use the package Azure.Messaging.ServiceBus (https://github.com/Azure/azure-sdk-for-net),
+Copyright (c) Microsoft Corporation. It depends on Azure.Core, Azure.Core.Amqp and System.ClientModel from the same
+repository, on Microsoft.Azure.Amqp (https://github.com/Azure/azure-amqp), on the .NET libraries System.Memory.Data and
+Microsoft.Bcl.AsyncInterfaces (https://github.com/dotnet/dotnet), on Microsoft.Identity.Client,
+Microsoft.Identity.Client.Extensions.Msal and Microsoft.IdentityModel.Abstractions (https://github.com/AzureAD), on
+System.Security.Cryptography.ProtectedData, and on Microsoft.Extensions libraries. They are NuGet dependencies, and none
+of their files is copied into a package of this repository. All of them are licensed under the MIT License, which their
+NuGet packages declare or carry.
+
+## LDAP client library (repository only, not packaged)
+
+The package GoldBull.Workflow.Steps.Ldap uses the NuGet package System.DirectoryServices.Protocols
+(https://github.com/dotnet/dotnet), under the MIT License. It is a NuGet dependency, and none of its files is copied
+into a package of this repository. On Linux it loads the OpenLDAP client library of the system (libldap, under the
+OpenLDAP Public License), which this repository neither ships nor redistributes.
+
 ## Microsoft.Azure.Cosmos (repository only, not packaged)
 
 The tests of the Berth Cosmos DB module use the NuGet package Microsoft.Azure.Cosmos, under the MIT License, with its
@@ -1899,8 +1923,19 @@ runs the tests accepts those terms.
 
 The tests of the Berth DynamoDb, Floci and RustFs modules use the NuGet packages AWSSDK.CloudWatchLogs, AWSSDK.DynamoDBv2,
 AWSSDK.S3, AWSSDK.SimpleNotificationService and AWSSDK.SQS with their dependency AWSSDK.Core, the AWS SDK for .NET of
-Amazon, which declare the Apache License, Version 2.0; the license text is the one given above under Scripts. They are
-dependencies of test projects only, and none of their files is copied into a package of this repository.
+Amazon, which declare the Apache License, Version 2.0; the license text is the one given above under Scripts. The package
+GoldBull.Connections.Aws signs requests with AWSSDK.Core, which is a NuGet dependency of it and on .NET 8 or later
+depends on AWSSDK.Extensions.Numerics, under the same license, and on System.IO.Hashing, under the MIT License. Apart
+from the workflow steps named below, the service packages are dependencies of test projects only, and none of the files
+of these packages is copied into a package of this repository.
+
+The workflow S3 steps use the package AWSSDK.S3 and the workflow SQS steps the package AWSSDK.SQS
+(https://github.com/aws/aws-sdk-net) by Amazon Web Services. They depend on AWSSDK.Core and, through it or directly, on
+AWSSDK.Extensions.Numerics from the same repository and on System.IO.Hashing (https://github.com/dotnet/dotnet),
+Copyright (c) Microsoft Corporation. They are NuGet dependencies, and none of their files is copied into a package of this
+repository. The AWS packages are licensed under the Apache License, Version 2.0, which their NuGet packages declare and
+the License.txt of their repository holds; the license text is the one given above under Scripts. System.IO.Hashing is
+licensed under the MIT License, which its NuGet package declares.
 
 ## Selenium.WebDriver (repository only, not packaged)
 
@@ -1948,13 +1983,54 @@ is used here under the Apache License, Version 2.0; its dependency System.Thread
 It is a dependency of a test project only: no package of this repository references or contains it. The license text is
 the one given above under Scripts.
 
+The workflow RabbitMQ steps use the library RabbitMQ.Client (https://github.com/rabbitmq/rabbitmq-dotnet-client),
+Copyright (c) 2007-2026 Broadcom. The term "Broadcom" refers to Broadcom Inc. and/or its subsidiaries. It depends on
+System.Threading.RateLimiting (https://github.com/dotnet/runtime), Copyright (c) Microsoft Corporation. Both are NuGet
+dependencies, and none of their files is copied into a package of this repository. The NuGet package of RabbitMQ.Client
+declares the licence expression Apache-2.0 OR MPL-2.0, so it can be used under either licence; the license texts are in
+the upstream repository. System.Threading.RateLimiting is licensed under the MIT License, which its NuGet package declares.
+
 ## Confluent.Kafka (repository only, not packaged)
 
 The tests of the Berth Kafka and Redpanda modules use the NuGet packages Confluent.Kafka, Confluent.SchemaRegistry and
 Confluent.SchemaRegistry.Serdes.Json, under the Apache License, Version 2.0, which they declare. Their dependencies are
-librdkafka.redist (BSD-2-Clause, with the licences of the libraries it bundles in its file LICENSES.txt), NJsonSchema,
-Namotion.Reflection and Newtonsoft.Json (MIT License) and Microsoft.Extensions packages (MIT License). They are
-dependencies of a test project only: no package of this repository references or contains them.
+librdkafka.redist (BSD-2-Clause, with the licences of the libraries it bundles, see below), NJsonSchema,
+Namotion.Reflection and Newtonsoft.Json (MIT License) and Microsoft.Extensions packages (MIT License). The two schema
+registry packages and their dependencies are dependencies of test projects only: no package of this repository references
+or contains them.
+
+The workflow Kafka steps use the library Confluent.Kafka (https://github.com/confluentinc/confluent-kafka-dotnet),
+Copyright 2016-2020 Confluent Inc., Andreas Heider, licensed under the Apache License, Version 2.0, which its NuGet
+package declares. It depends on librdkafka.redist (https://github.com/confluentinc/librdkafka), which holds the native
+librdkafka client. Both are NuGet dependencies, and none of their files is copied into a package of this repository.
+An application that uses the steps receives the native files from librdkafka.redist and ships them with its output.
+
+librdkafka is licensed under the BSD 2-Clause License, Copyright (c) 2012-2022 Magnus Edenhill, 2023 Confluent Inc. The
+file LICENSES.txt of librdkafka.redist holds that text and the texts for the code librdkafka includes:
+
+- cJSON, MIT License, Copyright (c) 2009-2017 Dave Gamble and cJSON contributors.
+- crc32c, zlib License, Copyright (C) 2013 Mark Adler.
+- FNV-1a hash, public domain, by Landon Curt Noll.
+- HdrHistogram port, MIT License, Copyright (c) 2014 Coda Hale.
+- LZ4 and xxHash, BSD 2-Clause License, Copyright (c) 2011-2020 Yann Collet.
+- MurmurHash2, written by Austin Appleby and placed in the public domain, with an MIT License text.
+- nanopb, zlib License, Copyright (c) 2011 Petteri Aimonen.
+- OpenTelemetry protocol definitions, Apache License, Version 2.0.
+- CRC-32 code generated by pycrc, MIT License, Copyright (c) 2006-2012 Thomas Pircher.
+- sys/queue.h, BSD 3-Clause License, Copyright (c) 1991, 1993 The Regents of the University of California.
+- regexp from minilibs, public domain.
+- snappy-c, BSD 3-Clause License, Copyright 2011 Intel Corporation.
+- TinyCThread, zlib License, Copyright (c) 2012 Marcus Geelnard, 2013-2014 Evan Nemerson.
+- wingetopt, ISC License, Copyright (c) 2002 Todd C. Miller, and BSD 2-Clause License, Copyright (c) 2000 The NetBSD
+  Foundation, Inc.
+
+The native files of librdkafka.redist also carry libraries that LICENSES.txt does not list, built into the Linux and
+macOS libraries or shipped as separate Windows DLLs: OpenSSL (Apache License, Version 2.0), curl (curl License,
+Copyright (c) Daniel Stenberg and contributors), zlib (zlib License, Copyright (C) Jean-loup Gailly and Mark Adler) and
+Zstandard (BSD 3-Clause License, Copyright (c) Meta Platforms, Inc. and affiliates). The Windows folders also hold the
+Microsoft Visual C++ runtime files msvcp140.dll and vcruntime140.dll, which are Microsoft's redistributable files under
+the terms of Visual Studio. The default Linux x64 build loads the system's Cyrus SASL library, which the package does not
+contain.
 
 ## DotPulsar (repository only, not packaged)
 
@@ -2044,6 +2120,30 @@ The workflow FTP steps use the library FluentFTP (https://github.com/robinrodric
 Rodricks and FluentFTP Contributors. It is a NuGet dependency with no package dependencies of its own, and none of its
 files is copied into a package of this repository. It is licensed under the MIT License, which its NuGet package declares
 and whose text it carries.
+
+## Microsoft.OpenApi and YamlDotNet (repository only, not packaged)
+
+The OpenAPI importer of the workflow REST steps reads documents with the library Microsoft.OpenApi
+(https://github.com/microsoft/OpenAPI.NET), Copyright (c) Microsoft Corporation, and reads YAML with the library
+YamlDotNet (https://github.com/aaubry/YamlDotNet), Copyright (c) Antoine Aubry and contributors. Both are NuGet
+dependencies with no package dependencies of their own for .NET 10, and none of their files is copied into a package of
+this repository. They are licensed under the MIT License, which their NuGet packages declare; the license text is in the
+upstream repositories.
+
+## Azure Blob Storage client (repository only, not packaged)
+
+The workflow Azure Blob steps use the package Azure.Storage.Blobs (https://github.com/Azure/azure-sdk-for-net),
+Copyright (c) Microsoft Corporation. It depends on Azure.Storage.Common, Azure.Core and System.ClientModel from the same
+repository, on the .NET libraries System.IO.Hashing, System.Memory.Data and Microsoft.Bcl.AsyncInterfaces
+(https://github.com/dotnet/dotnet), on Microsoft.Identity.Client, Microsoft.Identity.Client.Extensions.Msal and
+Microsoft.IdentityModel.Abstractions (https://github.com/AzureAD), on System.Security.Cryptography.ProtectedData, and on
+Microsoft.Extensions libraries. They are NuGet dependencies, and none of their files is copied into a package of this
+repository. All of them are licensed under the MIT License, which their NuGet packages declare or carry.
+
+Azure.Storage.Blobs also depends on Apache.Arrow (https://github.com/apache/arrow), Copyright 2016-2025 The Apache
+Software Foundation. Its NuGet package carries the Apache License, Version 2.0, and states that it includes code from
+FlatBuffers, Copyright (C) 2014 Google Inc., under the same license. None of its files is copied into a package of this
+repository; the license text is the one given above under Scripts.
 
 ## ntc-templates test fixtures (repository only, not packaged)
 

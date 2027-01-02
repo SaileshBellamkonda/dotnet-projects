@@ -63,3 +63,16 @@ stop a role that may run `workflow.sp_revoke_api_key` from revoking a key of any
 is why that routine goes to the [key admin role](../../guide/database-setup.md#workflow-api-key-admin-role) and not to
 the application role. `workflow.sp_delete_hub`, which the application role keeps, still deactivates the keys of a hub it
 deletes, one that has a row in `workflow.hubs`, and of no other name.
+
+## Connector routes
+
+`WorkflowConnectorEndpoints` serves the routes that `MapWorkflowConnectorApi` maps.
+
+- A published document and an uploaded OpenAPI file are hostile input. Bodies are size limited, and no document text or
+  secret is logged.
+- A caller restricted to workflow names is checked against the step names of the document, prefixed with the service key
+  of the live workers. `ConnectorStepNames` caches those names by the SHA-256 of the document.
+- Publish and test read the worker registry: every live worker has to register the test workflow
+  `RestPublished/ConnectorTest`, under one service key.
+- The routes that start or repeat a workflow refuse that test workflow, so only the test route, which checks the
+  connector permission, runs it.

@@ -49,18 +49,37 @@
 	</PropertyGroup>
 
 	<ItemGroup Label="Runtime Dependencies">
+		<!--
+			The sign-in package Connections.Aws signs requests with it (Apache-2.0; on .NET 8 or later it depends on
+			AWSSDK.Extensions.Numerics, Apache-2.0, and System.IO.Hashing, MIT; license expressions of the restored packages
+			2026-12-31). It is the highest minimum the AWS service packages below ask for.
+		-->
+		<PackageVersion Include="AWSSDK.Core" Version="4.1.100.4" />
 		<PackageVersion Include="AWSSDK.CloudWatchLogs" Version="4.0.103.2" />
 		<PackageVersion Include="AWSSDK.DynamoDBv2" Version="4.0.103.3" />
-		<PackageVersion Include="AWSSDK.S3" Version="4.0.102.2" />
+		<!--
+			The S3 client of the workflow S3 steps (Apache-2.0, as is AWSSDK.Core; licence expressions of the restored packages
+			2026-12-30). Any other AWSSDK package pinned here must resolve the same AWSSDK.Core.
+		-->
+		<PackageVersion Include="AWSSDK.S3" Version="4.1.100.3" />
 		<PackageVersion Include="AWSSDK.SimpleNotificationService" Version="4.0.100.9" />
-		<PackageVersion Include="AWSSDK.SQS" Version="4.0.100.9" />
+		<!--
+			The SQS client of the workflow SQS steps and of the Berth Floci module tests (Apache-2.0; licence expression of the
+			restored package 2026-12-30). It resolves the same AWSSDK.Core as AWSSDK.S3.
+		-->
+		<PackageVersion Include="AWSSDK.SQS" Version="4.1.100.2" />
 		<PackageVersion Include="Azure.Data.Tables" Version="12.11.0" />
 		<PackageVersion Include="Azure.Identity" Version="1.21.0" />
 		<PackageVersion Include="Azure.Messaging.EventHubs" Version="5.12.2" />
-		<PackageVersion Include="Azure.Messaging.ServiceBus" Version="7.20.2" />
+		<!-- The client of the workflow Service Bus steps and of the Berth ServiceBus module tests (MIT). -->
+		<PackageVersion Include="Azure.Messaging.ServiceBus" Version="7.21.0" />
 		<PackageVersion Include="Azure.Security.KeyVault.Certificates" Version="4.9.0" />
 		<PackageVersion Include="Azure.Security.KeyVault.Secrets" Version="4.11.0" />
-		<PackageVersion Include="Azure.Storage.Blobs" Version="12.29.1" />
+		<!--
+			The Blob client of the workflow Azure Blob steps (MIT). Since 12.30.0 it brings Apache.Arrow (Apache-2.0, LICENSE.txt
+			of the restored 22.1.0 package). Licences verified in the restored packages 2026-12-30.
+		-->
+		<PackageVersion Include="Azure.Storage.Blobs" Version="12.30.2" />
 		<PackageVersion Include="Azure.Storage.Queues" Version="12.27.1" />
 		<PackageVersion Include="Castle.Core" Version="5.2.1" />
 		<!--
@@ -88,6 +107,11 @@
 		<PackageVersion Include="Grpc.Net.Client" Version="$(NuGet_Grpc_Version)" />
 		<PackageVersion Include="Grpc.Net.ClientFactory" Version="$(NuGet_Grpc_Version)" />
 		<PackageVersion Include="Grpc.Net.Common" Version="$(NuGet_Grpc_Version)" />
+		<!--
+			The Kubernetes client of the workflow Kubernetes steps (Apache-2.0, with YamlDotNet and Fractions, both MIT; licenses
+			read in the restored packages 2026-12-30). The Berth K3s module tests use it too.
+		-->
+		<PackageVersion Include="KubernetesClient" Version="21.0.41" />
 		<PackageVersion Include="LLL.DurableTask.Api" Version="$(NuGet_LLL_DurableTask_Version)" />
 		<PackageVersion Include="LLL.DurableTask.Client" Version="$(NuGet_LLL_DurableTask_Version)" />
 		<PackageVersion Include="LLL.DurableTask.Core" Version="$(NuGet_LLL_DurableTask_Version)" />
@@ -138,6 +162,11 @@
 		<PackageVersion Include="Microsoft.Extensions.Options" Version="$(NuGet_Microsoft_Extensions_Version)" />
 		<PackageVersion Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="$(NuGet_Microsoft_Extensions_Version)" />
 		<PackageVersion Include="Microsoft.Graph" Version="6.12.0" />
+		<!--
+			The OpenAPI reader of the REST steps' importer (MIT, no package dependencies for net10.0; license verified in the
+			restored package 2026-12-30). Stay within [2.13.0, 3.0.0): Microsoft.AspNetCore.OpenApi 10 requires it.
+		-->
+		<PackageVersion Include="Microsoft.OpenApi" Version="2.13.0" />
 		<PackageVersion Include="Microsoft.Playwright" Version="1.62.0" />
 		<!-- The package names no licence; the LICENSE file at the commit it records is Apache-2.0. -->
 		<PackageVersion Include="Milvus.Client" Version="2.3.0-preview.1" />
@@ -151,6 +180,8 @@
 		<PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="$(NuGet_OpenTelemetry_Version)" />
 		<PackageVersion Include="OpenTelemetry.Instrumentation.AspNetCore" Version="$(NuGet_OpenTelemetry_Version)" />
 		<PackageVersion Include="Plivo" Version="5.53.0" />
+		<!-- The RabbitMQ workflow steps and consumer (Apache-2.0 OR MPL-2.0: licence expression of the restored 7.3.1 package). -->
+		<PackageVersion Include="RabbitMQ.Client" Version="7.3.1" />
 		<PackageVersion Include="Refit.HttpClientFactory" Version="$(NuGet_Refit_Version)" />
 		<PackageVersion Include="Refit.Reflection" Version="$(NuGet_Refit_Version)" />
 		<PackageVersion Include="Keycloak.Net.Core" Version="1.0.40" />
@@ -171,12 +202,20 @@
 		<PackageVersion Include="SSH.NET" Version="2026.0.1" />
 		<PackageVersion Include="Telnyx.net" Version="3.1.0" />
 		<PackageVersion Include="System.Configuration.ConfigurationManager" Version="$(NuGet_Microsoft_Extensions_Version)" />
+		<PackageVersion Include="System.DirectoryServices.Protocols" Version="$(NuGet_Microsoft_Extensions_Version)" />
 		<PackageVersion Include="System.Runtime.Caching" Version="$(NuGet_Microsoft_Extensions_Version)" />
 		<PackageVersion Include="Twilio" Version="8.3.0" />
 		<PackageVersion Include="Vonage" Version="8.36.0" />
 		<PackageVersion Include="UnDotNet.HtmlToText" Version="1.3.1" />
 		<!-- Ui.Shell.Server forwards browser calls with its IHttpForwarder (MIT, Microsoft; latest release verified on nuget.org 2026-11-26). -->
 		<PackageVersion Include="Yarp.ReverseProxy" Version="2.3.0" />
+		<!--
+			The YAML event parser of the REST steps' OpenAPI importer, and the reader of the YAML-encoded ntc-templates
+			conformance fixtures of TextExtract.Tests and NetTiller.Templates.TextExtract.Tests (MIT, no package dependencies
+			for net10.0; license verified in the restored package 2026-12-30).
+			KubernetesClient depends on it too, and its own minimum, 18.1.0, has a known vulnerability.
+		-->
+		<PackageVersion Include="YamlDotNet" Version="18.1.2" />
 	</ItemGroup>
 
 	<ItemGroup Label="Dev Dependencies">
@@ -257,8 +296,8 @@
 		<!-- The client of the Berth ActiveMq module tests; no package of this repository depends on it (Apache-2.0). -->
 		<PackageVersion Include="Apache.NMS.ActiveMQ" Version="2.2.0" />
 		<!-- The client of the Berth RabbitMq module tests; no package of this repository depends on it (Apache-2.0 or MPL-2.0). -->
-		<PackageVersion Include="RabbitMQ.Client" Version="7.2.2" />
-		<!-- The clients of the Berth Kafka and Redpanda module tests; no package of this repository depends on them (Apache-2.0). -->
+		<!-- Confluent.Kafka is the client of the workflow Kafka steps and of the Berth Kafka and Redpanda module tests; the schema registry packages serve those tests only (Apache-2.0). -->
+		<!-- Confluent.Kafka brings the native librdkafka.redist, whose licences are listed in THIRD-PARTY-NOTICES.md. -->
 		<PackageVersion Include="Confluent.Kafka" Version="2.15.0" />
 		<PackageVersion Include="Confluent.SchemaRegistry" Version="2.15.0" />
 		<PackageVersion Include="Confluent.SchemaRegistry.Serdes.Json" Version="2.15.0" />
@@ -289,8 +328,6 @@
 		<!-- The client of the Berth JanusGraph module tests; no package of this repository depends on it (Apache-2.0). -->
 		<PackageVersion Include="JanusGraph.Net" Version="1.1.0" />
 		<PackageVersion Include="ToxiproxyNetCore" Version="1.0.50" />
-		<!-- The client of the Berth K3s module tests; no package of this repository depends on it (Apache-2.0). -->
-		<PackageVersion Include="KubernetesClient" Version="19.0.2" />
 		<!-- IBM's driver, for the Berth Db2 module tests only, under IBM's own terms; no package of this repository depends on it. -->
 		<PackageVersion Include="Net.IBM.Data.Db2" Version="10.0.0.200" />
 		<PackageVersion Include="Net.IBM.Data.Db2-lnx" Version="10.0.0.200" />
@@ -315,8 +352,6 @@
 		<PackageVersion Include="xunit.v3.mtp-v2" Version="$(NuGet_XUnit_V3_Version)" />
 		<!-- A dependency of the Berth.Xunit package, the base classes for xunit v2 tests (Apache-2.0). -->
 		<PackageVersion Include="xunit.extensibility.execution" Version="2.9.3" />
-		<!-- TextExtract.Tests and NetTiller.Templates.TextExtract.Tests: YAML-encoded ntc-templates conformance fixtures (MIT). -->
-		<PackageVersion Include="YamlDotNet" Version="18.1.2" />
 	</ItemGroup>
 
 	<ItemGroup Label="Transitive">

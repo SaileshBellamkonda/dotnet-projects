@@ -71,6 +71,13 @@ public sealed class WslcCreateArgumentsTest
 	[InlineData("HostConfig.Privileged")]
 	[InlineData("HostConfig.ExtraHosts")]
 	[InlineData("HostConfig.CgroupnsMode")]
+	[InlineData("HostConfig.CapDrop")]
+	[InlineData("HostConfig.SecurityOpt")]
+	[InlineData("HostConfig.Memory")]
+	[InlineData("HostConfig.MemorySwap")]
+	[InlineData("HostConfig.NanoCPUs")]
+	[InlineData("HostConfig.PidsLimit")]
+	[InlineData("HostConfig.LogConfig")]
 	[InlineData("HostConfig.Mounts.Source")]
 	[InlineData("NetworkingConfig.EndpointsConfig.MacAddress")]
 	[InlineData("NetworkingConfig.EndpointsConfig.IPAddress")]
@@ -147,6 +154,27 @@ public sealed class WslcCreateArgumentsTest
 
 		switch (setting)
 		{
+			case "HostConfig.CapDrop":
+				parameters.HostConfig.CapDrop = ["ALL"];
+				break;
+			case "HostConfig.SecurityOpt":
+				parameters.HostConfig.SecurityOpt = ["no-new-privileges"];
+				break;
+			case "HostConfig.Memory":
+				parameters.HostConfig.Memory = 1;
+				break;
+			case "HostConfig.MemorySwap":
+				parameters.HostConfig.MemorySwap = 1;
+				break;
+			case "HostConfig.NanoCPUs":
+				parameters.HostConfig.NanoCPUs = 1;
+				break;
+			case "HostConfig.PidsLimit":
+				parameters.HostConfig.PidsLimit = 1;
+				break;
+			case "HostConfig.LogConfig":
+				parameters.HostConfig.LogConfig = new();
+				break;
 			case "Platform":
 				parameters.Platform = "linux/arm64";
 				break;

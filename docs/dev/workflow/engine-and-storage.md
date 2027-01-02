@@ -338,6 +338,20 @@ same number of attempts everywhere:
 
 Every path records the shared `workflow.engine.work_item.poisoned` counter (§8), tagged by dispatcher only.
 
+### Step name prefixes
+
+`IWorkflowWorkerBuilder.AddStepPrefix` registers a step for every name that starts with a prefix.
+`RegisteredInstanceCatalog` answers an exact name and version first, else the longest matching prefix, whatever the
+version. Metrics and spans are tagged with the prefix, not the scheduled name, which is caller text.
+
+The prefix `RestPublished/` (`WorkflowPublishedSteps.PREFIX`, also after a service key) is reserved: it cannot be an
+exact step. A scheduled step under it that the worker cannot resolve is abandoned instead of failed, so nothing is
+recorded and another worker of the hub can take it. `StepDispatcher` allows it 300 deliveries, about a day with the
+default backoff, then poisons it with the reason.
+
+A worker's registration also lists the steps of every `IWorkflowStepCatalogSource`, which
+`AddStepCatalogSource` adds, so published connectors reach the step catalogue without a restart.
+
 ### Worker registry publishing
 
 A worker whose store implements `IWorkflowWorkerRegistry` registers itself when it starts, sends a heartbeat every
@@ -572,6 +586,14 @@ before it asks, because `SP_APPLY_ENTITY_CLEANUP` itself reads a `NULL` list as 
 
 Moved to [the IWorkflowStore SPI](../../guide/workflow/store-and-observability.md#5-the-iworkflowstore-spi).
 
+### Connector facets
+
+[Published connectors](../../guide/workflow/rest-connectors.md) use two optional facets. `IWorkflowConnectorStore`
+reads versions and is what a worker needs. `IWorkflowConnectorPublishingStore` extends it with publishing and status
+changes, and the PostgreSQL and in-memory stores implement it. `HttpWorkflowStore` implements the read facet only and
+the store plane has no route that writes, so a worker's key cannot publish a connector, which is code that runs with the
+credentials of connections.
+
 ## 6. The PostgreSQL provider
 
 `PostgreSqlWorkflowStateStore` (`Store/PostgreSQL/PostgreSqlWorkflowStateStore.cs` +
@@ -584,7 +606,8 @@ capabilities this provider does implement: `IWorkAvailableSignal` (LISTEN/NOTIFY
 disabled or between reconnects), `IWorkflowStoreMaintenance` (monthly partition provisioning/detach/drop),
 `IWorkflowApprovalStore` (`PostgreSqlWorkflowStore.Approvals.cs`; approval notices are polled, not notified),
 `IWorkflowStepQueueStore` (`PostgreSqlWorkflowStore.StepQueue.cs`, over `FN_GET_STEP_QUEUE`), `IWorkflowLogStore`
-(`PostgreSqlWorkflowStore.Logs.cs`, over `SP_APPEND_LOGS` and `FN_GET_LOGS`) and `IWorkflowChangeFeed`
+(`PostgreSqlWorkflowStore.Logs.cs`, over `SP_APPEND_LOGS` and `FN_GET_LOGS`), `IWorkflowLimitStore`
+(`PostgreSqlWorkflowStore.Limits.cs`, [below](#step-limits-priority-and-weighted-order)) and `IWorkflowChangeFeed`
 (`PostgreSqlWorkflowStore.ChangeFeed.cs`, over a NOTIFY channel of its own; see below). A
 maintenance round holds a session-level advisory try-lock on a connection of its own, so one round runs at a time per
 database, whichever hub or host starts it. A round purges the terminal instances of partitions older than
@@ -610,7 +633,11 @@ row's partition necessarily exists) goes through this same retry.
 | `WORKFLOW.EXECUTIONS` | One row per execution generation (continue-as-new and rewind each mint a new row), mapping `WorkflowSnapshot` 1:1. [Partitioned](../sql.md#partitioned-tables), so that bulk retention drops a partition instead of a mass `DELETE`. |
 | `WORKFLOW.HISTORY` | History events per execution, in `SEQUENCE_NUMBER` order. Partitioned as `EXECUTIONS` is. |
 | `WORKFLOW.MESSAGES` | Inbox messages *and* timers for workflow/entity instances: a timer is a future `AVAILABLE_AT`, no separate table. A message that revives a finished instance says so (`REVIVES_TERMINAL_INSTANCE`, `REVIVES_FOR_RERUN`). Unpartitioned (high-churn, near-empty in steady state). |
-| `WORKFLOW.STEP_MESSAGES` | Pending step invocations, with their *own* independent claim/lease columns. A step is claimed separately from the workflow that scheduled it. Unpartitioned. |
+| `WORKFLOW.STEP_MESSAGES` | Pending step invocations, with their *own* independent claim/lease columns. A step is claimed separately from the workflow that scheduled it. Also its limit, priority, fairness key and place in weighted order. Unpartitioned. |
+| `WORKFLOW.LIMITS` | The named step limits of a hub: concurrency, rate and burst. |
+| `WORKFLOW.LIMIT_KEYS` | One row per limit name and key that has had a step: its lock row, rate state and weighted-order clocks. |
+| `WORKFLOW.FAIRNESS_KEYS` | Weight and running cap of a fairness key, and the key's lock row. |
+| `WORKFLOW.FAIR_CLOCKS` | One row per hub and priority level: the clock of weighted order for the ready steps. |
 | `WORKFLOW.APPROVALS` | One row per approval asked for, with its status, decision and decider. A denial must have a reason (`CHECK`). The timeout is a delayed `MESSAGES` row carrying `APPROVAL_ID`. |
 | `WORKFLOW.APPROVAL_NOTICES` | Openings and closings still to be delivered to an approval gate, each with its own lease columns. Removed with their approval. |
 | `WORKFLOW.LOG_STREAMS` | One row per execution with log entries: the highest sequence number handed out and whether the entry limit was reached. Its row lock serializes one execution's appends. Unpartitioned. |
@@ -896,6 +923,65 @@ deadlock against the other or against itself:
 
 Both rest on the same argument: if every locker acquires an overlapping resource set in one shared total order,
 no two lockers can ever simultaneously be holding what the other is waiting on next.
+
+### Step limits, priority and weighted order
+
+What users get is in the [limits guide](../../guide/workflow/limits.md). This part describes the routines of workflow
+scripts 00011 (admission) and 00012 (weighted order). The order they lock in is in
+[SQL standards](../sql.md#row-lock-order) and its [hub advisory locks](../sql.md#hub-advisory-locks).
+
+**A step waits while `VISIBLE_AT` is `'infinity'`.** `SP_QUEUE_STEPS` writes a step that way when it names a limit or
+its hub has a cap or weighted order, then `SP_ADMIT_STEPS` judges it under the lock rows of its keys. Other steps are
+visible at once. Under weighted order with no cap, the steps of a call that names no limit are also visible at once and
+enter the ready set without `SP_ADMIT_STEPS`, unless a waiting step of the hub came due without a place or a step of
+one of the keys still waits (script 00013). Admission sets `VISIBLE_AT` to the time the step may be claimed. The admitted steps of a limit key or
+fairness key are counted from the step rows under that lock row, so there is no counter to drift.
+
+- A limit name the hub does not define has no room. A rate reserves start times up to 5 seconds ahead
+  (`RATE_START_AT`, `NEXT_TOKEN_AT`). A key with steps held back by its rate gets a `WAKE_AT`, and a claim judges up to
+  20 due keys.
+- Deleting a step frees its place: a completion, a replacing create, entity cleanup and purges admit the next steps in
+  the same transaction. An abandoned step stays admitted.
+- A change of a limit, a key or the fairness settings takes the step lock exclusive, returns the admitted steps that no
+  lease is on to waiting, gives back the start times still ahead, applies the change and judges again.
+- `SP_ADMIT_WAITING_STEPS`, which workers and API hosts call every 30 seconds, admits what an earlier call passed over.
+
+**Priority** is 1 (`High`), 2 (`Normal`) or 3 (`Low`). Admission takes the higher level first. A claim looks at one
+level after another, and each store object passes a turn counter to `FN_CLAIM_STEP`: of ten turns, one starts at
+`Normal` and one at `Low`, the other eight at `High`. A claim that finds nothing gives its turn back.
+
+**Tags** order the steps of one level between fairness keys, smaller first. Only a hub with weighted order writes
+`FAIR_TAG`, so the partial indexes on tags stay empty elsewhere. The stride of a key is 1000000 divided by its weight,
+in whole numbers. A queue is a level plus a limit name and key, or a level and no limit.
+
+- **On arrival** (`SP_TAG_STEPS`) the tag is the later of the queue's clock and the last tag the same fairness key has
+  queued there, plus one stride for each step. The queue of a limit counts waiting steps only, the other queue every
+  step without a lease.
+- **A step that is not due has no place.** It holds the largest `BIGINT` until it comes due, and no step lines up
+  behind it.
+- **Admission** compares a step by its tag, or, when the tag fell behind its queue's clock, by the clock plus the
+  stride. Queues have separate clocks, so candidates of different queues are ordered by that value minus their queue's
+  clock at the start of the call. A limit's step that fell behind and was passed over keeps the value in
+  `FAIR_ADMISSION_TAG`, at most one step per lane and call, so a heavier key cannot push it back again each time.
+- **The ready set** (`FAIR_READY`) holds the visible, placed steps that a weighted claim reads. A step never claimed
+  enters with a tag no lower than its own, than the level's clock plus the stride if it fell behind, and than the last
+  ready step of its key plus the stride. A step claimed before keeps its tag. Claiming, renewing and abandoning take a
+  step out of the set. A claim first moves in up to 20 due steps, and falls back to the longest visible step of a level
+  when the set has none.
+- **Clocks only move forward.** Admission under a limit moves that limit's clocks (`LIMIT_KEYS.SERVED_*`). A claim
+  moves the level's clock (`FAIR_CLOCKS`) to the tag it takes and skips the row when another claim holds it. Switching
+  weighted order off and on keeps both.
+- **A change retags.** Steps without a lease that the change touches lose their tag, and every untagged one is tagged
+  anew from the stored clocks. With weighted order switched off they stay untagged.
+
+Several claimers can reorder steps among themselves, so the weights hold exactly only for one claimer.
+
+**Experimental and cost.** Limits, priority and weighted order are experimental on the PostgreSQL store.
+`StepPickupBenchmarks` and `FairStepPickupBenchmarks` in `benchmark/workflow/Store/PostgreSQL` were run once on one
+developer machine against the code before the feature. Without fairness, claims were about 17 percent slower with 16
+clients and 37 percent slower with 32, and checkpoints with 32 clients about 16 percent slower. With fairness, claims
+were 23 to 47 percent slower and checkpoints about half as fast, or about a tenth with 16 or more writers on one tenant.
+The cause is not established, and admission under caps has no benchmark.
 
 ### Row-access-auditing convention
 

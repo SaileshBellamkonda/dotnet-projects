@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\src\workflow\Steps\Container\Workflow.Steps.Container.csproj" />
+		<ProjectReference Include="..\..\..\..\src\foundation\Connections\Connections.csproj" />
+		<ProjectReference Include="..\Testing\Workflow.Steps.Testing.csproj" />
+		<ProjectReference Include="..\..\..\..\src\berth\Core\Berth.csproj" />
+		<ProjectReference Include="..\..\..\..\src\foundation\ContainerRuntimes\ContainerRuntimes.csproj" />
+	</ItemGroup>
+
+	<ItemGroup Label="Project Usings">
+		<Using Include="GoldBull.ContainerRuntimes" />
+		<Using Include="GoldBull.ContainerRuntimes.Cli" />
+		<Using Include="GoldBull.ContainerRuntimes.Docker" />
+		<Using Include="GoldBull.ContainerRuntimes.Models" />
+		<Using Include="GoldBull.Workflow.Steps.Container.Internal" />
+	</ItemGroup>
+</Project>

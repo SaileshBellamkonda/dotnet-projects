@@ -8,13 +8,15 @@ namespace GoldBull.ContainerRuntimes.Docker;
 /// </remarks>
 /// <param name="runtime">The runtime, which translates paths.</param>
 /// <param name="runner">The runner that starts the commands.</param>
-internal sealed class DockerContainerCommands(IContainerRuntime runtime, ICliRunner runner) : IRuntimeContainerOperations
+internal sealed partial class DockerContainerCommands(IContainerRuntime runtime, ICliRunner runner) : IRuntimeContainerOperations
 {
 	private const string EXECUTABLE = DockerCli.EXECUTABLE;
 
 	private static readonly string[] _inspect = ["container", "inspect", "--format", "{{json .}}"];
 
 	private static readonly TimeSpan _startPollInterval = TimeSpan.FromMilliseconds(50);
+
+	private static readonly TimeSpan _removalTimeout = TimeSpan.FromSeconds(30);
 
 	private readonly IContainerRuntime _runtime = runtime;
 
@@ -44,6 +46,12 @@ internal sealed class DockerContainerCommands(IContainerRuntime runtime, ICliRun
 	{
 		ArgumentNullException.ThrowIfNull(parameters);
 
+		if (LinuxOnlySetting(parameters.HostConfig) is { } setting
+			&& (_runtime is Windows.WindowsRuntime || await _runtime.System.IsWindowsEngineAsync(cancellationToken).ConfigureAwait(false)))
+		{
+			throw new RuntimeSettingNotSupportedException(_runtime.Name, new SettingRejection(setting, SupportedByAnotherRuntime: true));
+		}
+
 		ContainerEnvironment environment = ContainerEnvironment.Create(_runtime.Name, parameters.Env ?? []);
 
 		using EnvironmentFile? file = environment.FileLines.Count > 0 ? EnvironmentFile.Create(environment.FileLines) : null;
@@ -56,8 +64,65 @@ internal sealed class DockerContainerCommands(IContainerRuntime runtime, ICliRun
 		CliResult result = await _runner.CaptureAsync(command, cancellationToken)
 			.ConfigureAwait(false);
 
-		return result.EnsureSuccess(CliResource.Container).OutputText.Trim();
+		string id = result.EnsureSuccess(CliResource.Container).OutputText.Trim();
+
+		// An engine that lacks a limit creates the container without it and only warns.
+		if (HasRestriction(parameters.HostConfig) && DiscardedLimit().Match(result.ErrorText) is { Success: true } discarded)
+		{
+			bool removed = await RemoveDiscardedAsync(id)
+				.ConfigureAwait(false);
+
+			throw new RuntimeSettingNotSupportedException(_runtime.Name, new SettingRejection(LimitOf(discarded.Value), SupportedByAnotherRuntime: true))
+			{
+				LeftContainerId = removed ? null : id,
+			};
+		}
+
+		return id;
 	}
+
+	// Also after the caller has given up, and never for ever; the refusal of the setting is the failure to report.
+	private async Task<bool> RemoveDiscardedAsync(string id)
+	{
+		using CancellationTokenSource limit = new(_removalTimeout);
+
+		try
+		{
+			await RemoveAsync(id, limit.Token)
+				.ConfigureAwait(false);
+			return true;
+		}
+		catch (Exception exception) when (exception is Models.DockerApiException or OperationCanceledException or global::System.ComponentModel.Win32Exception)
+		{
+			// The container stays on the engine, which the refusal says.
+			return false;
+		}
+	}
+
+	// The settings that no Windows engine has.
+	private static string? LinuxOnlySetting(Models.HostConfig? host)
+		=> host switch
+		{
+			{ CapDrop.Count: > 0 } => "HostConfig.CapDrop",
+			{ SecurityOpt.Count: > 0 } => "HostConfig.SecurityOpt",
+			{ MemorySwap: not 0 } => "HostConfig.MemorySwap",
+			{ PidsLimit: > 0 } => "HostConfig.PidsLimit",
+			_ => null,
+		};
+
+	private static bool HasRestriction(Models.HostConfig? host)
+		=> LinuxOnlySetting(host) is not null || host is { Memory: not 0 } or { NanoCPUs: not 0 };
+
+	private static string LimitOf(string warning)
+		=> warning.Contains("swap", StringComparison.OrdinalIgnoreCase) ? "HostConfig.MemorySwap"
+			: warning.Contains("pids", StringComparison.OrdinalIgnoreCase) ? "HostConfig.PidsLimit"
+			: warning.Contains("memory", StringComparison.OrdinalIgnoreCase) ? "HostConfig.Memory"
+			: warning.Contains("cpu", StringComparison.OrdinalIgnoreCase) ? "HostConfig.NanoCPUs"
+			: "HostConfig";
+
+	// The whole warning line, such as "Your kernel does not support pids limit capabilities ... PIDs limit discarded".
+	[GeneratedRegex(@"^.*(discarded|limited without swap|limits? (is|are|will be) ignored).*$", RegexOptions.IgnoreCase | RegexOptions.Multiline | RegexOptions.CultureInvariant)]
+	private static partial Regex DiscardedLimit();
 
 	/// <inheritdoc />
 	public Task StartAsync(string id, CancellationToken cancellationToken = default) => RunAsync(["start", id], cancellationToken);

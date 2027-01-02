@@ -102,4 +102,11 @@ public sealed class ExecutionStartedRecord : WorkflowEvent
 	/// </remarks>
 	[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
 	public bool IsHidden { get; init; }
+
+	/// <summary>Gets the fairness key of the instance this execution belongs to, or <see langword="null"/> when it has none.</summary>
+	/// <remarks>
+	/// The tenant id the host set. Continue-as-new, a rewind and a run again from a task all copy it. It is stored and shown in clear text, also when payload encryption is on, so it must hold no personal data or secret. The
+	/// empty string reads as <see langword="null"/>, which the wire form leaves out.
+	/// </remarks>
+	public string? FairnessKey { get; init => field = string.IsNullOrEmpty(value) ? null : value; }
 }

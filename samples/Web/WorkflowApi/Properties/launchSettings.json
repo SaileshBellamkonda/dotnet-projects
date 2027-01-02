@@ -13,6 +13,7 @@
 				"WorkflowApi__EnableAdmin": "true",
 				"WorkflowApi__EnableApprovals": "true",
 				"WorkflowApi__EnableSchedules": "true",
+				"WorkflowApi__EnableLimits": "true",
 				"Approvals__DemoGroup": "demo-approvers"
 			},
 			"applicationUrl": "https://localhost:5443"

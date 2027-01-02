@@ -28,6 +28,13 @@ namespace GoldBull.Workflow.Store;
 /// then the API, then every worker, before the first run again.
 /// </para>
 /// <para>
+/// <strong>Step limits need a server that enforces them.</strong> A checkpoint or a send with a step that has a limit, a
+/// priority or a fairness key takes a route of its own. A server that predates it answers <c>404</c>, and one whose store
+/// enforces no limits answers <c>501</c>; both surface as <see cref="WorkflowStoreConfigurationException"/> with nothing
+/// written. This class does not offer <see cref="IWorkflowLimitStore"/>, so limits and fairness are declared on the server.
+/// Upgrade the schema, then the API, then every worker, before the first step with a limit.
+/// </para>
+/// <para>
 /// <strong>Hidden instances need a server that knows them.</strong> The flag travels inside the create request, the
 /// bootstrap of a message and the query, and nothing asks the server whether it reads it: one that predates it drops the
 /// field without an error, so an instance is created visible. Upgrade the schema, then the API, then every worker, before
@@ -50,6 +57,12 @@ namespace GoldBull.Workflow.Store;
 /// <see cref="IWorkflowWorkerRegistry"/>. Against a server that predates its routes, or whose store lacks the facet, a
 /// registration and a removal are dropped without an error, a heartbeat finds no worker, and a list gives
 /// <see langword="null"/>, which says the workers are not known.
+/// </para>
+/// <para>
+/// <strong>Connectors are read and never written.</strong> This class offers <see cref="IWorkflowConnectorStore"/> and not
+/// <see cref="IWorkflowConnectorPublishingStore"/>, and the store plane has no route that would publish. A refused read, a
+/// server without the routes and a store without connectors surface as <see cref="WorkflowStoreConfigurationException"/>;
+/// any other failure as <see cref="TransientWorkflowStoreException"/>.
 /// </para>
 /// <para>
 /// <strong>The change feed follows the server's change stream.</strong> This class always offers
@@ -91,7 +104,7 @@ namespace GoldBull.Workflow.Store;
 /// <param name="meterFactory">Optional factory for creating this instance's telemetry meter — see <see cref="StoreMetrics"/>.</param>
 [SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes",
 	Justification = "Instantiated via dependency injection and registered as IWorkflowStore.")]
-internal sealed partial class HttpWorkflowStore(IWorkflowStoreApiClient client, HttpClient httpClient, string hubName, TimeSpan httpClientTimeout, IMeterFactory? meterFactory = null) : IWorkflowStore, IWorkflowApprovalStore, IWorkflowStepQueueStore, IWorkflowLogStore, IWorkflowWorkerRegistry, IDisposable, IAsyncDisposable
+internal sealed partial class HttpWorkflowStore(IWorkflowStoreApiClient client, HttpClient httpClient, string hubName, TimeSpan httpClientTimeout, IMeterFactory? meterFactory = null) : IWorkflowStore, IWorkflowApprovalStore, IWorkflowStepQueueStore, IWorkflowLogStore, IWorkflowWorkerRegistry, IWorkflowConnectorStore, IDisposable, IAsyncDisposable
 {
 	/// <summary>The problem type the store plane gives a query whose continuation token belongs to the other sort order.</summary>
 	private const string CONTINUATION_TOKEN_MISMATCH_PROBLEM_TYPE = "urn:goldbull:workflow:continuation-token-mismatch";
@@ -187,25 +200,34 @@ internal sealed partial class HttpWorkflowStore(IWorkflowStoreApiClient client, 
 	#region IWorkflowStore
 
 	/// <inheritdoc/>
-	/// <remarks>A checkpoint carrying approvals takes a route of its own, which only a server that applies them has.</remarks>
-	/// <exception cref="WorkflowStoreConfigurationException">The checkpoint carries approvals and the server cannot apply them; nothing was applied.</exception>
+	/// <remarks>
+	/// A checkpoint with a step that has a limit, a priority or a fairness key takes a route of its own, which only a server
+	/// that enforces them has. Otherwise one carrying approvals takes another, which only a server that applies them has.
+	/// </remarks>
+	/// <exception cref="WorkflowStoreConfigurationException">The server cannot enforce the limits or apply the approvals of the checkpoint; nothing was applied.</exception>
 	public async Task CheckpointWorkflowAsync(WorkflowStoreCheckpoint checkpoint, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(checkpoint);
 
+		bool carriesLimits = CarriesStepLimits(checkpoint.StepMessages)
+			|| CarriesStepLimits(checkpoint.WorkflowMessages)
+			|| CarriesStepLimits(checkpoint.TimerMessages);
 		bool carriesApprovals = checkpoint.Approvals is not null;
 		ApiResponse<string> response = await ExecuteAsync(
 			StoreMetrics.OPERATION_CHECKPOINT_WORKFLOW,
-			ct => carriesApprovals
-				? client.CheckpointWorkflowWithApprovalsAsync(HubName, checkpoint, ct)
-				: client.CheckpointWorkflowAsync(HubName, checkpoint, ct),
+			ct => carriesLimits
+				? client.CheckpointWorkflowWithLimitsAsync(HubName, checkpoint, ct)
+				: carriesApprovals
+					? client.CheckpointWorkflowWithApprovalsAsync(HubName, checkpoint, ct)
+					: client.CheckpointWorkflowAsync(HubName, checkpoint, ct),
 			cancellationToken).ConfigureAwait(false);
 
 		if (!response.IsSuccessStatusCode)
 		{
-			// A lost lease is a 409 on either route; only the approval route's 404 and 501 mean anything of their own.
-			throw carriesApprovals && response.StatusCode != HttpStatusCode.Conflict
-				? TranslateApprovalFailure(response)
+			// A lost lease is a 409 on every route; the 404 and 501 of the other two routes mean something of their own.
+			throw response.StatusCode == HttpStatusCode.Conflict ? TranslateLeaseFailure(response)
+				: carriesLimits ? TranslateLimitFailure(response)
+				: carriesApprovals ? TranslateApprovalFailure(response)
 				: TranslateLeaseFailure(response);
 		}
 	}

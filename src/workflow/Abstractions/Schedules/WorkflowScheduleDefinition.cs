@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using GoldBull.Workflow.Limits;
+
 namespace GoldBull.Workflow.Schedules;
 
 /// <summary>
@@ -40,6 +42,13 @@ public sealed record WorkflowScheduleDefinition
 
 	/// <summary>Gets a value indicating whether the started instances are hidden.</summary>
 	public bool IsHidden { get; init; }
+
+	/// <summary>Gets the fairness key of the started instances, or <see langword="null"/> for none.</summary>
+	/// <remarks>
+	/// At most <see cref="WorkflowLimitConstants.MAX_FAIRNESS_KEY_LENGTH"/> long. It is stored and shown in clear text, also when payload encryption is on, so it must hold no personal data or secret. The empty string reads as
+	/// <see langword="null"/>.
+	/// </remarks>
+	public string? FairnessKey { get; init => field = string.IsNullOrEmpty(value) ? null : value; }
 
 	/// <summary>Gets the five field cron expression or macro such as <c>@daily</c>, or <see langword="null"/> when the schedule runs at an interval.</summary>
 	/// <remarks>At most <see cref="WorkflowScheduleLimits.MAX_CRON_LENGTH"/> long. Day of month and day of week both have to match, unlike in Unix cron.</remarks>

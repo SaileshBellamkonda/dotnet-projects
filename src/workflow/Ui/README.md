@@ -2,7 +2,7 @@
 
 The screens of the GoldBull workflow product for Blazor, as a UI module that any shell can host: a dashboard,
 instances, one instance with its run graph, step panel, overview, timeline, history, pending waits and logs, the recent
-runs of a workflow, starting a workflow, entities and entity cleanup, schedules, workers, and administration of task
+runs of a workflow, starting a workflow, entities and entity cleanup, schedules, workers, limits and fairness, and administration of task
 hubs, API keys and maintenance. The pages are routed below `<base>/hubs/{hub}` (the administration pages at `<base>/admin/...`),
 where the base is `WorkflowUi:BasePath`, empty by default. Components
 take their colours and fonts from the host. They are built on [Lumeo](https://www.nuget.org/packages/Lumeo) (with
@@ -22,6 +22,11 @@ take their colours and fonts from the host. They are built on [Lumeo](https://ww
   a schema the form does not support is edited as JSON.
 - Schedules are listed and opened where the API reports `workflow.schedules` and the user holds
   `workflow.schedules.read`; creating, editing, pausing, resuming, triggering, backfilling and deleting need `workflow.schedules.manage`.
+- Limits and fairness are shown where the API reports `workflow.limits` and the user holds `workflow.limits.read`;
+  changing a limit, the fairness settings or the weight and cap of a key needs `workflow.limits.manage`. Weights share
+  step starts, not running time; the running cap limits how many worker slots a tenant holds.
+- A step shows the limit and fairness key it was scheduled with. The start form and the schedule dialog take a fairness
+  key only where the API reports `workflow.fairnessKey`.
 - Calling an entity needs both `workflow.entities.signal` and `workflow.workflows.create`.
 - The administration screens need the API to map its admin routes and a user whose token carries `workflow.admin`, so
   add it to `WorkflowApi:Scopes` where the identity provider issues scopes. Deleting a hub, revoking a key and running

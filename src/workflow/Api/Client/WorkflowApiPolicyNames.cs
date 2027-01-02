@@ -68,6 +68,22 @@ public static class WorkflowApiPolicyNames
 	/// <summary>Creates, changes, deletes, pauses, resumes and runs schedules.</summary>
 	public const string SCHEDULES_MANAGE = "workflow.schedules.manage";
 
+	/// <summary>Reads the limits, the fairness settings and their usage.</summary>
+	public const string LIMITS_READ = "workflow.limits.read";
+
+	/// <summary>Sets and deletes limits, fairness settings and fairness keys.</summary>
+	public const string LIMITS_MANAGE = "workflow.limits.manage";
+
+	/// <summary>List and view the connectors published to the hub.</summary>
+	public const string CONNECTORS_READ = "workflow.connectors.read";
+
+	/// <summary>
+	/// Validate, import, publish, retire, block and test connectors. A published connector runs with the credentials of the
+	/// connections that grant its steps, so this is as much trust as deploying code to a worker. A test run also needs
+	/// <see cref="WORKFLOWS_CREATE"/>.
+	/// </summary>
+	public const string CONNECTORS_PUBLISH = "workflow.connectors.publish";
+
 	/// <summary>Claims, leases, checkpoints, and reads state on the store plane, a worker's credential, not a caller's.</summary>
 	public const string STORE = "workflow.store";
 
@@ -96,6 +112,10 @@ public static class WorkflowApiPolicyNames
 		APPROVALS_DECIDE,
 		SCHEDULES_READ,
 		SCHEDULES_MANAGE,
+		LIMITS_READ,
+		LIMITS_MANAGE,
+		CONNECTORS_READ,
+		CONNECTORS_PUBLISH,
 		STORE,
 		ADMIN,
 	];

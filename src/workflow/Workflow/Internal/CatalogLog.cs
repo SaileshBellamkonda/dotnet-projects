@@ -13,4 +13,7 @@ internal static partial class CatalogLog
 
 	[LoggerMessage(EventId = 1311, Level = LogLevel.Warning, Message = "The input schema of '{Name}' does not show every secret and connection mark of its types, so it is not published as having its connections marked.")]
 	public static partial void ConnectionMarksHidden(ILogger logger, string name);
+
+	[LoggerMessage(EventId = 1312, Level = LogLevel.Warning, Message = "Workflow worker '{WorkerId}' could not read a step catalogue source; it keeps publishing what the source last listed, and no further failure of the source is logged until it succeeds.")]
+	public static partial void StepCatalogSourceFailed(ILogger logger, string workerId, Exception exception);
 }

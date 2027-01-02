@@ -282,6 +282,7 @@ public sealed class WorkflowReplayExecutor(
 		switch (workflowEvent)
 		{
 			case ExecutionStartedRecord started:
+				_context.SetFairnessKey(started.FairnessKey);
 				if (started.Deadline is { } deadline)
 				{
 					// Safe to call on every replay of this record, not just the first: HandleTimerCreatedEvent

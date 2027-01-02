@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using GoldBull.Workflow.Limits;
+
 namespace GoldBull.Workflow.Store.Internal;
 
 /// <summary>
@@ -27,6 +29,24 @@ internal sealed class InMemoryHub
 	/// <summary>Gets the scheduled steps, by message id.</summary>
 	internal Dictionary<Guid, InMemoryStepMessage> StepMessages { get; } = [];
 
+	/// <summary>Gets the step limits, by name.</summary>
+	internal Dictionary<string, WorkflowLimitDefinition> Limits { get; } = new(StringComparer.Ordinal);
+
+	/// <summary>Gets the use of each rated limit, by limit name and key.</summary>
+	internal Dictionary<(string Name, string? Key), InMemoryRate> Rates { get; } = [];
+
+	/// <summary>Gets or sets the fairness settings, or <see langword="null"/> when none were stored.</summary>
+	internal WorkflowFairnessSettings? FairnessSettings { get; set; }
+
+	/// <summary>Gets the configured fairness keys, by key.</summary>
+	internal Dictionary<string, WorkflowFairnessKey> FairnessKeys { get; } = new(StringComparer.Ordinal);
+
+	/// <summary>
+	/// Gets the clock of each queue of weighted order, the tag of its latest service. The queue of a level without a limit
+	/// name is the one of its ready steps.
+	/// </summary>
+	internal Dictionary<(WorkflowStepPriority Priority, string? LimitName, string? LimitKey), long> Clocks { get; } = [];
+
 	/// <summary>Gets the run logs, by instance id and execution id.</summary>
 	internal Dictionary<(string InstanceId, string ExecutionId), InMemoryLogStream> Logs { get; } = [];
 
@@ -41,6 +61,9 @@ internal sealed class InMemoryHub
 
 	/// <summary>Gets the schedules, by schedule id.</summary>
 	internal Dictionary<string, InMemorySchedule> Schedules { get; } = new(StringComparer.Ordinal);
+
+	/// <summary>Gets the published connector versions, by name and version.</summary>
+	internal Dictionary<(string Name, int Version), InMemoryConnector> Connectors { get; } = [];
 
 	/// <summary>Gets the next number of the order in which the hub queued its messages, steps and notices.</summary>
 	/// <returns>A number above every one returned before.</returns>

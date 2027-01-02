@@ -17,9 +17,13 @@ internal static class DockerContainerJson
 		JsonElement? state = DockerJson.Object(root, "State");
 		JsonElement? health = DockerJson.Object(state, "Health");
 		JsonElement? network = DockerJson.Object(root, "NetworkSettings");
+		JsonElement? config = DockerJson.Object(root, "Config");
 
 		return new Models.ContainerInspectResponse
 		{
+			Config = config is null
+				? null
+				: new Models.ContainerConfig { Env = Strings(config.Value, "Env"), Labels = DockerJson.Map(config, "Labels") },
 			HostConfig = new Models.HostConfig { AutoRemove = DockerJson.Object(root, "HostConfig") is { } host && host.TryGetProperty("AutoRemove", out JsonElement autoRemove) && autoRemove.ValueKind == JsonValueKind.True },
 			ID = DockerJson.String(root, "Id"),
 			Name = DockerJson.String(root, "Name"),
@@ -59,6 +63,11 @@ internal static class DockerContainerJson
 			NetworkSettings = new Models.NetworkSettingsSummary { Networks = Networks(DockerJson.Object(root, "NetworkSettings")) },
 		};
 	}
+
+	private static List<string>? Strings(JsonElement element, string name)
+		=> element.TryGetProperty(name, out JsonElement values) && values.ValueKind == JsonValueKind.Array
+			? [.. values.EnumerateArray().Select(static value => value.GetString()!)]
+			: null;
 
 	private static Dictionary<string, IList<Models.PortBinding>> Ports(JsonElement? network)
 	{

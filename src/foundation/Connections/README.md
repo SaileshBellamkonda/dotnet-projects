@@ -127,7 +127,7 @@ A page with fewer items than `PageSize` ends an `Offset` or `PageNumber` list, a
 A read stops at `MaxPages` (100), `MaxItems` (10000) or `MaxTotalBytes` (10 MiB) and sets `Truncated`; a page that
 would pass the byte limit is left out. A next page stays at the scheme, host, port and base path of the connection and
 within its `Limits`; another address, or one already read, fails with `ConnectionFailureReason.RequestRefused`. A page
-without a success status fails with its `StatusCode`.
+without a success status fails with its `StatusCode`, and after the first page `PagesRead` says how many were taken.
 
 ## Testing a connection
 

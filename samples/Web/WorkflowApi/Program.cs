@@ -30,6 +30,15 @@ public sealed class Program
 		// unless this host trusts the forwarded headers of that proxy: add app.UseForwardedHeaders with KnownProxies or KnownNetworks
 		// (and no wider trust) in a deployment that sits behind one, or every caller shares one counter.
 
+		// The connector routes answer 501 without these two: one checks a document before it is published, the other drafts one
+		// from an OpenAPI document. The routes stay off unless WorkflowApi:EnableConnectors is set, and publishing, importing and
+		// testing also need WorkflowApi:EnableConnectorPublishing.
+		if (apiOptions.EnableConnectors)
+		{
+			builder.Services.AddRestConnectorPublishing();
+			builder.Services.AddOpenApiConnectorImport();
+		}
+
 		// Who may decide which approval is the host's call, and until it makes one nobody may. This host takes the groups
 		// from a claim when told which; a bare string, like the telemetry endpoint below.
 		string? approvalGroupClaimType = builder.Configuration["Approvals:GroupClaimType"];
@@ -148,6 +157,18 @@ public sealed class Program
 		if (apiOptions.EnableSchedules)
 		{
 			app.MapWorkflowScheduleApi();
+		}
+
+		// Opt-in too: without this the API serves nothing about limits. See WorkflowApiOptions.EnableLimits.
+		if (apiOptions.EnableLimits)
+		{
+			app.MapWorkflowLimitApi();
+		}
+
+		// Opt-in too: without this the API serves nothing about connectors. See WorkflowApiOptions.EnableConnectors.
+		if (apiOptions.EnableConnectors)
+		{
+			app.MapWorkflowConnectorApi();
 		}
 
 		// Opt-in too: the webhook route exists only where a hook is configured (WorkflowApi:Webhooks).

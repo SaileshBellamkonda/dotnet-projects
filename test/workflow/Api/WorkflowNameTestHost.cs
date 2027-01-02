@@ -6,6 +6,8 @@
 using System.Net.Http.Headers;
 using System.Security.Claims;
 
+using GoldBull.Workflow.Steps.Rest;
+
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.IdentityModel.Tokens;
@@ -152,10 +154,21 @@ internal sealed class WorkflowNameTestHost : IDisposable
 			settings["WorkflowApi:EnableSchedules"] = "true";
 		}
 
+		if (store is IWorkflowConnectorStore)
+		{
+			settings["WorkflowApi:EnableConnectors"] = "true";
+			settings["WorkflowApi:EnableConnectorPublishing"] = "true";
+		}
+
 		_factory = new WorkflowApiFactory(settings);
 		_host = _factory.WithLocalJwtSigningKey(_signingKey, ISSUER, AUDIENCE, services =>
 		{
 			services.AddKeyedSingleton<IWorkflowStore>("default", (_, _) => store);
+			if (store is IWorkflowConnectorStore)
+			{
+				services.AddRestConnectorPublishing();
+			}
+
 			if (authorizer is not null)
 			{
 				services.AddSingleton<IWorkflowNameAuthorizer>(authorizer);

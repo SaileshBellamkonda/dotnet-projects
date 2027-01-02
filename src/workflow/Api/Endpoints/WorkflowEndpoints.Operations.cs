@@ -190,6 +190,11 @@ internal static partial class WorkflowEndpoints
 					return RestartConflict($"Instance '{instanceId}' relayed an event; raise the event on the instance instead.");
 				}
 
+				if (IsConnectorTestName(source.Name))
+				{
+					return RestartConflict($"Instance '{instanceId}' tested a connector; run the test again instead.");
+				}
+
 				// The history holds what the instance was actually started with.
 				ExecutionStartedRecord? started = await ReadExecutionStartedAsync(store, instanceId, source.Instance.ExecutionId, cancellationToken)
 					.ConfigureAwait(false);
@@ -207,11 +212,11 @@ internal static partial class WorkflowEndpoints
 				// Wrapped so that the stored text, or the caller's bytes, reach the new instance unchanged.
 				PreSerializedPayload input = new(request.OverrideInput ? PayloadPassthrough.ToStoredText(request.Input) : started?.Input);
 
-				// Tags describe what the run is for and a hidden run stays hidden, so both carry over. A deadline or a deferred
-				// start belonged to the original run's own moment, and no existing instance is ever replaced.
+				// Tags, hidden state and fairness key describe the run, whoever restarts it. A deadline or deferred start
+				// belonged to the original run's moment, and no existing instance is ever replaced.
 				IReadOnlyDictionary<string, string>? tags = source.Tags is { Count: > 0 } ? source.Tags : null;
-				StartWorkflowOptions? options = tags is not null || source.IsHidden
-					? new StartWorkflowOptions { Tags = tags, IsHidden = source.IsHidden }
+				StartWorkflowOptions? options = tags is not null || source.IsHidden || source.FairnessKey is not null
+					? new StartWorkflowOptions { Tags = tags, IsHidden = source.IsHidden, FairnessKey = source.FairnessKey }
 					: null;
 				string? version = string.IsNullOrEmpty(source.Version) ? null : source.Version;
 

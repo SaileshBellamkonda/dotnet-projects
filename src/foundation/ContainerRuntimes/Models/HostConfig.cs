@@ -61,4 +61,46 @@ public sealed class HostConfig
 	/// <value>The bind mounts. The default is <see langword="null" />.</value>
 	/// <remarks>Unlike <see cref="Mounts" />, the engine creates a source that does not exist.</remarks>
 	public IList<string>? Binds { get; set; }
+
+	/// <summary>
+	/// Gets or sets the Linux capabilities to drop, <c>ALL</c> for every one.
+	/// </summary>
+	/// <value>The capabilities to drop. The default is <see langword="null" />.</value>
+	public IList<string>? CapDrop { get; set; }
+
+	/// <summary>
+	/// Gets or sets the security options, for example <c>no-new-privileges</c>.
+	/// </summary>
+	/// <value>The security options. The default is <see langword="null" />.</value>
+	public IList<string>? SecurityOpt { get; set; }
+
+	/// <summary>
+	/// Gets or sets the memory limit in bytes.
+	/// </summary>
+	/// <value>The limit; zero, the default, sets none.</value>
+	public long Memory { get; set; }
+
+	/// <summary>
+	/// Gets or sets the limit of memory and swap together in bytes.
+	/// </summary>
+	/// <value>The limit; zero, the default, leaves it to the engine.</value>
+	public long MemorySwap { get; set; }
+
+	/// <summary>
+	/// Gets or sets the processor share in billionths of a processor.
+	/// </summary>
+	/// <value>The share; zero, the default, sets no limit.</value>
+	public long NanoCPUs { get; set; }
+
+	/// <summary>
+	/// Gets or sets the number of processes the container may have.
+	/// </summary>
+	/// <value>The limit. The default is <see langword="null" />, which sets none.</value>
+	public long? PidsLimit { get; set; }
+
+	/// <summary>
+	/// Gets or sets how the engine keeps the logs of the container.
+	/// </summary>
+	/// <value>The settings. The default is <see langword="null" />, which leaves them to the engine.</value>
+	public LogConfig? LogConfig { get; set; }
 }

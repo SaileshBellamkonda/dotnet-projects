@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Workflow.Steps.Emulators
+	The storage emulators (Azurite, SeaweedFS with its S3 gateway) that a test project can start in a container. It is apart from
+	Workflow.Steps.Testing, so that only the projects that start one get the container library and its global usings.
+	It is a plain library, not a test project: its name does not end in .Tests, so the shared build files do not turn it into an executable test host.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\src\berth\Modules\Azurite\Berth.Modules.Azurite.csproj" />
+		<ProjectReference Include="..\..\..\foundation\ContainerLab\Testing\ContainerLab.Testing.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<Using Include="GoldBull.ContainerLab.Testing" />
+	</ItemGroup>
+</Project>

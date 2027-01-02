@@ -10,5 +10,6 @@
 		<Using Include="GoldBull.Json.Logic" />
 		<Using Include="GoldBull.Json.Patch" />
 		<Using Include="GoldBull.Json.Pointer" />
+		<Using Include="GoldBull.Json.Schema" />
 	</ItemGroup>
 </Project>

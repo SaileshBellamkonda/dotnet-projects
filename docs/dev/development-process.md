@@ -307,9 +307,19 @@ or build the image, and the variable that names another tag).
 | `Ui.DashboardHost.Selenium.Tests` (`test/samples/Ui/DashboardHost`) | A PostgreSQL container for the security journeys (`DashboardSecurityTests`), which also need Chrome; the other classes need no container |
 | `Ui.ShellApp.Selenium.Tests` (`test/samples/Ui/ShellApp`) | A PostgreSQL container for the approval demo of the samples (`ShellApprovalTests`), which also needs Chrome; the other classes need no container |
 | `Workflow.Store.PostgreSQL.Tests` (`test/workflow/Store/PostgreSQL`) | One PostgreSQL container with the core and workflow schemas (`PostgreSqlContainerFixture`) |
+| `Workflow.Steps.Container.Tests` (`test/workflow/Steps/Container`) | Containers of a small Alpine image that the container step runs and removes; a GoldBull.Berth container brings the image to the engine |
 | `Workflow.Steps.Data.Tests` (`test/workflow/Steps/Data`) | A PostgreSQL container without a schema script (`PostgreSqlServerFixture`) for the transaction step |
 | `Workflow.Steps.Ftp.Tests` (`test/workflow/Steps/Ftp`) | A pure-ftpd container (`PureFtpdFixture`) and a vsftpd container (`VsftpdFixture`), whose image is built on the first run, which needs the network |
+| `Workflow.Steps.Kubernetes.Tests` (`test/workflow/Steps/Kubernetes`) | A privileged k3s container (`K3sFixture`); the cluster tests skip with the reason where the host refuses a privileged container, and the job test where it cannot start a pod inside k3s |
+| `Workflow.Steps.Ldap.Tests` (`test/workflow/Steps/Ldap`) | An OpenLDAP container (`LdapServerFixture`), whose image is built on the first run, which needs the network |
 | `Workflow.Steps.Mail.MailKit.Tests` (`test/workflow/Steps/Mail/MailKit`) | A GreenMail IMAP server container (`GreenMailFixture`) for the mailbox steps |
+| `Workflow.Steps.PowerShell.Tests` (`test/workflow/Steps/PowerShell`) | A container with an SSH server that offers the PowerShell subsystem (`PowerShellSshServerFixture`), whose image is built on the first run, which needs the network |
+| `Workflow.Steps.RabbitMq.Tests` (`test/workflow/Steps/RabbitMq`) | A RabbitMQ container (`RabbitMqBrokerFixture`) for the publish step and the consumer |
+| `Workflow.Steps.ServiceBus.Tests` (`test/workflow/Steps/ServiceBus`) | The Service Bus emulator with its SQL Server container (`ServiceBusEmulatorFixture`, entities in `emulator-config.json`) for the send step and the consumer |
+| `Workflow.Steps.Kafka.Tests` (`test/workflow/Steps/Kafka`) | An Apache Kafka container (`KafkaBrokerFixture`) for the produce step and the consumer |
+| `Workflow.Steps.Sqs.Tests` (`test/workflow/Steps/Sqs`) | An ElasticMQ container (`ElasticMqFixture`) for the send step and the consumer |
+| `Workflow.Steps.S3.Tests` (`test/workflow/Steps/S3`) | A SeaweedFS container with its S3 gateway (`SeaweedFsEmulator`, in the library `Workflow.Steps.Emulators`) |
+| `Workflow.Steps.AzureBlob.Tests` (`test/workflow/Steps/AzureBlob`) | An Azurite container (`AzuriteEmulator`, in the same library) |
 | `Workflow.Steps.Ssh.Tests` (`test/workflow/Steps/Ssh`) | An OpenSSH container (`SftpServerFixture`) for the SFTP file steps |
 | `Workflow.Store.Http.Tests` (`test/workflow/Store/Http`) | A PostgreSQL container (`PostgreSqlContainerFixture`) behind an in-process workflow API |
 | `Workflow.Api.Tests` (`test/workflow/Api`) | A PostgreSQL container (`PostgreSqlContainerFixture`) for the round-trip classes of its `Integration/` folder |
@@ -368,6 +378,11 @@ container classes carry `Category=Docker` and their fixtures ask the engine firs
 tests **skip** with the reason, and with an engine that cannot start the container they **fail**.
 (`NetTiller.Integration.Workflow.Tests` starts its own PostgreSQL container in `NetTillerPostgreSqlFixture`, which
 follows the same rule.) See [CI pipeline](#ci-pipeline) for how CI runs them.
+
+The Service Bus emulator is licensed for development and test use only
+([licence](https://github.com/Azure/azure-service-bus-emulator-installer/blob/main/EMULATOR_EULA.txt)). Its fixture
+accepts that licence, and Berth accepts the SQL Server licence for the database container beside it, so running these
+tests accepts both.
 
 Berth runs no Ryuk container: [a watchdog process](../guide/berth/runtimes.md#cleanup) removes what a test run leaves,
 and `GB_BERTH_CLEANUP_DISABLED` turns that off. `ContainerLab` has no automatic cleanup after a killed process

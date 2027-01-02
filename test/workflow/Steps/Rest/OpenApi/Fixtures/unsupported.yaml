@@ -1,0 +1,72 @@
+openapi: 3.0.3
+info: { title: Odd, version: "1" }
+paths:
+  /upload:
+    post:
+      operationId: uploadRequired
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: { type: object }
+      responses:
+        '200': { description: Done. }
+    put:
+      operationId: uploadOptional
+      requestBody:
+        content:
+          application/octet-stream:
+            schema: { type: string, format: binary }
+      responses:
+        '200': { description: Done. }
+  /session:
+    get:
+      operationId: withCookie
+      parameters:
+        - { name: sid, in: cookie, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Done. }
+  /search:
+    get:
+      operationId: search
+      parameters:
+        - { name: theme, in: cookie, schema: { type: string } }
+        - { name: ids, in: query, schema: { type: array, items: { type: string } } }
+        - { name: Authorization, in: header, required: true, schema: { type: string } }
+        - { name: X-Api-Key, in: header, required: true, schema: { type: string } }
+        - { name: X-Forwarded-For, in: header, schema: { type: string } }
+        - { name: api_key, in: query, required: true, schema: { type: string } }
+        - { name: pageToken, in: query, schema: { type: string } }
+      callbacks:
+        done:
+          '{$request.body#/url}':
+            post:
+              responses:
+                '200': { description: Done. }
+      responses:
+        '200': { description: Done. }
+    trace:
+      operationId: traceIt
+      responses:
+        '200': { description: Done. }
+  /literal/Bearer zq9markersecretvalue:
+    get:
+      operationId: secretPath
+      responses:
+        '200': { description: Done. }
+webhooks: {}
+security:
+  - key: []
+components:
+  securitySchemes:
+    key: { type: apiKey, in: query, name: api_key }
+    header: { type: apiKey, in: header, name: X-Api-Key }
+    bearer: { type: http, scheme: bearer }
+    basic: { type: http, scheme: basic }
+    client:
+      type: oauth2
+      flows:
+        clientCredentials:
+          tokenUrl: https://zq9-marker-server.invalid/token
+          scopes: {}
+    cookie: { type: apiKey, in: cookie, name: sid }

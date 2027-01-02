@@ -430,6 +430,10 @@ Moved to [Workflow REST API and Clients: hidden instances, the optional planes a
 
 See [Workflow REST API and Clients: hidden instances, the optional planes and authorization](rest-api-and-clients-planes-and-authorization.md#schedule-routes-opt-in).
 
+### Limit routes (opt-in)
+
+See [Workflow REST API and Clients: hidden instances, the optional planes and authorization](rest-api-and-clients-planes-and-authorization.md#limit-routes-opt-in).
+
 ## 3. Authorization model
 
 Moved to [Workflow REST API and Clients: hidden instances, the optional planes and authorization](rest-api-and-clients-planes-and-authorization.md#3-authorization-model).

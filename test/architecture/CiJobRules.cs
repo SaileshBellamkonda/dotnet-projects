@@ -73,11 +73,13 @@ internal static class CiJobRules
 		"berth-windows-engine",
 	];
 
-	// Test projects that CI builds and that no run may run. mongot in the image of the Atlas
-	// Local module is licensed to holders of a bought MongoDB Atlas subscription only. Running the Couchbase Server, Db2
-	// or Seq image accepts its agreement, as does using the RavenDB image, and the free Seq tier may not be used on behalf
-	// of another person. DynamoDB Local is licensed to holders of an AWS account only, and the terms of the Kusto emulator
-	// forbid use for commercial, non-profit or revenue-generating activities.
+	/// <summary>Test projects that CI builds and that no run may run.</summary>
+	/// <remarks>
+	/// mongot in the image of the Atlas Local module is licensed to holders of a bought MongoDB Atlas subscription only. Running the
+	/// Couchbase Server, Db2 or Seq image accepts its agreement, as does using the RavenDB image, and the free Seq tier may not be used
+	/// on behalf of another person. DynamoDB Local is licensed to holders of an AWS account only, and the terms of the Kusto emulator
+	/// forbid use for commercial, non-profit or revenue-generating activities.
+	/// </remarks>
 	public static readonly ImmutableArray<string> ProjectsNeverRun =
 	[
 		"test/berth/Modules/Couchbase/Berth.Modules.Couchbase.Tests.csproj",
@@ -114,7 +116,7 @@ internal static class CiJobRules
 
 	private static readonly string[] _foundationGroups = ["foundation", "foundation-containers"];
 
-	private static readonly string[] _workflowGroups = ["workflow", "workflow-store"];
+	private static readonly string[] _workflowGroups = ["workflow", "workflow-store", "workflow-steps-infrastructure"];
 
 	private static readonly string[] _sshGroups = ["ssh", "ssh-system", "ssh-server", "ssh-interop"];
 
@@ -134,6 +136,12 @@ internal static class CiJobRules
 		("test/apps/Workflow/", _workflowGroups),
 		("test/workflow/Api/", ["workflow-api"]),
 		("test/workflow/Store/Http/", ["workflow-store-http"]),
+		("test/workflow/Steps/Kafka/", ["workflow-brokers"]),
+		("test/workflow/Steps/RabbitMq/", ["workflow-brokers"]),
+		("test/workflow/Steps/ServiceBus/", ["workflow-brokers"]),
+		("test/workflow/Steps/Sqs/", ["workflow-cloud"]),
+		("test/workflow/Steps/S3/", ["workflow-cloud"]),
+		("test/workflow/Steps/AzureBlob/", ["workflow-cloud"]),
 		("test/workflow/", _workflowGroups),
 		("test/samples/Agents/", _workflowGroups),
 		("test/samples/Web/", _workflowGroups),
@@ -408,7 +416,7 @@ internal static class CiJobRules
 		violations.AddRange(CiWorkflowText.ReadJobs(branchWorkflow).Values
 			.Where(static job => job.Uses is null
 				? job.Name is not BERTH_DOCKER_JOB and not PREPARE_JOB
-				: job.Uses != "./" + CiWorkflowText.BUILD && job.Uses != "./" + CiWorkflowText.TEST)
+				: job.Uses is not ("./" + CiWorkflowText.BUILD) and not ("./" + CiWorkflowText.TEST))
 			.Select(static job => $"{BERTH_WORKFLOW}: the job {job.Name} does not gate {PUBLISH_JOB}; a test of Berth belongs in a group of the CI config."));
 
 		return violations;

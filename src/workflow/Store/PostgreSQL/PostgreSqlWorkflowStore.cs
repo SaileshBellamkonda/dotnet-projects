@@ -41,6 +41,9 @@ internal sealed partial class PostgreSqlWorkflowStore : PostgreSqlWorkflowStateS
 	private int _listenerFallbackLogged;
 	private long _lastFullHeadlessPassUtcTicks = NO_FULL_HEADLESS_PASS;
 
+	/// <summary>The claims of a step this store made, which picks the level the next one looks at first.</summary>
+	private int _stepClaimTurn;
+
 	/// <summary>
 	/// Initializes a new instance of the <see cref="PostgreSqlWorkflowStore"/> class.
 	/// </summary>
@@ -266,7 +269,7 @@ internal sealed partial class PostgreSqlWorkflowStore : PostgreSqlWorkflowStateS
 	/// orphans of a month dropped and created again can stay up to a day), <c>SP_ENSURE_PARTITIONS</c>, remove the workers silent for longer than
 	/// <see cref="PostgreSqlWorkflowStoreOptions.WorkerRetention"/>, then purge and detach/drop every partition
 	/// <c>FN_LIST_DROPPABLE_PARTITIONS</c> reports. A single partition's failure is logged and does not stop the
-	/// rest of the pass.
+	/// rest of the pass. The pass also removes the limit and fairness key rows that no step has needed for a day.
 	/// <para>
 	/// A detach or drop the database refuses for lack of privilege is not a busy partition that a later round will manage:
 	/// the round goes on with everything else it can do and then throws. Those statements run on
@@ -300,6 +303,7 @@ internal sealed partial class PostgreSqlWorkflowStore : PostgreSqlWorkflowStateS
 				await EnsurePartitionsCoreAsync(cancellationToken).ConfigureAwait(false);
 				PartitionMaintenanceRefusedException? refusedRetention = await DropRetentionEligiblePartitionsAsync(cancellationToken).ConfigureAwait(false);
 				await PruneWorkersAsync(cancellationToken).ConfigureAwait(false);
+				await RemoveUnusedLimitKeysAsync(cancellationToken).ConfigureAwait(false);
 
 				if ((refused ?? refusedRetention) is { } refusal)
 				{

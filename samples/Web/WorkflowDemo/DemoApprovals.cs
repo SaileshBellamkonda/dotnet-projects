@@ -8,8 +8,8 @@ using System.Security.Claims;
 namespace GoldBull.Web.WorkflowDemo;
 
 /// <summary>
-/// Who may decide an approval in the demo: whoever calls, and whoever the chat table names, is in the one group that
-/// approves returns, in the orders hub only.
+/// Who may decide an approval in the demo: whoever calls, and whoever the chat table names, is in the group that
+/// approves returns in the orders hub, and in the group that approves infrastructure changes in the platform hub.
 /// </summary>
 /// <remarks>
 /// <strong>Do not use it in a real host</strong>, where it would hand the approvals of the group to everybody who gets
@@ -21,9 +21,17 @@ internal sealed class DemoApprovalAuthorizer : IWorkflowApprovalAuthorizer
 	/// <summary>The group that approves returns.</summary>
 	public const string RETURNS_GROUP = "returns-approvers";
 
+	/// <summary>The group that approves infrastructure changes.</summary>
+	public const string INFRASTRUCTURE_GROUP = "infrastructure-approvers";
+
 	/// <inheritdoc/>
 	public Task<IReadOnlyList<string>> GetGroupsAsync(ClaimsPrincipal caller, string taskHub, CancellationToken cancellationToken = default)
-		=> Task.FromResult<IReadOnlyList<string>>(string.Equals(taskHub, DemoHubs.ORDERS, StringComparison.OrdinalIgnoreCase) ? [RETURNS_GROUP] : []);
+	{
+		string[] groups = string.Equals(taskHub, DemoHubs.ORDERS, StringComparison.OrdinalIgnoreCase)
+			? [RETURNS_GROUP]
+			: string.Equals(taskHub, DemoHubs.PLATFORM, StringComparison.OrdinalIgnoreCase) ? [INFRASTRUCTURE_GROUP] : [];
+		return Task.FromResult<IReadOnlyList<string>>(groups);
+	}
 }
 
 /// <summary>

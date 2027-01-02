@@ -54,15 +54,60 @@ public sealed partial class WorkflowWorker
 		return this;
 	}
 
-	/// <summary>Refuses a step registered under a name of the global steps, which the engine answers itself.</summary>
-	private static void ThrowIfReserved(InstanceFactory<StepDefinition> step, string parameterName)
+	/// <summary>Refuses a step registered under an exact name of the global steps, which the engine answers itself, or under a published step name, which only a prefix answers.</summary>
+	/// <param name="name">The name of the registration.</param>
+	/// <param name="parameterName">The parameter the exception names.</param>
+	/// <exception cref="ArgumentException">The name is reserved.</exception>
+	internal static void ThrowIfReservedStepName(string name, string parameterName)
 	{
-		if (WorkflowGlobalSteps.IsReserved(step.Name))
+		if (WorkflowGlobalSteps.IsReserved(name))
 		{
 			throw new ArgumentException(
-				$"The step '{step.Name}' cannot be registered: names that start with '{WorkflowGlobalSteps.PREFIX}' are reserved for the engine's global steps.",
+				$"The step '{name}' cannot be registered: names that start with '{WorkflowGlobalSteps.PREFIX}' are reserved for the engine's global steps.",
 				parameterName);
 		}
+
+		if (WorkflowPublishedSteps.IsPublished(name))
+		{
+			throw new ArgumentException(
+				$"The step '{name}' cannot be registered: '{WorkflowPublishedSteps.PREFIX}' names, with or without a service key in front, are reserved for published steps, which are registered by their prefix.",
+				parameterName);
+		}
+	}
+
+	/// <summary>Refuses a prefix that is blank or that a name of a global step could match.</summary>
+	/// <param name="prefix">The prefix of the registration.</param>
+	/// <param name="parameterName">The parameter the exception names.</param>
+	/// <exception cref="ArgumentException">The prefix is blank or reserved.</exception>
+	internal static void ThrowIfReservedStepPrefix(string prefix, string parameterName)
+	{
+		ArgumentException.ThrowIfNullOrWhiteSpace(prefix, parameterName);
+		if (WorkflowGlobalSteps.IsReserved(prefix) || WorkflowGlobalSteps.PREFIX.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+		{
+			throw new ArgumentException(
+				$"The step prefix '{prefix}' cannot be registered: it overlaps '{WorkflowGlobalSteps.PREFIX}', which is reserved for the engine's global steps.",
+				parameterName);
+		}
+	}
+
+	/// <summary>Registers a step for every name that starts with the registration's name and has no registration of its own name and version.</summary>
+	/// <param name="step">The registration, whose name is the prefix.</param>
+	/// <returns>This worker, for chaining.</returns>
+	/// <exception cref="ArgumentNullException"><paramref name="step"/> is <see langword="null"/>.</exception>
+	/// <exception cref="ArgumentException">The prefix is reserved.</exception>
+	/// <exception cref="InvalidOperationException">This worker has been started, or the prefix is already registered.</exception>
+	internal WorkflowWorker AddStepPrefix(InstanceFactory<StepDefinition> step)
+	{
+		ArgumentNullException.ThrowIfNull(step);
+		ThrowIfReservedStepPrefix(step.Name, nameof(step));
+
+		lock (_lifecycle)
+		{
+			ThrowIfRegistrationsClosed();
+			_steps.AddPrefix(step);
+		}
+
+		return this;
 	}
 
 	private static void ThrowIfUnaddressable(InstanceFactory<EntityDefinition> entity, string parameterName)
@@ -81,7 +126,7 @@ public sealed partial class WorkflowWorker
 	public WorkflowWorker AddStep(InstanceFactory<StepDefinition> step)
 	{
 		ArgumentNullException.ThrowIfNull(step);
-		ThrowIfReserved(step, nameof(step));
+		ThrowIfReservedStepName(step.Name, nameof(step));
 
 		lock (_lifecycle)
 		{
@@ -112,7 +157,7 @@ public sealed partial class WorkflowWorker
 			foreach (InstanceFactory<StepDefinition> registration in registrations)
 			{
 				ArgumentNullException.ThrowIfNull(registration, nameof(registrations));
-				ThrowIfReserved(registration, nameof(registrations));
+				ThrowIfReservedStepName(registration.Name, nameof(registrations));
 				_steps.Add(registration);
 			}
 		}

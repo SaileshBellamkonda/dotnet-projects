@@ -75,9 +75,14 @@ $imageSources = [ordered]@{
 			"$dtfxLabs/Fixtures/Kernel/KernelLabFixture.cs"
 			'test/nettiller/Integration/Standalone/Fixtures/TelnetLabImage.cs')
 	}
+	AlpineContainerStep = @{ Repository = 'alpine'; Files = @('test/workflow/Steps/Container/ContainerDockerTests.cs') }
 	AlpineLatest    = @{ Repository = 'alpine'; Files = @('test/foundation/ContainerLab/Fixtures/ContainerLabFixture.cs') }
+	Azurite         = @{ Repository = 'mcr.microsoft.com/azure-storage/azurite'; Files = @('test/workflow/Steps/Emulators/AzuriteEmulator.cs') }
 	ClabHelper      = @{ Repository = 'ghcr.io/srl-labs/clab'; Files = @('src/foundation/ContainerLab/Runner/ContainerLabHostOptions.cs') }
+	ElasticMq       = @{ Repository = 'softwaremill/elasticmq-native'; Files = @('test/workflow/Steps/Sqs/ElasticMqFixture.cs') }
 	Frr             = @{ Repository = 'quay.io/frrouting/frr'; Files = $vendorLabs }
+	Kafka           = @{ Repository = 'apache/kafka'; Files = @('test/workflow/Steps/Kafka/KafkaBrokerFixture.cs') }
+	LdapServer      = @{ Repository = 'mcr.microsoft.com/dotnet/sdk'; Files = @('test/workflow/Steps/Ldap/Dockerfile') }
 	OpenSsh         = @{ Repository = 'lscr.io/linuxserver/openssh-server'; Files = @('test/nettiller/TestKit/Fixtures/SshTargetFixture.cs') + $openSshLabs }
 	# The SSH interoperability tests pin the digest too.
 	OpenSshInterop  = @{ Repository = 'lscr.io/linuxserver/openssh-server'; Files = @('test/ssh/Interop/OpenSsh/OpenSshServerFixture.cs') }
@@ -97,6 +102,12 @@ $imageSources = [ordered]@{
 			'test/workflow/Store/PostgreSQL/PostgreSqlContainerFixture.cs'
 			'samples/Web/WorkflowDemo/DemoPostgreSql.cs')
 	}
+	PowerShellSsh   = @{ Repository = 'mcr.microsoft.com/dotnet/sdk'; Files = @('test/workflow/Steps/PowerShell/Dockerfile') }
+	RabbitMq        = @{ Repository = 'rabbitmq'; Files = @('test/workflow/Steps/RabbitMq/RabbitMqBrokerFixture.cs') }
+	SeaweedFs       = @{ Repository = 'chrislusf/seaweedfs'; Files = @('test/workflow/Steps/Emulators/SeaweedFsEmulator.cs') }
+	ServiceBusEmulator = @{ Repository = 'mcr.microsoft.com/azure-messaging/servicebus-emulator'; Files = @('test/workflow/Steps/ServiceBus/ServiceBusEmulatorFixture.cs') }
+	# The SQL Server that the emulator stores its data in; the Berth module declares it.
+	ServiceBusSql   = @{ Repository = 'mcr.microsoft.com/mssql/server'; Files = @('src/berth/Modules/ServiceBus/ServiceBusBuilder.cs') }
 	SrLinux         = @{ Repository = 'ghcr.io/nokia/srlinux'; Files = $vendorLabs }
 }
 

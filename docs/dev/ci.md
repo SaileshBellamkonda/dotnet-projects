@@ -110,7 +110,8 @@ in which no test is left to run fails.
 |---|---|
 | `architecture` | `Architecture.Tests`: the rules of the repository itself. |
 | `foundation`, `foundation-containers` | `test/foundation` (`WinNative.Tests` excepted), the database deployment tool, the TextExtract converter app with the lint of the bundled templates, and the SSH command-line tool; `foundation-containers` holds the projects that wait for containers. |
-| `workflow`, `workflow-store`, `workflow-api`, `workflow-store-http` | `test/workflow`, the Workflow Server app, the agent samples and the workflow demo: `workflow-store` holds the stores, FTP and mail, the last two one long suite each. |
+| `workflow`, `workflow-store`, `workflow-steps-infrastructure`, `workflow-api`, `workflow-store-http` | `test/workflow` (the projects of the two groups below excepted), the Workflow Server app, the agent samples and the workflow demo: `workflow-store` holds the stores, FTP and mail, the last two one long suite each. `workflow-steps-infrastructure` holds the steps for hosts, clusters and directories, on Linux only. |
+| `workflow-brokers`, `workflow-cloud` | The step libraries whose containers would not fit in the time of `workflow`, Linux only: Kafka, RabbitMQ and Service Bus; SQS, S3 and Azure Blob. |
 | `dtfx-logmgmt-servicenow`, `opsrotaplus` | The tests of the products, their apps and samples; four small products share a job. |
 | `ssh`, `ssh-system`, `ssh-server`, `ssh-interop`, `ssh-root` | `test/ssh` without the `Category=Pending` cases: the tests that need SYSTEM on Windows run in `ssh-system`, `ssh-server` holds the server side, `ssh-interop` those against OpenSSH, `ssh-root` those that need root in a throwaway container. |
 | `nettiller`, `nettiller-protocols`, `nettiller-management`, `nettiller-drivers`, `nettiller-engines` | `test/nettiller` except its integration hosts: the core and SSH, the other protocols, management and governance, the drivers, and NetTiller on the two engines. |
@@ -513,7 +514,8 @@ The gate measures line and branch coverage of the packages that `coverage-thresh
 - the Lode packages `GoldBull.Lode`, `GoldBull.Lode.AspNetCore`, `GoldBull.Lode.Expressions`, `GoldBull.Lode.Generators`,
   `GoldBull.Lode.Http` and `GoldBull.Lode.Schema`;
 - the connection libraries `GoldBull.Connections`, `GoldBull.Connections.Abstractions` and
-  `GoldBull.Connections.PostgreSQL`, the last fed by its hermetic and its Docker leg;
+  `GoldBull.Connections.PostgreSQL`, the last fed by its hermetic and its Docker leg, and the sign-in libraries
+  `GoldBull.Connections.Aws` and `GoldBull.Connections.Azure`;
 - the dashboard packages `GoldBull.Dashboards`, `GoldBull.Dashboards.Abstractions`, `GoldBull.Dashboards.Ui`,
   `GoldBull.Dashboards.Ui.Server` and `GoldBull.Workflow.Ui.Dashboards`, and `GoldBull.DataSources.Abstractions`;
 - the database deployment tool `GoldBull.Apps.Cli.Database` and the converter app `GoldBull.Apps.Cli.TextExtract`.
@@ -528,7 +530,7 @@ These are not gated:
 | the test libraries and `Workflow.Store.ConformanceKit` | they serve tests |
 | `Apps.Cli.MemoryCleaner` | no leg collects its coverage |
 | the `Ssh.*` libraries | no leg collects the coverage of their tests; they reach a report only as references of NetTiller tests |
-| `Cli`, `ContainerLab`, `Utils`, `WinNative` (foundation), `Sap.*` | no leg collects their coverage |
+| `Cli`, `ContainerLab`, `Utils`, `WinNative` (foundation), `Sap.*`, `Berth` and its modules | no leg collects their coverage |
 
 `DataSources.Abstractions` is fed by the legs of its consumers: coverage instrumentation adds an assembly reference
 that its own test of the references refuses.
@@ -538,7 +540,14 @@ missed. The minimums outside NetTiller were first measured without the Docker ti
 is mostly tested in its Docker tier and is fed by both of its legs. `GoldBull.Workflow.Steps.Data` is fed by both of its
 legs too, since its transaction step is tested against PostgreSQL, and so is `GoldBull.Workflow.Steps.Mail.MailKit`,
 whose mailbox steps are tested against an IMAP server, `GoldBull.Workflow.Steps.Ssh`, whose SFTP file steps are tested
-against an OpenSSH server, and `GoldBull.Workflow.Steps.Ftp`, whose steps are tested against two FTP servers. The
+against an OpenSSH server, `GoldBull.Workflow.Steps.Ftp`, whose steps are tested against two FTP servers,
+`GoldBull.Workflow.Steps.Kafka`, whose produce step is tested against a broker,
+`GoldBull.Workflow.Steps.RabbitMq`, whose publish step is tested against a broker, `GoldBull.Workflow.Steps.ServiceBus`,
+whose send step is tested against the Service Bus emulator, `GoldBull.Workflow.Steps.Sqs`,
+whose send step is tested against ElasticMQ, `GoldBull.Workflow.Steps.S3`,
+whose steps are tested against an S3 compatible server, and `GoldBull.Workflow.Steps.AzureBlob`, whose steps are tested
+against the Azure Storage emulator.
+`GoldBull.Workflow.Steps.Container`, `.Kubernetes`, `.Ldap` and `.PowerShell` are fed by both of their legs as well. The
 `workflow-api` and `workflow-store-http` legs run their whole project in CI, `Docker` classes included, and so does
 `apps-cli-database`, whose minimums were measured with them and leave a few points of room. The other legs, the
 integration projects and the ContainerLab tiers do not add a Docker-backed figure to the gate.
@@ -551,6 +560,8 @@ integration projects and the ContainerLab tiers do not add a Docker-backed figur
 | `compliance-abstractions` | `foundation` | `Compliance.Abstractions.Tests` | the whole project |
 | `logging-abstractions` | `foundation` | `Logging.Abstractions.Tests` | the whole project |
 | `connections` | `foundation` | `Connections.Tests` | the whole project |
+| `connections-aws` | `foundation` | `Connections.Aws.Tests` | the whole project |
+| `connections-azure` | `foundation` | `Connections.Azure.Tests` | the whole project |
 | `connections-postgresql-hermetic` | `foundation-containers` | `Connections.PostgreSQL.Tests` | `--filter-not-trait Category=Docker` |
 | `connections-postgresql-docker` | `foundation-containers` | `Connections.PostgreSQL.Tests` | `--filter-trait Category=Docker` |
 | `textextract-engine` | `foundation` | `TextExtract.Tests` | the whole project |
@@ -613,6 +624,8 @@ integration projects and the ContainerLab tiers do not add a Docker-backed figur
 | `ui-shell` | `foundation` | `Ui.Shell.Tests` | the whole project |
 | `ui-shell-server` | `foundation` | `Ui.Shell.Server.Tests` | the whole project |
 | `workflow` | `workflow` | `Workflow.Tests` | the whole project |
+| `workflow-steps-azureblob-hermetic` | `workflow-cloud` | `Workflow.Steps.AzureBlob.Tests` | `--filter-not-trait Category=Docker` |
+| `workflow-steps-azureblob-docker` | `workflow-cloud` | `Workflow.Steps.AzureBlob.Tests` | `--filter-trait Category=Docker` |
 | `workflow-steps-azuredevops` | `workflow` | `Workflow.Steps.AzureDevOps.Tests` | the whole project |
 | `workflow-steps-connections` | `workflow` | `Workflow.Steps.Connections.Tests` | the whole project |
 | `workflow-steps-crypto` | `workflow` | `Workflow.Steps.Crypto.Tests` | the whole project |
@@ -625,21 +638,44 @@ integration projects and the ContainerLab tiers do not add a Docker-backed figur
 | `workflow-steps-gitlab` | `workflow` | `Workflow.Steps.GitLab.Tests` | the whole project |
 | `workflow-steps-http` | `workflow` | `Workflow.Steps.Http.Tests` | the whole project |
 | `workflow-steps-jira` | `workflow` | `Workflow.Steps.Jira.Tests` | the whole project |
+| `workflow-steps-kafka-hermetic` | `workflow-brokers` | `Workflow.Steps.Kafka.Tests` | `--filter-not-trait Category=Docker` |
+| `workflow-steps-kafka-docker` | `workflow-brokers` | `Workflow.Steps.Kafka.Tests` | `--filter-trait Category=Docker` |
 | `workflow-steps-mail` | `workflow-store` | `Workflow.Steps.Mail.Tests` | the whole project |
 | `workflow-steps-mail-mailkit-hermetic` | `workflow-store` | `Workflow.Steps.Mail.MailKit.Tests` | `--filter-not-trait Category=Docker` |
 | `workflow-steps-mail-mailkit-docker` | `workflow-store` | `Workflow.Steps.Mail.MailKit.Tests` | `--filter-trait Category=Docker` |
+| `workflow-steps-rabbitmq-hermetic` | `workflow-brokers` | `Workflow.Steps.RabbitMq.Tests` | `--filter-not-trait Category=Docker` |
+| `workflow-steps-rabbitmq-docker` | `workflow-brokers` | `Workflow.Steps.RabbitMq.Tests` | `--filter-trait Category=Docker` |
+| `workflow-steps-rest` | `workflow` | `Workflow.Steps.Rest.Tests` | the whole project |
+| `workflow-steps-s3-hermetic` | `workflow-cloud` | `Workflow.Steps.S3.Tests` | `--filter-not-trait Category=Docker` |
+| `workflow-steps-s3-docker` | `workflow-cloud` | `Workflow.Steps.S3.Tests` | `--filter-trait Category=Docker` |
 | `workflow-steps-script` | `workflow` | `Workflow.Steps.Script.Tests` | the whole project |
+| `workflow-steps-servicebus-hermetic` | `workflow-brokers` | `Workflow.Steps.ServiceBus.Tests` | `--filter-not-trait Category=Docker` |
+| `workflow-steps-servicebus-docker` | `workflow-brokers` | `Workflow.Steps.ServiceBus.Tests` | `--filter-trait Category=Docker` |
 | `workflow-steps-slack` | `workflow` | `Workflow.Steps.Slack.Tests` | the whole project |
+| `workflow-steps-sqs-hermetic` | `workflow-cloud` | `Workflow.Steps.Sqs.Tests` | `--filter-not-trait Category=Docker` |
+| `workflow-steps-sqs-docker` | `workflow-cloud` | `Workflow.Steps.Sqs.Tests` | `--filter-trait Category=Docker` |
 | `workflow-steps-ssh-hermetic` | `workflow` | `Workflow.Steps.Ssh.Tests` | `--filter-not-trait Category=Docker` |
 | `workflow-steps-ssh-docker` | `workflow` | `Workflow.Steps.Ssh.Tests` | `--filter-trait Category=Docker` |
 | `workflow-steps-teams` | `workflow` | `Workflow.Steps.Teams.Tests` | the whole project |
 | `workflow-steps-transform` | `workflow` | `Workflow.Steps.Transform.Tests` | the whole project |
 | `workflow-steps-webhook` | `workflow` | `Workflow.Steps.Webhook.Tests` | the whole project |
+| `workflow-steps-ansible` | `workflow-steps-infrastructure` | `Workflow.Steps.Ansible.Tests` | the whole project |
+| `workflow-steps-container-hermetic` | `workflow-steps-infrastructure` | `Workflow.Steps.Container.Tests` | `--filter-not-trait Category=Docker` |
+| `workflow-steps-container-docker` | `workflow-steps-infrastructure` | `Workflow.Steps.Container.Tests` | `--filter-trait Category=Docker` |
+| `workflow-steps-entra` | `workflow-steps-infrastructure` | `Workflow.Steps.Entra.Tests` | the whole project |
+| `workflow-steps-kubernetes-hermetic` | `workflow-steps-infrastructure` | `Workflow.Steps.Kubernetes.Tests` | `--filter-not-trait Category=Docker` |
+| `workflow-steps-kubernetes-docker` | `workflow-steps-infrastructure` | `Workflow.Steps.Kubernetes.Tests` | `--filter-trait Category=Docker` |
+| `workflow-steps-ldap-hermetic` | `workflow-steps-infrastructure` | `Workflow.Steps.Ldap.Tests` | `--filter-not-trait Category=Docker` |
+| `workflow-steps-ldap-docker` | `workflow-steps-infrastructure` | `Workflow.Steps.Ldap.Tests` | `--filter-trait Category=Docker` |
+| `workflow-steps-powershell-hermetic` | `workflow-steps-infrastructure` | `Workflow.Steps.PowerShell.Tests` | `--filter-not-trait Category=Docker` |
+| `workflow-steps-powershell-docker` | `workflow-steps-infrastructure` | `Workflow.Steps.PowerShell.Tests` | `--filter-trait Category=Docker` |
+| `workflow-steps-terraform` | `workflow-steps-infrastructure` | `Workflow.Steps.Terraform.Tests` | the whole project |
 | `workflow-ui` | `workflow` | `Workflow.Ui.Tests` | the whole project |
 | `workflow-ui-approvals` | `workflow` | `Workflow.Ui.Approvals.Tests` | the whole project |
 | `workflow-ui-dashboards` | `workflow` | `Workflow.Ui.Dashboards.Tests` | the whole project |
 | `workflow-store-http` | `workflow-store-http` | `Workflow.Store.Http.Tests` | the whole project |
 | `workflow-store-inmemory` | `workflow-store` | `Workflow.Store.InMemory.Tests` | the whole project |
+| `workflow-triggers` | `workflow` | `Workflow.Triggers.Tests` | the whole project |
 | `workflow-api` | `workflow-api` | `Workflow.Api.Tests` | the whole project |
 | `workflow-analyzers` | `workflow` | `Workflow.Analyzers.Tests` | the whole project |
 | `dashboards-abstractions` | `dtfx-logmgmt-servicenow` | `Dashboards.Abstractions.Tests` | the whole project |
@@ -739,8 +775,9 @@ have no branch point, so their `branch` minimum is `null`, as is that of
   CI and need a Docker engine for their `Docker` classes; without one, add `--filter-not-trait Category=Docker` to those
   lines (`GoldBull.Apps.Cli.Database` then misses its minimum).
   `postgresql-docker` needs the engine too, and without it `GoldBull.PostgreSQL` misses its minimum.
-  `workflow-steps-data-docker`, `workflow-steps-ftp-docker`, `workflow-steps-mail-mailkit-docker` and
-  `workflow-steps-ssh-docker` need it as well.
+  `workflow-steps-azureblob-docker`, `workflow-steps-data-docker`, `workflow-steps-ftp-docker`, `workflow-steps-kafka-docker`,
+  `workflow-steps-mail-mailkit-docker`, `workflow-steps-rabbitmq-docker`, `workflow-steps-s3-docker`,
+  `workflow-steps-servicebus-docker`, `workflow-steps-sqs-docker` and `workflow-steps-ssh-docker` need it as well.
 
   ```bash
   dotnet build dotnet-projects.linux.slnf -c Release
@@ -814,6 +851,8 @@ have no branch point, so their `branch` minimum is `null`, as is that of
   leg ui-shell test/foundation/Ui/Shell/Ui.Shell.Tests.csproj
   leg ui-shell-server test/foundation/Ui/Shell/Server/Ui.Shell.Server.Tests.csproj
   leg workflow test/workflow/Workflow.Tests.csproj
+  leg workflow-steps-azureblob-hermetic test/workflow/Steps/AzureBlob/Workflow.Steps.AzureBlob.Tests.csproj --filter-not-trait Category=Docker
+  leg workflow-steps-azureblob-docker test/workflow/Steps/AzureBlob/Workflow.Steps.AzureBlob.Tests.csproj --filter-trait Category=Docker
   leg workflow-steps-azuredevops test/workflow/Steps/AzureDevOps/Workflow.Steps.AzureDevOps.Tests.csproj
   leg workflow-steps-connections test/workflow/Steps/Connections/Workflow.Steps.Connections.Tests.csproj
   leg workflow-steps-crypto test/workflow/Steps/Crypto/Workflow.Steps.Crypto.Tests.csproj
@@ -826,11 +865,22 @@ have no branch point, so their `branch` minimum is `null`, as is that of
   leg workflow-steps-gitlab test/workflow/Steps/GitLab/Workflow.Steps.GitLab.Tests.csproj
   leg workflow-steps-http test/workflow/Steps/Http/Workflow.Steps.Http.Tests.csproj
   leg workflow-steps-jira test/workflow/Steps/Jira/Workflow.Steps.Jira.Tests.csproj
+  leg workflow-steps-kafka-hermetic test/workflow/Steps/Kafka/Workflow.Steps.Kafka.Tests.csproj --filter-not-trait Category=Docker
+  leg workflow-steps-kafka-docker test/workflow/Steps/Kafka/Workflow.Steps.Kafka.Tests.csproj --filter-trait Category=Docker
   leg workflow-steps-mail test/workflow/Steps/Mail/Workflow.Steps.Mail.Tests.csproj
   leg workflow-steps-mail-mailkit-hermetic test/workflow/Steps/Mail/MailKit/Workflow.Steps.Mail.MailKit.Tests.csproj --filter-not-trait Category=Docker
   leg workflow-steps-mail-mailkit-docker test/workflow/Steps/Mail/MailKit/Workflow.Steps.Mail.MailKit.Tests.csproj --filter-trait Category=Docker
+  leg workflow-steps-rabbitmq-hermetic test/workflow/Steps/RabbitMq/Workflow.Steps.RabbitMq.Tests.csproj --filter-not-trait Category=Docker
+  leg workflow-steps-rabbitmq-docker test/workflow/Steps/RabbitMq/Workflow.Steps.RabbitMq.Tests.csproj --filter-trait Category=Docker
+  leg workflow-steps-rest test/workflow/Steps/Rest/Workflow.Steps.Rest.Tests.csproj
+  leg workflow-steps-s3-hermetic test/workflow/Steps/S3/Workflow.Steps.S3.Tests.csproj --filter-not-trait Category=Docker
+  leg workflow-steps-s3-docker test/workflow/Steps/S3/Workflow.Steps.S3.Tests.csproj --filter-trait Category=Docker
   leg workflow-steps-script test/workflow/Steps/Script/Workflow.Steps.Script.Tests.csproj
+  leg workflow-steps-servicebus-hermetic test/workflow/Steps/ServiceBus/Workflow.Steps.ServiceBus.Tests.csproj --filter-not-trait Category=Docker
+  leg workflow-steps-servicebus-docker test/workflow/Steps/ServiceBus/Workflow.Steps.ServiceBus.Tests.csproj --filter-trait Category=Docker
   leg workflow-steps-slack test/workflow/Steps/Slack/Workflow.Steps.Slack.Tests.csproj
+  leg workflow-steps-sqs-hermetic test/workflow/Steps/Sqs/Workflow.Steps.Sqs.Tests.csproj --filter-not-trait Category=Docker
+  leg workflow-steps-sqs-docker test/workflow/Steps/Sqs/Workflow.Steps.Sqs.Tests.csproj --filter-trait Category=Docker
   leg workflow-steps-ssh-hermetic test/workflow/Steps/Ssh/Workflow.Steps.Ssh.Tests.csproj --filter-not-trait Category=Docker
   leg workflow-steps-ssh-docker test/workflow/Steps/Ssh/Workflow.Steps.Ssh.Tests.csproj --filter-trait Category=Docker
   leg workflow-steps-teams test/workflow/Steps/Teams/Workflow.Steps.Teams.Tests.csproj
@@ -840,6 +890,7 @@ have no branch point, so their `branch` minimum is `null`, as is that of
   leg workflow-ui-approvals test/workflow/Ui/Approvals/Workflow.Ui.Approvals.Tests.csproj
   leg workflow-store-http test/workflow/Store/Http/Workflow.Store.Http.Tests.csproj
   leg workflow-store-inmemory test/workflow/Store/InMemory/Workflow.Store.InMemory.Tests.csproj
+  leg workflow-triggers test/workflow/Triggers/Workflow.Triggers.Tests.csproj
   leg workflow-api test/workflow/Api/Workflow.Api.Tests.csproj
   leg workflow-analyzers test/workflow/Analyzers/Workflow.Analyzers.Tests.csproj
   leg dtfx-core test/dtfx/Core/DTFx.Core.Tests.csproj

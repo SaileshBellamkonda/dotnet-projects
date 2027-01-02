@@ -60,6 +60,8 @@ public static class ContributedNames
 		"Connections",
 		"Http",
 		"OpsRotaPlus",
+		"Rest",
+		"RestPublished",
 		"Transform",
 		"Files",
 		"Ftp",
@@ -73,6 +75,19 @@ public static class ContributedNames
 		"AzureDevOps",
 		"Jira",
 		"JiraServiceDesk",
+		"PowerShell",
+		"Terraform",
+		"Kubernetes",
+		"Ldap",
+		"Entra",
+		"Ansible",
+		"Container",
+		"RabbitMq",
+		"S3",
+		"AzureBlob",
+		"Kafka",
+		"Sqs",
+		"ServiceBus",
 	];
 
 	private static readonly FrozenSet<string> _reserved = _reservedWords.ToFrozenSet(StringComparer.OrdinalIgnoreCase);

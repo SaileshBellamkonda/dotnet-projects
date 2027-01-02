@@ -9,5 +9,8 @@
 		<ProjectReference Include="..\..\..\..\src\workflow\Steps\Connections\Workflow.Steps.Connections.csproj" />
 		<ProjectReference Include="..\..\..\..\src\workflow\Store\InMemory\Workflow.Store.InMemory.csproj" />
 		<ProjectReference Include="..\..\..\..\src\foundation\Connections\Connections.csproj" />
+		<!-- The test environment that skips over timers, and the rules of the connection and secret marks. -->
+		<ProjectReference Include="..\..\..\..\src\workflow\Testing\Workflow.Testing.csproj" />
+		<ProjectReference Include="..\Testing\Workflow.Steps.Testing.csproj" />
 	</ItemGroup>
 </Project>

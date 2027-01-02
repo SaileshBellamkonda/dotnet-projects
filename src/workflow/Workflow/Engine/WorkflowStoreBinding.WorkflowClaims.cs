@@ -214,6 +214,7 @@ public sealed partial class WorkflowStoreBinding
 				PendingEvents = [],
 				CustomStatus = published?.CustomStatus,
 				Tags = published?.Tags,
+				FairnessKey = published?.FairnessKey,
 			},
 		};
 
@@ -250,7 +251,11 @@ public sealed partial class WorkflowStoreBinding
 	/// <param name="cancellationToken">A token to observe while checkpointing.</param>
 	/// <returns>A task that completes once the checkpoint is durable.</returns>
 	/// <exception cref="ArgumentNullException"><paramref name="request"/> is <see langword="null"/>.</exception>
-	/// <exception cref="WorkflowStoreConfigurationException">The batch opens an approval and the store does not implement <see cref="IWorkflowApprovalStore"/>; nothing was written.</exception>
+	/// <exception cref="WorkflowStoreConfigurationException">
+	/// The batch opens an approval and the store does not implement <see cref="IWorkflowApprovalStore"/>, or schedules a step
+	/// with a limit, priority or fairness key and <see cref="IWorkflowMessageTransport.SupportsStepLimits"/> is
+	/// <see langword="false"/>; nothing was written.
+	/// </exception>
 	/// <remarks>
 	/// A worker's dispatcher fails such a workflow before it gets here (<see cref="WorkflowDispatcher.SupportsApprovals"/>).
 	/// This refusal covers what that does not: a rewind asking again, and a dispatcher wired by hand.
@@ -263,6 +268,14 @@ public sealed partial class WorkflowStoreBinding
 		{
 			throw new WorkflowStoreConfigurationException(
 				$"Instance '{request.WorkItem.InstanceId}' cannot be checkpointed: it opens an approval, and the workflow store '{_store.GetType().Name}' keeps none because it does not implement {nameof(IWorkflowApprovalStore)}.");
+		}
+
+		// Such a store would run the step as if it asked for nothing. A record holds null for the Normal level.
+		if (!_store.SupportsStepLimits
+			&& request.StepMessages.Any(static message => message.Event is StepScheduledRecord { Limit: not null } or StepScheduledRecord { Priority: not null } or StepScheduledRecord { FairnessKey: not null }))
+		{
+			throw new WorkflowStoreConfigurationException(
+				$"Instance '{request.WorkItem.InstanceId}' cannot be checkpointed: a step has a limit, a priority or a fairness key, and the workflow store '{_store.GetType().Name}' enforces none of them.");
 		}
 
 		WorkflowWorkItem workItem = request.WorkItem;

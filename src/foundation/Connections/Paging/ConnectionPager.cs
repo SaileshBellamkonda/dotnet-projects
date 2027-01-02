@@ -45,16 +45,8 @@ internal sealed class ConnectionPager(IConnectionHttpClientProvider clients, IJm
 		{
 			using HttpRequestMessage message = new(HttpMethod.Get, address);
 			AddHeaders(message, request);
-			using HttpResponseMessage response = await client.SendAsync(message, cancellationToken).ConfigureAwait(false);
+			using HttpResponseMessage response = await SendAsync(client, message, connectionName, pages, cancellationToken).ConfigureAwait(false);
 			int status = (int)response.StatusCode;
-			if (!response.IsSuccessStatusCode)
-			{
-				ConnectionFailureReason reason = response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden
-					? ConnectionFailureReason.Unauthorized
-					: ConnectionFailureReason.Rejected;
-				throw new ConnectionException(connectionName, reason) { StatusCode = status };
-			}
-
 			byte[] body = await response.Content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(false);
 			bytes += body.Length;
 			if (bytes > maxBytes)
@@ -114,6 +106,37 @@ internal sealed class ConnectionPager(IConnectionHttpClientProvider clients, IJm
 			}
 
 			address = following;
+		}
+	}
+
+	// A failure to get a page says how many came before it, whether the status check or the pipeline of the connection raised it.
+	private static async Task<HttpResponseMessage> SendAsync(
+		HttpClient client, HttpRequestMessage message, string connectionName, int pagesRead, CancellationToken cancellationToken)
+	{
+		try
+		{
+			HttpResponseMessage response = await client.SendAsync(message, cancellationToken).ConfigureAwait(false);
+			if (response.IsSuccessStatusCode)
+			{
+				return response;
+			}
+
+			using (response)
+			{
+				ConnectionFailureReason reason = response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden
+					? ConnectionFailureReason.Unauthorized
+					: ConnectionFailureReason.Rejected;
+				throw new ConnectionException(connectionName, reason) { StatusCode = (int)response.StatusCode };
+			}
+		}
+		catch (ConnectionException exception) when (pagesRead > 0)
+		{
+			throw new ConnectionException(connectionName, exception.Reason)
+			{
+				StatusCode = exception.StatusCode,
+				SecretScheme = exception.SecretScheme,
+				PagesRead = pagesRead,
+			};
 		}
 	}
 

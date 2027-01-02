@@ -190,18 +190,136 @@ public sealed class DockerCreateArgumentsTest
 	/// <param name="properties">The properties the arguments are built from.</param>
 	[Theory]
 	[InlineData(typeof(GoldBull.ContainerRuntimes.Models.CreateContainerParameters), "Cmd Entrypoint Env ExposedPorts Healthcheck HostConfig Hostname Image Labels Name NetworkingConfig Platform User WorkingDir")]
-	[InlineData(typeof(GoldBull.ContainerRuntimes.Models.HostConfig), "AutoRemove Binds CapAdd CgroupnsMode ExtraHosts Mounts PidMode PortBindings Privileged")]
+	[InlineData(typeof(GoldBull.ContainerRuntimes.Models.HostConfig), "AutoRemove Binds CapAdd CapDrop CgroupnsMode ExtraHosts LogConfig Memory MemorySwap Mounts NanoCPUs PidMode PidsLimit PortBindings Privileged SecurityOpt")]
 	[InlineData(typeof(GoldBull.ContainerRuntimes.Models.NetworkingConfig), "EndpointsConfig")]
 	[InlineData(typeof(GoldBull.ContainerRuntimes.Models.EndpointSettings), "Aliases Gateway IPAddress MacAddress")]
 	[InlineData(typeof(GoldBull.ContainerRuntimes.Models.PortBinding), "HostIP HostPort")]
 	[InlineData(typeof(GoldBull.ContainerRuntimes.Models.Mount), "ReadOnly Source Target Type")]
 	[InlineData(typeof(GoldBull.ContainerRuntimes.Models.HealthcheckConfig), "Interval Retries StartPeriod Test Timeout")]
+	[InlineData(typeof(GoldBull.ContainerRuntimes.Models.LogConfig), "Config Type")]
 	public void EveryModelPropertyIsKnown(Type model, string properties)
 	{
 		ArgumentNullException.ThrowIfNull(model);
 		ArgumentNullException.ThrowIfNull(properties);
 
 		Assert.Equal(properties.Split(' '), model.GetProperties().Select(property => property.Name).Order(StringComparer.Ordinal));
+	}
+
+	/// <summary>
+	/// The settings that restrict a container have their options, after the engine was asked for its system.
+	/// </summary>
+	/// <returns>A task that represents the asynchronous test.</returns>
+	[Fact]
+	public async Task RestrictionsAreApplied()
+	{
+		FakeCliRunner runner = new(Engine("linux"), FakeCliRunner.Success("id\n"));
+
+		_ = await new DockerRuntime(runner).Containers.CreateAsync(Restricted(), TestContext.Current.CancellationToken);
+
+		Assert.Equal(
+			[
+				"create", "--pull", "never", "--cap-drop", "ALL", "--security-opt", "no-new-privileges", "--memory", "1024", "--memory-swap", "2048",
+				"--cpus", "1.5", "--pids-limit", "7", "--log-driver", "json-file", "--log-opt", "max-file=2", "--log-opt", "max-size=10", "alpine",
+			],
+			runner.Commands[^1].Arguments);
+	}
+
+	/// <summary>
+	/// A Windows engine gets no container that it cannot restrict.
+	/// </summary>
+	/// <returns>A task that represents the asynchronous test.</returns>
+	[Fact]
+	public async Task WindowsEngineRefusesRestrictions()
+	{
+		FakeCliRunner runner = new(Engine("windows"));
+
+		RuntimeSettingNotSupportedException failure = await Assert.ThrowsAsync<RuntimeSettingNotSupportedException>(
+			() => new DockerRuntime(runner).Containers.CreateAsync(Restricted(), TestContext.Current.CancellationToken));
+
+		Assert.Equal("HostConfig.CapDrop", failure.Setting.Name);
+		Assert.Single(runner.Commands);
+	}
+
+	/// <summary>
+	/// A container that the engine created without one of its limits is removed, and the creation fails.
+	/// </summary>
+	/// <returns>A task that represents the asynchronous test.</returns>
+	[Fact]
+	public async Task DiscardedLimitFailsTheCreation()
+	{
+		CliResult created = new(0, Encoding.UTF8.GetBytes("id\n"), Encoding.UTF8.GetBytes("WARNING: PIDs limit discarded.\n"));
+		FakeCliRunner runner = new(Engine("linux"), created, FakeCliRunner.Success(string.Empty));
+
+		RuntimeSettingNotSupportedException failure = await Assert.ThrowsAsync<RuntimeSettingNotSupportedException>(
+			() => new DockerRuntime(runner).Containers.CreateAsync(Restricted(), TestContext.Current.CancellationToken));
+
+		Assert.Equal("HostConfig.PidsLimit", failure.Setting.Name);
+		Assert.Equal(["rm", "--force", "--volumes", "id"], runner.Commands[^1].Arguments);
+	}
+
+	/// <summary>
+	/// The removal of such a container has a time limit, and its failure leaves the refusal of the setting.
+	/// </summary>
+	/// <returns>A task that represents the asynchronous test.</returns>
+	[Fact]
+	public async Task RemovalAfterADiscardedLimitIsBounded()
+	{
+		using CancellationTokenSource caller = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+		DiscardingRunner runner = new(caller);
+
+		RuntimeSettingNotSupportedException failure = await Assert.ThrowsAsync<RuntimeSettingNotSupportedException>(
+			() => new DockerRuntime(runner).Containers.CreateAsync(Restricted(), caller.Token));
+
+		Assert.Equal("HostConfig.PidsLimit", failure.Setting.Name);
+		Assert.True(runner.RemovalCanBeCancelled);
+		Assert.False(runner.RemovalFollowsTheCaller);
+	}
+
+	private static CliResult Engine(string os) => FakeCliRunner.Success($"{{\"Server\":{{\"Os\":\"{os}\"}}}}\n");
+
+	private static GoldBull.ContainerRuntimes.Models.CreateContainerParameters Restricted()
+		=> new()
+		{
+			Image = "alpine",
+			HostConfig = new()
+			{
+				CapDrop = ["ALL"],
+				SecurityOpt = ["no-new-privileges"],
+				Memory = 1024,
+				MemorySwap = 2048,
+				NanoCPUs = 1_500_000_000,
+				PidsLimit = 7,
+				LogConfig = new() { Type = "json-file", Config = new Dictionary<string, string> { ["max-size"] = "10", ["max-file"] = "2" } },
+			},
+		};
+
+	// Creates without the limit, and fails the removal; the caller gives up while the removal runs.
+	private sealed class DiscardingRunner(CancellationTokenSource caller) : ICliRunner
+	{
+		public bool RemovalCanBeCancelled { get; private set; }
+
+		public bool RemovalFollowsTheCaller { get; private set; }
+
+		[System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1849", Justification = "The token has to be cancelled before the next line reads it.")]
+		public Task<int> RunAsync(CliCommand command, Stream standardOutput, Stream standardError, CancellationToken cancellationToken = default)
+		{
+			switch (command.Arguments[0])
+			{
+				case "version":
+					standardOutput.Write(Engine("linux").Output.Span);
+					return Task.FromResult(0);
+				case "create":
+					standardOutput.Write("id\n"u8);
+					standardError.Write("WARNING: PIDs limit discarded.\n"u8);
+					return Task.FromResult(0);
+				default:
+					caller.Cancel();
+					RemovalCanBeCancelled = cancellationToken.CanBeCanceled;
+					RemovalFollowsTheCaller = cancellationToken.IsCancellationRequested;
+					standardError.Write("Error response from daemon: busy\n"u8);
+					return Task.FromResult(1);
+			}
+		}
 	}
 
 	private static async Task<IReadOnlyList<string>> CreateAsync(GoldBull.ContainerRuntimes.Models.CreateContainerParameters parameters)

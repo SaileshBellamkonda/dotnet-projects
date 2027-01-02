@@ -436,6 +436,52 @@ public static class WorkflowServiceCollectionExtensions
 		return services;
 	}
 
+	/// <summary>
+	/// Registers a hosted service that asks a store to admit its waiting steps every
+	/// <see cref="WorkflowLimitConstants.BackstopInterval"/>, for a host that serves a store to remote workers.
+	/// </summary>
+	/// <param name="services">The service collection to configure.</param>
+	/// <param name="serviceKey">
+	/// When set, the <see cref="IWorkflowStore"/> to admit steps of is resolved as a keyed service under this key, for a
+	/// host that serves several hubs. When <see langword="null"/>, it is resolved as an ordinary, non-keyed service.
+	/// </param>
+	/// <returns><paramref name="services"/>, for chaining.</returns>
+	/// <exception cref="ArgumentNullException"><paramref name="services"/> is <see langword="null"/>.</exception>
+	/// <remarks>
+	/// A worker does this for its own store, so a host with a worker needs no call. A second call for the same
+	/// <paramref name="serviceKey"/> registers nothing. Nothing runs for a store that does not implement
+	/// <see cref="IWorkflowLimitStore"/>. The store is neither provisioned nor started here.
+	/// </remarks>
+	public static IServiceCollection AddWorkflowLimitBackstop(this IServiceCollection services, string? serviceKey = null)
+	{
+		ArgumentNullException.ThrowIfNull(services);
+
+		string? key = string.IsNullOrWhiteSpace(serviceKey) ? null : serviceKey;
+		LimitBackstopRegistration registration = new(key);
+		if (services.Any(descriptor => descriptor.ServiceType == typeof(LimitBackstopRegistration) && registration.Equals(descriptor.ImplementationInstance)))
+		{
+			return services;
+		}
+
+		services.AddSingleton(registration);
+
+		// Not AddHostedService, which keeps one registration of a type and would drop the backstops of further keys.
+		services.AddSingleton<IHostedService>(provider => new WorkflowLimitBackstopHostedService(
+			provider.GetRequiredKeyedService<IWorkflowStore>(key),
+			provider.GetService<TimeProvider>() ?? TimeProvider.System,
+			provider.GetService<ILoggerFactory>()?.CreateLogger<WorkflowLimitBackstopHostedService>()
+				?? (ILogger)Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance)
+		{
+			Meter = provider.GetService<IMeterFactory>()?.Create(WorkflowEngineMeter.Instance.Name, "V1") ?? WorkflowEngineMeter.Instance,
+		});
+
+		return services;
+	}
+
+	/// <summary>Marks that the limit backstop of one store is registered, so a second call can see it.</summary>
+	/// <param name="ServiceKey">The store's service key, or <see langword="null"/> for the unkeyed store.</param>
+	private sealed record LimitBackstopRegistration(string? ServiceKey);
+
 	/// <summary>Marks that the scheduler of one store is registered, so a second call can see it.</summary>
 	/// <param name="ServiceKey">The store's service key, or <see langword="null"/> for the unkeyed store.</param>
 	private sealed record SchedulerRegistration(string? ServiceKey);

@@ -107,6 +107,14 @@ internal static class RunGraphText
 			return deadline.IsExceeded ? $"{state} · Deadline exceeded" : $"{state} · Has a deadline";
 		}
 
+		// A fairness key takes the place of the kind, which the icon shows too.
+		if (node.FairnessKey is { } key)
+		{
+			return node.Attempt is > 1
+				? string.Create(CultureInfo.InvariantCulture, $"{state} · Attempt {node.Attempt} · Key {key}")
+				: $"{state} · Key {key}";
+		}
+
 		// A retry says which attempt it is in place of its kind, which its icon shows too.
 		if (node.Attempt is > 1)
 		{
@@ -128,7 +136,12 @@ internal static class RunGraphText
 
 		// A node titled by its own state need not say it twice.
 		string name = string.Equals(subject, StateLabel(node), StringComparison.Ordinal) ? subject : $"{subject}, {StateText(node)}";
-		return node.Attempt is > 1 ? string.Create(CultureInfo.InvariantCulture, $"{name}, attempt {node.Attempt}") : name;
+		if (node.Attempt is > 1)
+		{
+			name = string.Create(CultureInfo.InvariantCulture, $"{name}, attempt {node.Attempt}");
+		}
+
+		return node.FairnessKey is { } key ? $"{name}, fairness key {key}" : name;
 	}
 
 	/// <summary>Gets the meaning of a state, which colours it.</summary>

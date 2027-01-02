@@ -89,6 +89,7 @@
 		<PackageReference Include="Microsoft.Extensions.Options" />
 		<PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" />
 		<PackageReference Include="Microsoft.Graph" />
+		<PackageReference Include="Microsoft.OpenApi" />
 		<PackageReference Include="Microsoft.SourceLink.GitHub" />
 		<PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" />
 		<PackageReference Include="MongoDB.Driver" />
@@ -114,6 +115,7 @@
 		<PackageReference Include="Azure.Security.KeyVault.Secrets" />
 		<PackageReference Include="ChromaDotNet.Client" />
 		<PackageReference Include="Apache.NMS.ActiveMQ" />
+		<PackageReference Include="AWSSDK.Core" />
 		<PackageReference Include="AWSSDK.CloudWatchLogs" />
 		<PackageReference Include="AWSSDK.DynamoDBv2" />
 		<PackageReference Include="AWSSDK.S3" />
@@ -172,6 +174,7 @@
 		<PackageReference Include="SSH.NET" />
 		<PackageReference Include="StackExchange.Redis" />
 		<PackageReference Include="System.Configuration.ConfigurationManager" />
+		<PackageReference Include="System.DirectoryServices.Protocols" />
 		<PackageReference Include="System.Runtime.Caching" />
 		<PackageReference Include="Telnyx.net" />
 		<PackageReference Include="Twilio" />

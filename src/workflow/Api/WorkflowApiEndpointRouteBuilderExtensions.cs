@@ -127,7 +127,11 @@ public static partial class WorkflowApiEndpointRouteBuilderExtensions
 						authorized[policy] = await IsAuthorizedAsync(http, policy, policyProvider, policyEvaluator).ConfigureAwait(false);
 					}
 
-					// The store and admin planes and the entity call are refused to a caller restricted to some names, so the
+					// Publishing that the deployment has not enabled is refused to everyone, so the screens are not told otherwise.
+					authorized[WorkflowApiPolicies.CONNECTORS_PUBLISH] &= !planes.ConnectorsMapped
+						|| http.RequestServices.GetRequiredService<WorkflowApiOptions>() is { EnableConnectors: true, EnableConnectorPublishing: true };
+
+					// The store, admin and limit planes and the entity call are refused to a caller restricted to some names, so the
 					// screens are told they are not available rather than offering what answers 403. The entity call needs
 					// entities.signal and workflows.create, which stay reported: other routes use them.
 					bool restricted = await http.GetRestrictedPatternsAsync(taskHub, http.RequestAborted).ConfigureAwait(false) is not null;
@@ -135,6 +139,8 @@ public static partial class WorkflowApiEndpointRouteBuilderExtensions
 					{
 						authorized[WorkflowApiPolicies.STORE] = false;
 						authorized[WorkflowApiPolicies.ADMIN] = false;
+						authorized[WorkflowApiPolicies.LIMITS_READ] = false;
+						authorized[WorkflowApiPolicies.LIMITS_MANAGE] = false;
 					}
 
 					return TypedResults.Ok(new EntrypointResponse
@@ -156,6 +162,7 @@ public static partial class WorkflowApiEndpointRouteBuilderExtensions
 							// Listing, counting and reading by id are the state facet's. Trend and runs additionally need the insights
 							// facet, which their own features report. A server that predates it reports no such key.
 							[WorkflowApiFeatures.WORKFLOW_HIDDEN] = store is IWorkflowStateStore,
+							[WorkflowApiFeatures.WORKFLOW_FAIRNESS_KEY] = http.RequestServices.GetRequiredService<WorkflowApiOptions>().AllowCallerFairnessKey,
 							// Paging falls back to slicing here and the summary is cut here, so reading state is all it takes.
 							[WorkflowApiFeatures.WORKFLOW_HISTORY_SUMMARY] = store is IWorkflowStateStore,
 							// Computed here from the instance's state and history.
@@ -184,6 +191,8 @@ public static partial class WorkflowApiEndpointRouteBuilderExtensions
 							[WorkflowApiFeatures.ADMIN_MAINTENANCE] = planes.AdminMapped && store is IWorkflowStoreMaintenance,
 							[WorkflowApiFeatures.APPROVALS] = planes.ApprovalsMapped && store is IWorkflowApprovalStore,
 							[WorkflowApiFeatures.SCHEDULES] = planes.SchedulesMapped && store is IWorkflowScheduleStore,
+							[WorkflowApiFeatures.LIMITS] = planes.LimitsMapped && store is IWorkflowLimitStore,
+							[WorkflowApiFeatures.CONNECTORS] = planes.ConnectorsMapped && store is IWorkflowConnectorStore,
 							// The HTTP store learns whether its server keeps a registry only on reading, so it reports that it does.
 							[WorkflowApiFeatures.WORKER_LIST] = store is IWorkflowWorkerRegistry,
 							[WorkflowApiFeatures.DEFINITION_LIST] = store is IWorkflowWorkerRegistry,
@@ -361,6 +370,41 @@ public static partial class WorkflowApiEndpointRouteBuilderExtensions
 		schedules.AnswerDeletedHubAsNotFound();
 		schedules.MapWorkflowScheduleEndpoints();
 		app.Services.GetRequiredService<WorkflowApiPlanes>().SchedulesMapped = true;
+
+		return app;
+	}
+
+	/// <summary>
+	/// Maps the limit and fairness endpoints, through which an operator manages the step limits of a task hub and reads
+	/// their usage. Opt-in: without this call the API serves nothing about limits.
+	/// </summary>
+	/// <param name="app">The built application to map onto.</param>
+	/// <returns><paramref name="app"/>, for chaining.</returns>
+	/// <exception cref="ArgumentNullException"><paramref name="app"/> is <see langword="null"/>.</exception>
+	/// <remarks>
+	/// <strong>Call after <see cref="MapWorkflowApi"/>, or otherwise after authentication/authorization middleware
+	/// is already registered.</strong> Same ordering requirement as <see cref="MapWorkflowStoreApi"/>, and the same CORS
+	/// one as <see cref="MapWorkflowAdminApi"/>. Discovery reports the <c>workflow.limits</c> feature once this has run,
+	/// for a hub whose store enforces limits.
+	/// </remarks>
+	public static WebApplication MapWorkflowLimitApi(this WebApplication app)
+	{
+		ArgumentNullException.ThrowIfNull(app);
+
+		WorkflowApiOptions apiOptions = app.Services.GetRequiredService<WorkflowApiOptions>();
+
+		RouteGroupBuilder limits = app
+			.MapGroup($"{apiOptions.RoutePrefix.TrimEnd('/')}/{{taskHub}}")
+			.WithTags("WorkflowLimits")
+			.WithMetadata(RawRouteValuesMarker.Instance)
+			.ProducesProblem(StatusCodes.Status401Unauthorized)
+			.ProducesProblem(StatusCodes.Status403Forbidden)
+			.WithNameGate();
+
+		limits.AllowConfiguredOrigins(apiOptions);
+		limits.AnswerDeletedHubAsNotFound();
+		limits.MapWorkflowLimitEndpoints();
+		app.Services.GetRequiredService<WorkflowApiPlanes>().LimitsMapped = true;
 
 		return app;
 	}

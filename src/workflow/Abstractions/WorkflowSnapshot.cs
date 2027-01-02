@@ -42,6 +42,13 @@ public sealed record WorkflowSnapshot
 	[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
 	public bool IsHidden { get; init; }
 
+	/// <summary>Gets the fairness key of the instance, or <see langword="null"/> when it has none or the store does not report it.</summary>
+	/// <remarks>
+	/// The tenant id the host set. It is stored and shown in clear text, also when payload encryption is on, so it must hold no personal data or secret. The empty string reads as <see langword="null"/>, which the wire form
+	/// leaves out.
+	/// </remarks>
+	public string? FairnessKey { get; init => field = string.IsNullOrEmpty(value) ? null : value; }
+
 	/// <summary>Gets this execution's current lifecycle status.</summary>
 	[JsonPropertyName("orchestrationStatus")]
 	public required WorkflowStatus Status { get; init; }

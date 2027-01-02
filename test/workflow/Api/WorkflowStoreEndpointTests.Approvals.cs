@@ -239,4 +239,23 @@ public sealed partial class WorkflowStoreEndpointTests
 		Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
 		Assert.Null(store.LastSentMessages);
 	}
+
+	[Fact]
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+	public async Task SendLimitMessages_AnApprovalResult_Is400_AndEnqueuesNothing()
+	{
+		FakeWorkflowStore store = new() { SupportsStepLimits = true };
+		using WorkflowApiFactory factory = new(StoreEnabledSettings());
+		using WebApplicationFactory<Program> host = factory.WithStore(store);
+		using HttpClient http = host.CreateClient();
+		WorkflowOutboundMessage[] messages = [ApprovalResultMessage() with { FairnessKey = "tenant-a" }];
+
+		using HttpResponseMessage response = await http.PostAsJsonAsync(
+			new Uri("/v1/api/default/store/send-messages/limits", UriKind.Relative),
+			messages,
+			TestContext.Current.CancellationToken).ConfigureAwait(true);
+
+		Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+		Assert.Null(store.LastSentMessages);
+	}
 }

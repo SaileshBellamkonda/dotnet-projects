@@ -70,6 +70,12 @@ internal sealed class StoreMetrics(IMeterFactory? meterFactory)
 	internal const string OPERATION_REMOVE_WORKER = "remove_worker";
 	internal const string OPERATION_LIST_WORKERS = "list_workers";
 
+	/// <summary>A read of one connector version.</summary>
+	internal const string OPERATION_GET_CONNECTOR = "get_connector";
+
+	/// <summary>A list of the connector versions.</summary>
+	internal const string OPERATION_LIST_CONNECTORS = "list_connectors";
+
 	private readonly Histogram<double> _requestDuration = (meterFactory?.Create(WorkflowInfrastructureMeter.Instance.Name, "V1") ?? WorkflowInfrastructureMeter.Instance)
 		.CreateHistogram<double>("workflow.store.http.request.duration", "ms");
 

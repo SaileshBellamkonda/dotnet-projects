@@ -248,6 +248,13 @@ public sealed partial class ContributedNamesTests
 	[InlineData("Jira")]
 	[InlineData("JIRA")]
 	[InlineData("JiraServiceDesk")]
+	[InlineData("PowerShell")]
+	[InlineData("Terraform")]
+	[InlineData("Kubernetes")]
+	[InlineData("Ldap")]
+	[InlineData("Entra")]
+	[InlineData("Ansible")]
+	[InlineData("Container")]
 	[InlineData("JIRASERVICEDESK")]
 	public void Validate_WithAReservedPack_FindsTheReservedProblemOnly(string pack)
 	{
@@ -425,12 +432,12 @@ public sealed partial class ContributedNamesTests
 	public void Validate_WithValuesThatCarryAForgedLine_NeverRepeatsThem()
 	{
 		// Arrange
-		string pack = "Acme\u0000" + HOSTILE;
+		const string PACK = "Acme\u0000" + HOSTILE;
 		string name = "Acme/Echo\r\n" + HOSTILE + new string('x', 5000);
-		string version = "V1\r\n" + HOSTILE;
+		const string VERSION = "V1\r\n" + HOSTILE;
 
 		// Act
-		IReadOnlyList<string> problems = ContributedNames.Validate(pack, name, version);
+		IReadOnlyList<string> problems = ContributedNames.Validate(PACK, name, VERSION);
 
 		// Assert
 		Assert.Equal(3, problems.Count);

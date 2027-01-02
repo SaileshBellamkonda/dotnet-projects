@@ -217,7 +217,8 @@ internal sealed class SmtpTestServer : IAsyncDisposable
 			{
 				string signIn = _acceptedTokens is null ? "AUTH PLAIN LOGIN" : "AUTH PLAIN LOGIN XOAUTH2";
 				string[] offers = [.. _offerStartTls ? ["STARTTLS"] : Array.Empty<string>(), .. _offerSignIn || _acceptedTokens is not null ? [signIn] : Array.Empty<string>()];
-				reply = offers.Length == 0 ? "250 smtp.test" : $"250-smtp.test\r\n250 {string.Join("\r\n250 ", offers)}";
+				string[] replies = ["smtp.test", .. offers];
+				reply = string.Join("\r\n", replies.Select((text, index) => (index == replies.Length - 1 ? "250 " : "250-") + text));
 			}
 			else if (line.StartsWith("STARTTLS", StringComparison.OrdinalIgnoreCase))
 			{

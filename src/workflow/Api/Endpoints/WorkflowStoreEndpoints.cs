@@ -37,7 +37,8 @@ namespace GoldBull.Workflow.Api.Endpoints;
 /// <see cref="Store.WorkflowQueryResult"/>, <see cref="Store.WorkflowCountResult"/>, <see cref="Store.WorkflowPurgeFilter"/>,
 /// <see cref="Store.WorkflowPurgeResult"/>, <see cref="WorkflowSnapshot"/>, <see cref="Store.WorkflowHistoryEnvelope"/>,
 /// <see cref="Store.WorkflowStepQueueEntry"/>, <see cref="Store.WorkflowLogAppendRequest"/>, <see cref="Store.WorkflowLogQuery"/>,
-/// <see cref="Store.WorkflowLogEntry"/>, <see cref="Store.WorkflowWorkerRegistration"/>, <see cref="Store.WorkflowWorkerInfo"/> —
+/// <see cref="Store.WorkflowLogEntry"/>, <see cref="Store.WorkflowWorkerRegistration"/>, <see cref="Store.WorkflowWorkerInfo"/>,
+/// <see cref="Store.WorkflowConnectorVersion"/> —
 /// following the same precedent <see cref="WorkflowEndpoints"/> already set for <see cref="Store.WorkflowPurgeFilter"/>
 /// and the entity-cleanup requests: this is a faithful proxy to the storage SPI, not a human-facing shape, so there
 /// is nothing a hand-mirrored DTO would add. Only the loose scalar parameters a few SPI members take (an
@@ -47,7 +48,7 @@ namespace GoldBull.Workflow.Api.Endpoints;
 /// </para>
 /// <para>
 /// <strong>An approval's result is queued by resolving the approval, never directly.</strong>
-/// <c>/store/send-messages</c>, its <c>rerun</c> twin and <c>/store/complete-step</c> answer <c>400</c> to a message that carries one, which
+/// <c>/store/send-messages</c>, its <c>rerun</c> and <c>limits</c> twins and <c>/store/complete-step</c> answer <c>400</c> to a message that carries one, which
 /// would otherwise answer the workflow without the check that the approval still accepts a decision.
 /// </para>
 /// <para>
@@ -63,6 +64,11 @@ namespace GoldBull.Workflow.Api.Endpoints;
 /// the hub's store does not implement <see cref="Store.IWorkflowWorkerRegistry"/>.
 /// </para>
 /// <para>
+/// <strong>Connectors are only read here.</strong> The routes under <c>/store/connectors</c> answer <c>501</c> when the hub's
+/// store does not implement <see cref="Store.IWorkflowConnectorStore"/> or says it cannot serve them. No route of this plane
+/// publishes a connector or changes its status, so a worker's key cannot.
+/// </para>
+/// <para>
 /// <strong>Changes are followed on a route of their own, <c>/store/changes</c>,</strong> a server-sent event stream of the
 /// hub (<see cref="WorkflowEventStreamResult"/>) that answers <c>501</c> when the hub's store does not implement
 /// <see cref="Store.IWorkflowChangeFeed"/>. It is here, and not on the control plane, so that a worker's key needs no scope
@@ -73,6 +79,13 @@ namespace GoldBull.Workflow.Api.Endpoints;
 /// reason: a server that predates it answers <c>404</c> instead of queueing a message it would never deliver. It answers
 /// <c>501</c> when the hub's store's <see cref="Store.IWorkflowMessageTransport.CanReviveForRerun"/> is
 /// <see langword="false"/>.
+/// </para>
+/// <para>
+/// <strong>Step limits have routes of their own</strong>, <c>/store/checkpoint/limits</c> and
+/// <c>/store/send-messages/limits</c>: a server that predates them answers <c>404</c> instead of queuing a step unlimited.
+/// Both answer <c>501</c> when the hub's store's <see cref="Store.IWorkflowMessageTransport.SupportsStepLimits"/> is
+/// <see langword="false"/>. Nothing admits a waiting step on behalf of a remote worker, so the host does it itself, see
+/// <see cref="WorkflowApiServiceCollectionExtensions.AddWorkflowApi"/>.
 /// </para>
 /// </remarks>
 internal static partial class WorkflowStoreEndpoints
@@ -113,11 +126,13 @@ internal static partial class WorkflowStoreEndpoints
 		group.MapClaimEndpoints();
 		group.MapLeaseEndpoints();
 		group.MapCommitEndpoints();
+		group.MapLimitCommitEndpoints();
 		group.MapStateEndpoints();
 		group.MapLogEndpoints();
 		group.MapApprovalEndpoints();
 		group.MapApprovalNoticeEndpoints();
 		group.MapWorkerEndpoints();
+		group.MapConnectorEndpoints();
 		group.MapChangeEndpoints();
 
 		return group;

@@ -202,6 +202,7 @@ public sealed class ConnectionPagerTests : IDisposable
 
 		Assert.Equal(reason, exception.Reason);
 		Assert.Equal((int)status, exception.StatusCode);
+		Assert.Equal(1, exception.PagesRead);
 	}
 
 	[Theory]

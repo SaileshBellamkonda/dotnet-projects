@@ -70,7 +70,8 @@ internal static class WebhookOptionsValidator
 		Require(Enum.IsDefined(hook.Action), section, "Action must be Start or RaiseEvent.");
 		Require(!string.IsNullOrWhiteSpace(hook.WorkflowName), section, "WorkflowName is required.");
 		Require(
-			hook.WorkflowName is not (WorkflowConstants.WORKFLOW_EVENT_RELAY_NAME or WorkflowConstants.WORKFLOW_ENTITY_CALL_NAME),
+			hook.WorkflowName is not (WorkflowConstants.WORKFLOW_EVENT_RELAY_NAME or WorkflowConstants.WORKFLOW_ENTITY_CALL_NAME)
+				&& !WorkflowEndpoints.IsConnectorTestName(hook.WorkflowName),
 			section,
 			"WorkflowName must not be a built-in engine workflow.");
 
@@ -114,6 +115,7 @@ internal static class WebhookOptionsValidator
 			hook.MaxBodyBytes is > 0 and <= WorkflowWebhookOptions.HARD_MAX_BODY_BYTES,
 			section,
 			$"MaxBodyBytes must be above zero and at most {WorkflowWebhookOptions.HARD_MAX_BODY_BYTES.ToString(CultureInfo.InvariantCulture)}.");
+		Require(hook.FairnessKey is not { Length: > WorkflowLimitConstants.MAX_FAIRNESS_KEY_LENGTH }, section, "FairnessKey must be at most 200 characters.");
 		Require(hook.MaxStartAttempts is >= 1 and <= 10, section, "MaxStartAttempts must be from 1 to 10.");
 		Require(hook.DeduplicationWindow is not { } window || window > TimeSpan.Zero, section, "DeduplicationWindow must be above zero.");
 	}

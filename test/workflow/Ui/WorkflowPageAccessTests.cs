@@ -31,6 +31,7 @@ public sealed class WorkflowPageAccessTests : WorkflowUiTestContext
 		("workflow/hubs/default/entities/counter/a", [WorkflowApiPolicyNames.ENTITIES_READ], "entity:default:counter:a"),
 		("workflow/hubs/default/entities/cleanup", [WorkflowApiPolicyNames.ENTITIES_CLEAN], null),
 		("workflow/hubs/default/workers", [WorkflowApiPolicyNames.WORKERS_READ], null),
+		("workflow/hubs/default/limits", [WorkflowApiPolicyNames.LIMITS_READ], null),
 		("workflow/admin/hubs", [WorkflowApiPolicyNames.ADMIN], null),
 		("workflow/admin/keys", [WorkflowApiPolicyNames.ADMIN], null),
 		("workflow/admin/maintenance", [WorkflowApiPolicyNames.ADMIN], null),

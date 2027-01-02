@@ -161,7 +161,7 @@ public sealed class WorkflowStoreContractTests
 		[
 			"Instance", "Parent", "Name", "Version", "Tags", "Status", "CustomStatus", "CreatedTime",
 			"ScheduledStartTime", "Generation", "LastUpdatedTime", "CompletedTime", "Input", "Output",
-			"FailureDetails", "PendingEvents", "CompressedSize", "Size", "IsHidden",
+			"FailureDetails", "PendingEvents", "CompressedSize", "Size", "IsHidden", "FairnessKey",
 		];
 
 		string[] actual = [.. typeof(WorkflowSnapshot).GetProperties().Select(property => property.Name)];
@@ -197,7 +197,7 @@ public sealed class WorkflowStoreContractTests
 				&& type.Namespace == typeof(WorkflowStoreException).Namespace)];
 
 		// Guards the guard: an empty set would make the assertion below vacuously true.
-		Assert.Equal(12, storeExceptions.Length);
+		Assert.Equal(15, storeExceptions.Length);
 		Assert.All(storeExceptions, type => Assert.True(typeof(WorkflowStoreException).IsAssignableFrom(type)));
 	}
 

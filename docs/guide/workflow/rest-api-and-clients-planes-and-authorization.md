@@ -66,6 +66,9 @@ than through a human-facing DTO, since this is a faithful proxy to the storage S
   `POST /store/approvals/resolve` (every outcome is a `200` naming it; a `Deny` without a reason is `400`), and
   `POST /store/approvals/notices/claim`, `/acknowledge` (`409` for a stale lease) and `/abandon`. Each answers `501`
   when the hub's store does not implement `IWorkflowApprovalStore`.
+- **Connectors**: `GET /store/connectors` and `GET /store/connectors/{name}/versions/{version}` read the
+  [published connectors](rest-connectors.md) of the hub. No route of this plane writes one. Both answer `501` when the
+  hub's store does not implement `IWorkflowConnectorStore`.
 - **Changes**: `GET /store/changes?instanceId=` follows what the hub's `IWorkflowChangeFeed` signals as server-sent
   events: every instance of the hub, or the one `instanceId` names, which need not exist yet (no instance is looked up;
   blank is `400`). The frames, the heartbeat, the first `resync` and the `Accept: text/event-stream` note are those of
@@ -73,7 +76,7 @@ than through a human-facing DTO, since this is a faithful proxy to the storage S
   `IWorkflowChangeFeed`. It is a route of this plane so that a worker's key needs **`workflow.store` and nothing else**
   to receive change signals; a JWT is refused, as everywhere here.
 
-33 routes in total.
+35 routes in total.
 
 ### Admin plane (opt-in)
 
@@ -239,6 +242,23 @@ although the other due times were started. The creator and the last editor are t
 of its own. The routes need a keyed `IWorkflowScheduleClient` per hub, which `AddWorkflowClient` registers, and honour
 the same opt-in CORS policy as the control plane.
 
+### Limit routes (opt-in)
+
+`MapWorkflowLimitApi` serves the [step limits and fairness settings](limits.md#rest-routes) of a task hub. Reading takes
+`workflow.limits.read` and changing takes `workflow.limits.manage`. A caller
+[restricted to workflow names](rest-api-and-clients.md#8-restricting-callers-to-workflow-names) gets `403`.
+
+The start and schedule routes accept a `fairnessKey` in the body only with `WorkflowApiOptions.AllowCallerFairnessKey`.
+Otherwise the key comes from `IWorkflowFairnessKeyResolver` ([fairness keys](limits.md#fairness-keys)).
+
+### Connector routes (opt-in)
+
+`MapWorkflowConnectorApi` serves the [connectors published to a task hub](rest-connectors.md#7-publish-connectors).
+`WorkflowApi:EnableConnectors` opens the list and the view, which take `workflow.connectors.read`.
+`WorkflowApi:EnableConnectorPublishing` also opens validate, import, publish, retire, block and test, which take
+`workflow.connectors.publish`; a test also takes `workflow.workflows.create`. The routes are listed under
+[Routes](rest-connectors.md#routes).
+
 ### Webhook route (opt-in)
 
 Mapped by `MapWorkflowWebhookApi`: `POST {prefix}/{taskHub}/webhooks/{hook}`, for the hooks of `WorkflowApi:Webhooks`.
@@ -248,10 +268,10 @@ or token itself, and disabling authorization does not switch that check off. See
 ## 3. Authorization model
 
 Authorization is **fine-grained per operation**, not a coarse role model:
-`WorkflowApiPolicies` (`src/workflow/Api/Security/WorkflowApiPolicies.cs`) declares twenty named policies:
+`WorkflowApiPolicies` (`src/workflow/Api/Security/WorkflowApiPolicies.cs`) declares twenty-four named policies:
 `workflow.discovery.read`, `workflow.hubs.list`, `workflow.workflows.{list,read,create,control,raiseEvent,purge}`,
 `workflow.logs.read`, `workflow.entities.{read,clean,control,signal}`, `workflow.workers.read`,
-`workflow.approvals.{read,decide}`, `workflow.schedules.{read,manage}`, plus the two coarse plane-level policies `workflow.store` and `workflow.admin`, one
+`workflow.approvals.{read,decide}`, `workflow.schedules.{read,manage}`, `workflow.connectors.{read,publish}`, `workflow.limits.{read,manage}`, plus the two coarse plane-level policies `workflow.store` and `workflow.admin`, one
 per route group above. Each requires a scope claim of the same name. Control-plane policies are fine-grained per
 operation. The store and admin planes each have a single policy, because their caller is a worker's or provisioner's
 credential and not a varying human or service scope. `EndpointPolicyCoverageTests` enumerates

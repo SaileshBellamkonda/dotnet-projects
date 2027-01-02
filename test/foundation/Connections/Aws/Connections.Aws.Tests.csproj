@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Connections.Aws.Tests
+	The AWS authentication kind: the signatures of the AWS documentation and the signed requests of a connection.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<PackageReference Include="Microsoft.Extensions.Configuration" />
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\src\foundation\Connections\Aws\Connections.Aws.csproj" />
+		<ProjectReference Include="..\..\..\..\src\foundation\Connections\Connections.csproj" />
+	</ItemGroup>
+</Project>

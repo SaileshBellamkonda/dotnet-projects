@@ -287,7 +287,7 @@ public sealed record WorkflowPendingStepResponse
 	/// <summary>Gets the step's registered name.</summary>
 	public required string Name { get; init; }
 
-	/// <summary>Gets <c>Queued</c> while the step waits for a worker, or <c>Running</c> while a worker holds it.</summary>
+	/// <summary>Gets <c>Queued</c> while the step waits for a worker, <c>Waiting</c> while a limit, running cap or rate holds it back, or <c>Running</c> while a worker holds it.</summary>
 	/// <remarks>
 	/// A step whose worker stopped reads <c>Running</c> until its lease expires. One held back before it is tried again
 	/// reads <c>Queued</c>.
@@ -353,6 +353,13 @@ public sealed record StartWorkflowRequest
 	/// where <see cref="EntrypointResponse.Features"/> reports that feature.
 	/// </remarks>
 	public bool IsHidden { get; init; }
+
+	/// <summary>Gets the fairness key of the instance.</summary>
+	/// <value>
+	/// At most 200 characters. The server ignores it unless <see cref="EntrypointResponse.Features"/> reports
+	/// <see cref="WorkflowApiFeatureNames.WORKFLOW_FAIRNESS_KEY"/>.
+	/// </value>
+	public string? FairnessKey { get; init; }
 }
 
 /// <summary>The identity of a newly started workflow.</summary>

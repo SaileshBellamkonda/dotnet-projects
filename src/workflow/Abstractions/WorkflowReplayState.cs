@@ -100,6 +100,10 @@ public sealed class WorkflowReplayState
 	/// <remarks>Deliberately does not throw when no <see cref="ExecutionStartedRecord"/> has been recorded yet -- mirrors <see cref="Tags"/>.</remarks>
 	public bool IsHidden => ExecutionStartedEvent?.IsHidden ?? false;
 
+	/// <summary>Gets the fairness key of the instance, or <see langword="null"/> when it has none.</summary>
+	/// <remarks>Deliberately does not throw when no <see cref="ExecutionStartedRecord"/> has been recorded yet -- mirrors <see cref="Tags"/>.</remarks>
+	public string? FairnessKey => ExecutionStartedEvent?.FairnessKey;
+
 	/// <summary>Gets the UTC instant this execution was scheduled to start, or <see langword="null"/> if it started as soon as claimed.</summary>
 	/// <remarks>Deliberately does not throw when no <see cref="ExecutionStartedRecord"/> has been recorded yet -- mirrors <see cref="Tags"/>.</remarks>
 	public DateTime? ScheduledStartTime => ExecutionStartedEvent?.ScheduledStartTime;

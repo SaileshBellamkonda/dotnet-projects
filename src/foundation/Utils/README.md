@@ -2,8 +2,8 @@
 
 Small things many applications need: pulling valid email addresses out of free text, showing times in a chosen time
 zone, with a short zone name, through an injectable converter, handling files whose path or size comes from input,
-signing webhooks, marking items created for an idempotency key, reading and writing CSV within limits and running a
-program within limits.
+signing webhooks, marking items created for an idempotency key, checking a destination against an allow list, reading and
+writing CSV within limits and running a program within limits.
 
 ## Install
 
@@ -77,6 +77,30 @@ the raw body. It does not look at the age of the message, so compare the timesta
 `GoldBull.Utils.Markers.IdempotencyMarker.For` turns an idempotency key into a short marker that fits in an HTML comment,
 a tag or a label. Store it with an item you create, and look for it before you create the item again. The same key always
 gives the same marker. The marker is not a secret, so check who created an item before you trust its marker.
+
+## Taking secrets out of text
+
+`GoldBull.Utils.SecretScrubber` replaces known secrets with `[redacted]` in text that a program or a service wrote. Each
+secret is looked for as given, trimmed, with LF and with CRLF line ends, as a JSON text writes it, and line by line for
+lines from a minimum length, eight characters unless you say otherwise. An encoded or cut copy is not found.
+
+```csharp
+string clean = new SecretScrubber([apiToken]).Apply(output);
+
+## Destination allow lists
+
+`GoldBull.Utils.Destinations.DestinationAllowList` says whether a queue, topic, bucket or other named destination is
+allowed. An entry allows exactly that name, or every name that starts with the text before it when it ends in `*`, so the
+entry `*` allows everything. There is no other wildcard. Names are compared character by character, so case matters, and
+an empty list allows nothing.
+
+```csharp
+using GoldBull.Utils.Destinations;
+
+DestinationAllowList allowed = new(["invoices", "orders-*"]);
+
+bool send = allowed.IsAllowed("orders-eu");   // true
+```
 
 ## CSV
 

@@ -371,6 +371,9 @@ public class FakeWorkflowStore : IWorkflowStore, IWorkflowStateStore, IWorkflowE
 	public bool CanReviveForRerun { get; set; }
 
 	/// <inheritdoc/>
+	public bool SupportsStepLimits { get; set; }
+
+	/// <inheritdoc/>
 	public Task CreateWorkflowAsync(CreateWorkflowRequest request, CancellationToken cancellationToken = default)
 	{
 		LastCreateWorkflowRequest = request;

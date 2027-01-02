@@ -49,4 +49,12 @@ public sealed class StartWorkflowOptions
 	/// and is always returned by its id and among the children of its parent.
 	/// </remarks>
 	public bool IsHidden { get; init; }
+
+	/// <summary>Gets the fairness key of the instance, a tenant id that the host chooses, or <see langword="null"/> for none.</summary>
+	/// <value>The key that the steps of the instance are shared out under.</value>
+	/// <remarks>
+	/// The key is stored and shown in clear text, so use a neutral tenant id and no personal data. Do not let an untrusted
+	/// caller choose it, because inventing keys buys a bigger share.
+	/// </remarks>
+	public string? FairnessKey { get; init; }
 }

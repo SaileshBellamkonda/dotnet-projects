@@ -115,7 +115,7 @@ public sealed partial class WorkflowClient : IWorkflowClient, IWorkflowApprovalC
 	/// <paramref name="instanceId"/> or <paramref name="name"/> is <see langword="null"/>, empty, or white space;
 	/// <paramref name="instanceId"/> breaks <see cref="InstanceIdRule"/> (the exception names <c>instanceId</c> and nothing is queued); or
 	/// <paramref name="options"/> names more than 64 tags, a tag key that is empty, over 128 characters, or contains
-	/// <c>:</c>, a tag value over 1,024 characters, or a <see cref="StartWorkflowOptions.ReuseIfStatus"/> that is
+	/// <c>:</c>, a tag value over 1,024 characters, a <see cref="StartWorkflowOptions.FairnessKey"/> over 200 characters, or a <see cref="StartWorkflowOptions.ReuseIfStatus"/> that is
 	/// not <see cref="WorkflowStatusExtensions.IsTerminal(WorkflowStatus)"/>.
 	/// </exception>
 	/// <exception cref="Store.Exceptions.WorkflowInstanceAlreadyExistsException">An instance with this id already exists in a status <see cref="StartWorkflowOptions.ReuseIfStatus"/> does not permit.</exception>
@@ -166,7 +166,7 @@ public sealed partial class WorkflowClient : IWorkflowClient, IWorkflowApprovalC
 
 	/// <summary>Validates <see cref="StartWorkflowOptions"/> before anything is sent to the store.</summary>
 	/// <param name="options">The options to validate, or <see langword="null"/> to validate nothing.</param>
-	/// <exception cref="ArgumentException">A tag, or <see cref="StartWorkflowOptions.ReuseIfStatus"/>, violates its documented constraint.</exception>
+	/// <exception cref="ArgumentException">A tag, <see cref="StartWorkflowOptions.ReuseIfStatus"/> or <see cref="StartWorkflowOptions.FairnessKey"/> violates its documented constraint.</exception>
 	private static void ValidateOptions(StartWorkflowOptions? options)
 	{
 		if (options is null)
@@ -193,6 +193,11 @@ public sealed partial class WorkflowClient : IWorkflowClient, IWorkflowApprovalC
 					throw new ArgumentException($"Tag value for key '{key}' must be at most {MAX_TAG_VALUE_LENGTH} characters.", nameof(options));
 				}
 			}
+		}
+
+		if (options.FairnessKey is { } fairnessKey)
+		{
+			WorkflowLimitConstants.ValidateFairnessKey(fairnessKey, nameof(options));
 		}
 
 		if (options.ReuseIfStatus is { } reuseIfStatus && !reuseIfStatus.IsTerminal())

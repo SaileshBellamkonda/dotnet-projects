@@ -42,6 +42,10 @@ public sealed class ConnectionException : Exception
 	/// <summary>Gets the HTTP status that the service answered with, or <see langword="null"/> when there is none.</summary>
 	public int? StatusCode { get; init; }
 
+	/// <summary>Gets how many pages a paged read had already taken when the request for the next one failed, or 0 when nothing was taken.</summary>
+	/// <value>The number of pages read before the failing request.</value>
+	public int PagesRead { get; init; }
+
 	/// <summary>Gets the scheme of the secret reference that gave no secret, or <see langword="null"/> when none is known.</summary>
 	/// <remarks>
 	/// <para>

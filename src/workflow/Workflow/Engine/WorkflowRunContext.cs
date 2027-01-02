@@ -28,6 +28,11 @@ public abstract class WorkflowRunContext
 	/// <remarks>Sourced only from the batch's <c>TurnStartedRecord</c>'s <see cref="WorkflowEvent.Timestamp"/> — never <see cref="DateTime.UtcNow"/> — so replaying the same history always yields the same value.</remarks>
 	public abstract DateTime CurrentUtcDateTime { get; }
 
+	/// <summary>Gets the fairness key of this instance, or <see langword="null"/> when it has none.</summary>
+	/// <value>The tenant id that the host gave the start of the instance.</value>
+	/// <remarks>Virtual with a default so that a context deriving from this class keeps compiling and has no key.</remarks>
+	public virtual string? FairnessKey => null;
+
 	/// <summary>Gets the serializer this run uses for user payloads: step and sub-workflow inputs, event data, and the workflow's own input, output and custom status.</summary>
 	/// <remarks>
 	/// The engine's configured <see cref="IPayloadSerializer"/> (the one registered in dependency injection, else
@@ -55,6 +60,8 @@ public abstract class WorkflowRunContext
 	/// <param name="parameters">The step's call parameters.</param>
 	/// <returns>A task that completes with the step's result.</returns>
 	/// <exception cref="ArgumentNullException"><paramref name="options"/> is <see langword="null"/>.</exception>
+	/// <exception cref="ArgumentException"><see cref="StepScheduleOptions.FairnessKey"/> is over 200 characters, or <see cref="StepScheduleOptions.Limit"/> has a blank or over-long name or key.</exception>
+	/// <exception cref="ArgumentOutOfRangeException"><see cref="StepScheduleOptions.Priority"/> is not one of the levels.</exception>
 	/// <exception cref="Exceptions.StepFailedException">The step failed, including timing out under <see cref="StepScheduleOptions.AttemptTimeout"/>.</exception>
 	/// <remarks>A separate overload rather than optional parameters on <see cref="ScheduleStep{TResult}(string, string?, object?[])"/>, so an existing call with no options keeps resolving to the simpler overload unambiguously.</remarks>
 	public abstract Task<TResult> ScheduleStep<TResult>(string name, string? version, StepScheduleOptions options, params object?[] parameters);

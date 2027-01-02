@@ -35,6 +35,12 @@ internal sealed record CustomerInput : BaseInput
 
 	/// <summary>Gets whether the customer is written to.</summary>
 	public bool SendWelcome { get; init; } = true;
+
+	/// <summary>
+	/// Gets whether the new account is published to RabbitMQ. The consumer of the demo sets it; without the connection
+	/// there is no publish step, and an onboarding that asks for one fails.
+	/// </summary>
+	public bool Announce { get; init; }
 }
 
 /// <summary>An onboarded customer.</summary>
@@ -49,7 +55,8 @@ internal sealed record CustomerAccount : BaseResult
 
 /// <summary>
 /// Opens an account and welcomes the customer. It shows a sub-workflow that stays visible in the list of instances, and
-/// an input schema from which the start screen builds its form. Tags are set by whoever starts it.
+/// an input schema from which the start screen builds its form. Tags are set by whoever starts it. An onboarding that
+/// came in as a RabbitMQ message ends by publishing the account.
 /// </summary>
 [SuppressMessage("Performance", "CA1812", Justification = "Instantiated by the workflow dispatcher via reflection.")]
 [Workflow(Name = NAME, Version = "V1")]
@@ -94,7 +101,23 @@ internal sealed class OnboardCustomerWorkflow : WorkflowBase<CustomerInput, Cust
 				new SubWorkflowOptions { IsHidden = false }).ConfigureAwait(true);
 		}
 
-		return new CustomerAccount { AccountId = accountId, Welcomed = input.SendWelcome };
+		CustomerAccount account = new() { AccountId = accountId, Welcomed = input.SendWelcome };
+		if (input.Announce)
+		{
+			// The account is the message id too: a repeated publish of it can be told apart by whoever reads the queue.
+			await context.CreateClient<IRabbitMqSteps>()
+				.PublishV1Async(new RabbitMqPublishRequestV1(
+					DemoRabbitMq.CONNECTION,
+					Exchange: "",
+					DemoRabbitMq.ANNOUNCEMENT_QUEUE,
+					// Null only for a null value.
+					JsonPayloadSerializer.Default.Serialize(account)!,
+					MessageId: accountId,
+					ContentType: "application/json"))
+				.ConfigureAwait(true);
+		}
+
+		return account;
 	}
 }
 

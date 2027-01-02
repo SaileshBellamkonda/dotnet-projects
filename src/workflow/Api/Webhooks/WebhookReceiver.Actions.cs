@@ -74,7 +74,13 @@ internal sealed partial class WebhookReceiver
 			prefix,
 			hook,
 			before: null,
-			instanceId => client.StartWorkflowAsync(instanceId, hook.Options.WorkflowName, hook.Options.WorkflowVersion, new PreSerializedPayload(input), cancellationToken),
+			instanceId => client.StartWorkflowAsync(
+				instanceId,
+				hook.Options.WorkflowName,
+				hook.Options.WorkflowVersion,
+				new PreSerializedPayload(input),
+				hook.Options.FairnessKey is { } fairnessKey ? new StartWorkflowOptions { FairnessKey = fairnessKey } : null,
+				cancellationToken),
 			cancellationToken).ConfigureAwait(false);
 
 		if (outcome.InstanceId is not { } instanceId)
@@ -138,7 +144,7 @@ internal sealed partial class WebhookReceiver
 					EventName = hook.Options.EventName!,
 					Data = data is null ? null : JsonElement.Parse(data),
 				})),
-				new StartWorkflowOptions { IsHidden = true },
+				new StartWorkflowOptions { IsHidden = true, FairnessKey = hook.Options.FairnessKey },
 				cancellationToken),
 			cancellationToken).ConfigureAwait(false);
 

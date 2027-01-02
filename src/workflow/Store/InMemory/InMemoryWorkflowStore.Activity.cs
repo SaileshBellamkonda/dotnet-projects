@@ -47,12 +47,14 @@ internal sealed partial class InMemoryWorkflowStore
 			bool isBusy = (includeApprovalNotices && hub.ApprovalNotices.Count > 0)
 				|| instances.Any(instance => instance.LockedUntil > now || IsClaimable(instance, now))
 				|| hub.StepMessages.Values.Any(step => step.LockedUntil > now || IsClaimable(step, now))
+				|| hub.Rates.Values.Any(rate => rate.WakeAt <= now)
 				|| (includeSchedules && hub.Schedules.Values.Any(schedule => schedule.LockedUntil > now || IsClaimable(schedule, now)));
 
 			DateTime? nextDueAt = instances
 				.Where(instance => !(instance.LockedUntil > now))
 				.Select(instance => instance.VisibleAt)
-				.Concat(hub.StepMessages.Values.Where(step => !(step.LockedUntil > now)).Select(step => (DateTime?)step.VisibleAt))
+				.Concat(hub.StepMessages.Values.Where(step => !step.IsWaiting && !(step.LockedUntil > now)).Select(step => (DateTime?)step.VisibleAt))
+				.Concat(hub.Rates.Values.Select(rate => rate.WakeAt))
 				.Where(dueAt => dueAt > now)
 				.Min();
 

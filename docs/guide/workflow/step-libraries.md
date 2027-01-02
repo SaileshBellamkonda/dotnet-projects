@@ -9,12 +9,19 @@
 > it in the cross-product-exception pattern. General workflow/step/entity authoring is in
 > [Workflow authoring guide](authoring-guide.md). Engine, storage and the REST API are covered by the other docs in
 > this folder. See also [Database steps](database.md), [Transforming data in a workflow](transform.md), [Working with files](files.md),
-> [Transferring files with SFTP and FTPS](file-transfer.md), [Running programs](script.md),
+> [Transferring files with SFTP and FTPS](file-transfer.md), [Running programs](script.md), [Running PowerShell](powershell.md),
+> [Running Terraform and OpenTofu](terraform.md),
+> [Managing LDAP and Entra ID directories](directory.md), [Running containers](container.md),
 > [Slack messages and approval cards](collaboration-slack.md),
 > [Teams messages and approval cards](collaboration-teams.md),
 > [GitHub and GitLab steps](collaboration-source-control.md),
-> [Azure DevOps steps](collaboration-azure-devops.md) and
-> [Jira steps](collaboration-jira.md).
+> [Azure DevOps steps](collaboration-azure-devops.md),
+> [Jira steps](collaboration-jira.md),
+> [REST connectors defined as data](rest-connectors.md),
+> [Kubernetes steps](kubernetes.md),
+> [Ansible steps](ansible.md),
+> [Messaging with RabbitMQ, Azure Service Bus, Kafka and Amazon SQS](messaging.md) and
+> [Object storage with S3 and Azure Blob](object-storage.md).
 
 ## Table of Contents
 1. [The plug-in pattern](#1-the-plug-in-pattern)
@@ -63,7 +70,7 @@ and invokes methods on the returned proxy exactly as if it held a real `IXSteps`
 `WorkflowRunContext.ScheduleStep<TResult>` invocation keyed off the method's `[Step]` name/version,
 with no hand-written step name strings or manual parameter serialization at the call site.
 
-The implemented libraries are Data, Http, Mail, SSH, [FTP](file-transfer.md), [Transform](transform.md), [Files](files.md), [Script](script.md), [Crypto and Webhook](crypto-and-webhook-send.md), [Slack](collaboration-slack.md), [Teams](collaboration-teams.md), [GitHub and GitLab](collaboration-source-control.md), [Azure DevOps](collaboration-azure-devops.md), [Jira](collaboration-jira.md) and [Connections](#10-connections) here,
+The implemented libraries are Data, Http, Mail, SSH, [FTP](file-transfer.md), [Transform](transform.md), [Files](files.md), [Script](script.md), [PowerShell](powershell.md), [Terraform](terraform.md), [LDAP and Entra ID](directory.md), [Container](container.md), [Crypto and Webhook](crypto-and-webhook-send.md), [Slack](collaboration-slack.md), [Teams](collaboration-teams.md), [GitHub and GitLab](collaboration-source-control.md), [Azure DevOps](collaboration-azure-devops.md), [Jira](collaboration-jira.md), [RabbitMQ, Azure Service Bus, Kafka and Amazon SQS](messaging.md), [S3 and Azure Blob](object-storage.md) and [Connections](#10-connections) here,
 [OpsRotaPlus's](#8-opsrotaplus-steps), ServiceNow's and NetTiller's. The Data steps and
 ServiceNow's Table and Import Set API steps return `StepResponse` / `StepResponse<T>`
 (`src/workflow/Workflow/StepResponse.cs`): a required `StepCode`, an optional `Error`, and (for the generic form) typed
@@ -501,6 +508,9 @@ and the [mailbox steps](mail.md#7-work-on-a-mailbox). So do the [Slack steps](co
 [Teams steps](collaboration-teams.md), the [GitHub and GitLab steps](collaboration-source-control.md), the
 [Azure DevOps steps](collaboration-azure-devops.md) and the [Jira steps](collaboration-jira.md).
 [Workflow connections](connections.md) says how to declare, test and use one.
+
+`Workflow.Steps.Rest` (`GoldBull.Workflow.Steps.Rest`) turns a JSON document into one step per operation of a REST
+service, each through a connection. See [REST connectors defined as data](rest-connectors.md).
 
 ## 11. The step catalogue
 

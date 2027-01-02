@@ -120,6 +120,8 @@ internal sealed partial class ReplayWorkflowRunContext : WorkflowRunContext
 	/// </summary>
 	private int? _deadlineTimerId;
 
+	private string? _fairnessKey;
+
 	/// <summary>Initializes a new instance of the <see cref="ReplayWorkflowRunContext"/> class.</summary>
 	/// <param name="instance">The identity of the workflow instance and execution this context runs as.</param>
 	/// <param name="payloadSerializer">The serializer used for step/sub-workflow/event payloads.</param>
@@ -174,6 +176,13 @@ internal sealed partial class ReplayWorkflowRunContext : WorkflowRunContext
 
 	/// <inheritdoc/>
 	public override bool IsReplaying => _isReplaying;
+
+	/// <inheritdoc/>
+	public override string? FairnessKey => _fairnessKey;
+
+	/// <summary>Sets the key that the start record of this execution holds, before the body runs.</summary>
+	/// <param name="fairnessKey">The key, or <see langword="null"/> for none.</param>
+	internal void SetFairnessKey(string? fairnessKey) => _fairnessKey = fairnessKey;
 
 	/// <inheritdoc/>
 	public override DateTime CurrentUtcDateTime => _currentUtcDateTime;

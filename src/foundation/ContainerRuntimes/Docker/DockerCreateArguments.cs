@@ -135,6 +135,18 @@ internal static class DockerCreateArguments
 			arguments.AddRange(["--cap-add", capability]);
 		}
 
+		foreach (string capability in host.CapDrop ?? [])
+		{
+			arguments.AddRange(["--cap-drop", capability]);
+		}
+
+		foreach (string option in host.SecurityOpt ?? [])
+		{
+			arguments.AddRange(["--security-opt", option]);
+		}
+
+		AddLimits(arguments, host);
+
 		foreach (string extraHost in host.ExtraHosts ?? [])
 		{
 			arguments.AddRange(["--add-host", extraHost]);
@@ -157,6 +169,33 @@ internal static class DockerCreateArguments
 		foreach (Models.Mount mount in host.Mounts ?? [])
 		{
 			arguments.AddRange(["--mount", Mount(mount, runtime)]);
+		}
+	}
+
+	private static void AddLimits(List<string> arguments, Models.HostConfig host)
+	{
+		AddNumber(arguments, "--memory", host.Memory);
+		AddNumber(arguments, "--memory-swap", host.MemorySwap);
+
+		if (host.NanoCPUs != 0)
+		{
+			arguments.AddRange(["--cpus", (host.NanoCPUs / 1_000_000_000m).ToString("0.#########", CultureInfo.InvariantCulture)]);
+		}
+
+		AddNumber(arguments, "--pids-limit", host.PidsLimit ?? 0);
+		AddOption(arguments, "--log-driver", host.LogConfig?.Type);
+
+		foreach ((string name, string value) in (host.LogConfig?.Config ?? new Dictionary<string, string>()).OrderBy(static option => option.Key, StringComparer.Ordinal))
+		{
+			arguments.AddRange(["--log-opt", $"{name}={value}"]);
+		}
+	}
+
+	private static void AddNumber(List<string> arguments, string option, long value)
+	{
+		if (value != 0)
+		{
+			arguments.AddRange([option, value.ToString(CultureInfo.InvariantCulture)]);
 		}
 	}
 

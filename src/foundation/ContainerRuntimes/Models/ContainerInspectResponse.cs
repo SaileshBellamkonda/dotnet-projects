@@ -41,4 +41,10 @@ public sealed class ContainerInspectResponse
 	/// </summary>
 	/// <value>The host settings, or <see langword="null"/> when the engine sent none.</value>
 	public HostConfig? HostConfig { get; set; }
+
+	/// <summary>
+	/// Gets or sets what the container was created with. The docker and nerdctl runtimes fill it.
+	/// </summary>
+	/// <value>The configuration. The default is <see langword="null" />.</value>
+	public ContainerConfig? Config { get; set; }
 }

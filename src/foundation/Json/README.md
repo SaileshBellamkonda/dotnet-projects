@@ -49,6 +49,11 @@ Register the engines with `AddJmesPath` and `AddJsonLogic`, and your own functio
 `AddJmesPathFunction` and `AddJsonLogicOperator`; the [JSON guide](https://saileshbellamkonda.github.io/dotnet-projects/json/index.html)
 describes the behaviour, the limits and where the engines differ from the specifications.
 
+`JsonSchema` in `GoldBull.Json.Schema` validates a value against a subset of JSON Schema: `type`, `properties`,
+`required`, `enum`, `items`, `additionalProperties`, `minLength`, `maxLength`, `minimum`, `maximum`, `title`,
+`description` and `writeOnly`. A schema with another keyword is refused. A violation names the path and the rule, not
+the value.
+
 ## What you also need
 
 Nothing beyond this package and `Microsoft.Extensions.DependencyInjection.Abstractions`, which it brings. It is marked

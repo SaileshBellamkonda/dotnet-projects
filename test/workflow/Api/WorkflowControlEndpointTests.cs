@@ -33,7 +33,9 @@ public sealed class WorkflowControlEndpointTests
 		// 202 rather than 200 throughout: each is a queued message, and 200 would claim the instance has acted.
 		FakeWorkflowClient client = new();
 		using WorkflowApiFactory factory = new(WorkflowApiFactory.UnsecuredSettings());
-		using WebApplicationFactory<Program> host = factory.WithClient(client);
+		// A rewind reads the instance first, so the hub needs a store that answers.
+		WebApplicationFactory<Program> host = factory.WithStoreAndClient(new FakeWorkflowStore(), client);
+		await using ConfiguredAsyncDisposable hostRelease = host.ConfigureAwait(true);
 		using HttpClient http = host.CreateClient();
 
 		using HttpResponseMessage response = await http.PostAsJsonAsync(

@@ -8,6 +8,26 @@
 				"Kind": "Bearer",
 				"Token": "secret:env:DEMO_CONNECTION_TOKEN"
 			}
+		},
+		"parcels": {
+			"Type": "http",
+			"BaseAddress": "https://parcels.example.invalid/",
+			"AllowedSteps": [
+				"Rest/parcels/get-parcel",
+				"Rest/parcels/list-parcels",
+				"Rest/parcels/create-parcel",
+				"RestPublished/parcels/get-parcel",
+				"RestPublished/parcels/list-parcels",
+				"RestPublished/parcels/create-parcel"
+			],
+			"Limits": {
+				"AllowedMethods": [ "GET", "POST" ],
+				"AllowedPathPrefixes": [ "v1/parcels" ]
+			},
+			"Auth": {
+				"Kind": "Bearer",
+				"Token": "secret:env:PARCELS_API_TOKEN"
+			}
 		}
 	}
 }

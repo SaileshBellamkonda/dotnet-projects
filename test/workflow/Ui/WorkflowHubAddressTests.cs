@@ -62,6 +62,7 @@ public sealed class WorkflowHubAddressTests
 	[InlineData("runs", "runs")]
 	[InlineData("start", "start")]
 	[InlineData("workers", "workers")]
+	[InlineData("limits", "limits")]
 	[InlineData("entities", "entities")]
 	[InlineData("entities/counter/a", "entities")]
 	[InlineData("entities/counter/a/b", "entities")]

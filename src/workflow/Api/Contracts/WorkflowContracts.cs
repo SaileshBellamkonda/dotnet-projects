@@ -141,7 +141,7 @@ internal sealed record WorkflowPendingStepResponse
 	/// <summary>Gets the step's registered name.</summary>
 	public required string Name { get; init; }
 
-	/// <summary>Gets <c>Queued</c> while the step waits for a worker, or <c>Running</c> while a worker holds it.</summary>
+	/// <summary>Gets <c>Queued</c> while the step waits for a worker, <c>Waiting</c> while a limit, running cap or rate holds it back, or <c>Running</c> while a worker holds it.</summary>
 	public required string State { get; init; }
 }
 
@@ -179,6 +179,10 @@ internal sealed record StartWorkflowRequest
 	/// <summary>Gets a value indicating whether the instance is created hidden; <see langword="false"/> by default.</summary>
 	/// <remarks><see langword="true"/> creates an instance that lists, counts, trends and recent runs leave out. See <see cref="StartWorkflowOptions.IsHidden"/>.</remarks>
 	public bool IsHidden { get; init; }
+
+	/// <summary>Gets the fairness key of the instance, at most 200 characters.</summary>
+	/// <remarks>Read only where <see cref="Configuration.WorkflowApiOptions.AllowCallerFairnessKey"/> is on.</remarks>
+	public string? FairnessKey { get; init; }
 }
 
 /// <summary>The identity of a newly started workflow.</summary>

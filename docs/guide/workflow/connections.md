@@ -144,8 +144,15 @@ otherwise, and then reports the result as truncated.
 service key has the key in its name (`key/Name`). A step library can also **guard** its connection type: then a step
 outside that library gets the connection only when `AllowedSteps` names it. The guard exists only on a worker that
 registers the library, so give a guarded connection to those workers only, or list `AllowedSteps`. In this repository
-the OpsRotaPlus steps guard the type `opsrotaplus-webhook`, and the collaboration step libraries guard their own types:
-`slack`, `teamsbot`, `teamswebhook`, `github`, `gitlab`, `azuredevops` and `jira`.
+the OpsRotaPlus steps guard the type `opsrotaplus-webhook`, the collaboration step libraries guard their own types
+(`slack`, `teamsbot`, `teamswebhook`, `github`, `gitlab`, `azuredevops` and `jira`), the RabbitMQ library guards
+`rabbitmq`, the [Service Bus library](messaging.md#7-azure-service-bus) guards `servicebus`, the
+[Kafka library](messaging.md#8-apache-kafka) guards `kafka`, the
+[SQS library](messaging.md#9-amazon-sqs) guards `sqs`, and the
+[object storage libraries](object-storage.md#2-connect-to-a-store) guard `s3` and `azure-storage`.
+
+A step of a [published REST connector](rest-connectors.md#grant-a-connection) needs more: a connection that names it in
+`AllowedSteps` and states both `Limits:AllowedMethods` and `Limits:AllowedPathPrefixes`.
 
 - **The restriction is per step, not per workflow.** A workflow that takes the connection name from its input lets
   whoever starts it pick any connection that admits the step.

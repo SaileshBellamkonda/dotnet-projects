@@ -1,0 +1,21 @@
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+
+<WorkflowHubScope Hub="@Hub" Requires="@_requires">
+	<ConnectorVersionView Name="@Name" Version="Version" />
+</WorkflowHubScope>
+
+@code {
+	private static readonly string[] _requires = [WorkflowApiPolicyNames.CONNECTORS_READ];
+
+	/// <summary>Gets or sets the task hub from the route.</summary>
+	[Parameter]
+	public string? Hub { get; set; }
+
+	/// <summary>Gets or sets the name of the connector from the route.</summary>
+	[Parameter]
+	public required string Name { get; set; }
+
+	/// <summary>Gets or sets the version from the route.</summary>
+	[Parameter]
+	public int Version { get; set; }
+}

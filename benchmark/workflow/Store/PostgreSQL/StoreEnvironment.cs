@@ -77,6 +77,18 @@ internal sealed class StoreEnvironment : IAsyncDisposable
 		}
 	}
 
+	/// <summary>Vacuums and analyzes the database, so that what earlier work left behind does not add to a measurement.</summary>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+	/// <returns>A task that completes when the server has vacuumed.</returns>
+	public async Task VacuumAsync(CancellationToken cancellationToken = default)
+	{
+		NpgsqlCommand command = _dataSource!.CreateCommand("VACUUM (ANALYZE)");
+		await using (command.ConfigureAwait(false))
+		{
+			_ = await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+		}
+	}
+
 	/// <inheritdoc/>
 	public async ValueTask DisposeAsync()
 	{

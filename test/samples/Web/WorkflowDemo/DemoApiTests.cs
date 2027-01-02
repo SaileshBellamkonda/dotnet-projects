@@ -51,5 +51,6 @@ public sealed class DemoApiTests(DemoFixture fixture)
 		Assert.True(features.GetProperty("admin").GetBoolean());
 		Assert.True(features.GetProperty("approvals").GetBoolean());
 		Assert.True(features.GetProperty("workflow.schedules").GetBoolean());
+		Assert.True(features.GetProperty("workflow.limits").GetBoolean());
 	}
 }

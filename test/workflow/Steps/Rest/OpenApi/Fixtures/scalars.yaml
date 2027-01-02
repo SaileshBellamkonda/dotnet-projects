@@ -1,0 +1,16 @@
+openapi: 3.0.3
+info: { title: t, version: 1.5 }
+paths:
+  /a:
+    post:
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: False
+              properties:
+                on: { type: integer, minimum: -2, maximum: 1.5e3, enum: [1, 2] }
+                off: { type: string, enum: ["1", "true", 'null', yes, +5, .5] }
+                any: { type: boolean, nullable: TRUE, default: ~ }
+      responses: {}

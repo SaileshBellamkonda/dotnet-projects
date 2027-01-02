@@ -81,6 +81,9 @@ internal static partial class EngineLog
 	[LoggerMessage(EventId = 1107, Level = LogLevel.Warning, Message = "Step dispatcher '{Name}' timed out step '{Step}' (work item '{WorkItemId}') after its {AttemptTimeout} attempt timeout.")]
 	public static partial void StepTimedOut(ILogger logger, string name, string step, string workItemId, TimeSpan attemptTimeout);
 
+	[LoggerMessage(EventId = 1109, Level = LogLevel.Warning, Message = "Step dispatcher '{Name}' abandoned step '{Step}' version '{Version}' (work item '{WorkItemId}', delivery {Delivery}) without recording a result: {Reason}")]
+	public static partial void PublishedStepAbandoned(ILogger logger, string name, string step, string version, string workItemId, int delivery, string reason);
+
 	// ---- WorkflowDispatcher: 1200–1299 ----
 
 	[LoggerMessage(EventId = 1201, Level = LogLevel.Debug, Message = "Workflow dispatcher '{Name}' observed an exception while stopping the lock-renewal loop for instance '{InstanceId}'.")]

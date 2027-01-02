@@ -5,7 +5,7 @@
 
 namespace GoldBull.Workflow.Testing.Internal;
 
-/// <summary>Keeps the workflows of a registration. Steps and entities are accepted, and their factories never run.</summary>
+/// <summary>Keeps the workflows of a registration. Steps, step prefixes, catalogue sources and entities are accepted, and their factories never run.</summary>
 /// <param name="services">The services the registration adds to.</param>
 internal sealed class ReplayRegistrations(IServiceCollection services) : IWorkflowWorkerBuilder
 {
@@ -22,6 +22,10 @@ internal sealed class ReplayRegistrations(IServiceCollection services) : IWorkfl
 	}
 
 	public IWorkflowWorkerBuilder AddStep(Func<IServiceProvider, StepDefinition> factory, string name, string version) => this;
+
+	public IWorkflowWorkerBuilder AddStepPrefix(string prefix, Func<IServiceProvider, string?, StepDefinition> factory) => this;
+
+	public IWorkflowWorkerBuilder AddStepCatalogSource(Func<IServiceProvider, string?, IWorkflowStepCatalogSource> factory) => this;
 
 	public IWorkflowWorkerBuilder AddEntity(Func<IServiceProvider, EntityDefinition> factory, string name) => this;
 

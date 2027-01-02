@@ -107,6 +107,34 @@ internal sealed partial class HttpWorkflowStore
 				response.StatusCode.ToString())
 			: TranslateFailure(response);
 
+	/// <summary>Like <see cref="TranslateApprovalFailure{T}"/>, for the routes that take step limits, where a <c>409</c> still means a lost lease.</summary>
+	/// <param name="response">The failed response.</param>
+	/// <returns>The translated exception.</returns>
+	private static WorkflowStoreException TranslateLimitFailure<T>(ApiResponse<T> response)
+		=> response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.NotImplemented && !IsDeletedHub(response)
+			? new WorkflowStoreConfigurationException(
+				$"The store plane cannot enforce step limits, priority or fairness keys for this task hub: the hub is unknown, the server predates step limits, or its store does not support what was sent. Nothing was written. {DescribeFailure(response)}",
+				response.StatusCode.ToString())
+			: TranslateLeaseFailure(response);
+
+	/// <summary>Translates a failed connector read, whose caller gives up on a configuration failure and tries again on any other.</summary>
+	/// <param name="response">The failed response.</param>
+	/// <returns>The translated exception.</returns>
+	/// <remarks>
+	/// Access refused, a server without the routes and a store without connectors are final. A deleted hub is told as for
+	/// every member, and everything else is transient, a <c>400</c> included.
+	/// </remarks>
+	private static WorkflowStoreException TranslateConnectorFailure<T>(ApiResponse<T> response)
+		=> response.StatusCode switch
+		{
+			HttpStatusCode.NotFound when IsDeletedHub(response) => TranslateFailure(response),
+			HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden or HttpStatusCode.NotFound or HttpStatusCode.NotImplemented
+				=> new WorkflowStoreConfigurationException(
+					$"The store plane does not serve the connectors of this task hub to this worker: access is refused, the hub is unknown, the server predates connectors, or its store does not implement them. {DescribeFailure(response)}",
+					response.StatusCode.ToString()),
+			_ => new TransientWorkflowStoreException(DescribeFailure(response), response.StatusCode?.ToString()),
+		};
+
 	/// <summary>Like <see cref="TranslateFailure{T}"/>, but a <c>409</c> means an instance with that id already exists and a <c>400</c> means the dedupe statuses were invalid.</summary>
 	/// <param name="response">The failed response.</param>
 	/// <returns>The translated exception.</returns>

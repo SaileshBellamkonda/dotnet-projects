@@ -204,6 +204,7 @@ public sealed partial class WorkflowDispatcher
 			// So that a step run again receives the identifiers it was given the first time.
 			GuidSeed = started.GuidSeed ?? started.Instance!.ExecutionId,
 			IsHidden = started.IsHidden,
+			FairnessKey = started.FairnessKey,
 		};
 	}
 
@@ -230,6 +231,7 @@ public sealed partial class WorkflowDispatcher
 			RerunFromExecutionIds = [.. started.RerunFromExecutionIds ?? [], .. started.RewoundFromExecutionIds ?? [], started.Instance!.ExecutionId!],
 			GuidSeed = started.GuidSeed ?? started.Instance!.ExecutionId,
 			IsHidden = started.IsHidden,
+			FairnessKey = started.FairnessKey,
 		};
 
 	private static IReadOnlyDictionary<string, string>? MergeTags(IReadOnlyDictionary<string, string>? actionTags, IReadOnlyDictionary<string, string>? inheritedTags)

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Connections.Azure.Tests
+	The Azure authentication kind, with a credential of the test instead of Microsoft Entra ID.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<PackageReference Include="Microsoft.Extensions.Configuration" />
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\src\foundation\Connections\Azure\Connections.Azure.csproj" />
+		<ProjectReference Include="..\..\..\..\src\foundation\Connections\Connections.csproj" />
+	</ItemGroup>
+</Project>

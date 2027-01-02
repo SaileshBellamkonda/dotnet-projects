@@ -16,6 +16,8 @@
   href: webhooks.md
 - name: Schedules
   href: schedules.md
+- name: Step limits, priority and fairness
+  href: limits.md
 - name: Testing
   href: testing.md
 - name: Analyzers
@@ -24,10 +26,14 @@
   href: step-libraries.md
 - name: Connections
   href: connections.md
+- name: REST connectors defined as data
+  href: rest-connectors.md
 - name: Database steps
   href: database.md
 - name: HTTP requests
   href: http.md
+- name: Cloud sign-in and long operations
+  href: cloud-sign-in.md
 - name: Sending and reading mail
   href: mail.md
 - name: Data transforms
@@ -40,6 +46,14 @@
   href: file-transfer.md
 - name: Running programs
   href: script.md
+- name: Running PowerShell
+  href: powershell.md
+- name: Running Terraform and OpenTofu
+  href: terraform.md
+- name: Managing directories
+  href: directory.md
+- name: Running containers
+  href: container.md
 - name: Slack messages and approval cards
   href: collaboration-slack.md
 - name: Teams messages and approval cards
@@ -52,5 +66,13 @@
   href: collaboration-azure-devops.md
 - name: Jira steps
   href: collaboration-jira.md
+- name: Kubernetes steps
+  href: kubernetes.md
+- name: Ansible steps
+  href: ansible.md
+- name: Messaging with RabbitMQ, Azure Service Bus, Kafka and Amazon SQS
+  href: messaging.md
+- name: Object storage with S3 and Azure Blob
+  href: object-storage.md
 - name: Store and observability
   href: store-and-observability.md

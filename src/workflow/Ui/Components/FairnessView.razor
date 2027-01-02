@@ -1,0 +1,354 @@
+@implements IDisposable
+@inject IWorkflowLimitApiClient LimitApiClient
+@inject IOverlayService Overlays
+
+@*
+	The fairness settings of a task hub, what runs and waits under its fairness keys, and the weight and running cap of one
+	key. The API lists the keys with the most waiting steps only.
+*@
+
+<div class="wf-actions wf-follow">
+	<Button Variant="Button.ButtonVariant.Outline" Disabled="_loading" OnClick="ReloadAsync" data-testid="wf-fairness-refresh">
+		<LeftIcon>
+			<Icon Svg="@UiIcons.Find(UiIcons.REFRESH)" />
+		</LeftIcon>
+		<ChildContent>Refresh</ChildContent>
+	</Button>
+</div>
+
+@if (_error is not null)
+{
+	<Alert Variant="Alert.AlertVariant.Destructive" Class="wf-section" data-testid="wf-alert">@_error</Alert>
+}
+else if (_message is not null)
+{
+	<Alert Variant="Alert.AlertVariant.Success" Class="wf-section" data-testid="wf-alert">@_message</Alert>
+}
+
+@if (_state is { } state)
+{
+	<StateView Kind="state" Message="@_stateMessage" OnRetry="@(state == ViewStateKind.Error ? EventCallback.Factory.Create(this, ReloadAsync) : default)" />
+}
+else if (_settings is { } settings)
+{
+	<Card Class="wf-panel wf-key-form">
+		<h2 class="wf-heading">Settings</h2>
+		<p class="ui-text-muted wf-field-hint" data-testid="wf-fairness-note">@LimitText.WEIGHT_NOTE</p>
+		@if (CanManage)
+		{
+			<Checkbox Checked="_enabled" CheckedChanged="@(value => _enabled = value)" Label="Share step starts by weight" data-testid="wf-fairness-enabled" />
+			@Field("default-weight", "Default weight", _defaultWeight, value => _defaultWeight = value)
+			@Field("default-cap", "Default running cap (optional)", _defaultCap, value => _defaultCap = value)
+			<div class="wf-actions">
+				<Button Disabled="_busy" OnClick="SaveSettingsAsync" data-testid="wf-fairness-save">Save settings</Button>
+			</div>
+		}
+		else
+		{
+			<dl data-testid="wf-fairness-settings">
+				<dt>Share step starts by weight</dt>
+				<dd>@(settings.Enabled ? "On" : "Off")</dd>
+				<dt>Default weight</dt>
+				<dd>@settings.DefaultWeight</dd>
+				<dt>Default running cap</dt>
+				<dd>@(settings.DefaultMaxRunning?.ToString(CultureInfo.InvariantCulture) ?? "None")</dd>
+			</dl>
+		}
+	</Card>
+
+	<RecordTable TItem="WorkflowFairnessUsageResponse"
+	             Items="_usage"
+	             Columns="Columns()"
+	             ItemKey="@(usage => usage.Key)"
+	             Caption="Tenants"
+	             EmptyMessage="No tenant has steps or a setting of its own." />
+
+	@if (CanManage)
+	{
+		<Card Class="wf-panel wf-key-form">
+			<h2 class="wf-heading">Weight and cap of one key</h2>
+			@Field("key", "Fairness key", _key, value => _key = value)
+			@Field("weight", "Weight (optional)", _weight, value => _weight = value, "An empty field takes the default of the hub. " + LimitText.WEIGHT_NOTE)
+			@Field("cap", "Running cap (optional)", _cap, value => _cap = value, "An empty field takes the default of the hub.")
+			<div class="wf-actions">
+				<Button Disabled="_busy" OnClick="SaveKeyAsync" data-testid="wf-fairness-key-save">Save key</Button>
+			</div>
+		</Card>
+	}
+}
+
+@code {
+	private readonly CancellationTokenSource _lifetime = new();
+	private readonly CancellationToken _lifetimeToken;
+	private readonly string _id = $"wf-fairness-{Guid.NewGuid():N}";
+	private WorkflowFairnessSettingsModel? _settings;
+	private IReadOnlyList<WorkflowFairnessUsageResponse>? _usage;
+	private ViewStateKind? _state;
+	private string? _stateMessage;
+	private string? _error;
+	private string? _message;
+	private bool _enabled;
+	private string? _defaultWeight;
+	private string? _defaultCap;
+	private string? _key;
+	private string? _weight;
+	private string? _cap;
+	private bool _loading;
+	private bool _busy;
+
+	// Whether a question is open: a second press can arrive before the page is out of reach behind it.
+	private bool _confirming;
+	private bool _disposed;
+
+	// Counts the reads, so that the answer to an older one is dropped.
+	private int _version;
+
+	/// <summary>Takes the token of the lifetime once, as the source gives out none after it is disposed.</summary>
+	public FairnessView() => _lifetimeToken = _lifetime.Token;
+
+	/// <summary>Gets or sets the task hub.</summary>
+	[Parameter]
+	[EditorRequired]
+	public required string TaskHub { get; set; }
+
+	/// <summary>Gets or sets whether the user may change fairness.</summary>
+	[Parameter]
+	public bool CanManage { get; set; }
+
+	/// <inheritdoc/>
+	protected override Task OnInitializedAsync() => ReloadAsync();
+
+	/// <summary>Ends any call.</summary>
+	public void Dispose()
+	{
+		if (_disposed)
+		{
+			return;
+		}
+
+		_disposed = true;
+		_lifetime.Cancel();
+		_lifetime.Dispose();
+	}
+
+	private async Task ReloadAsync()
+	{
+		if (_disposed)
+		{
+			return;
+		}
+
+		int version = ++_version;
+		_loading = true;
+		_settings = null;
+		_usage = null;
+		_state = null;
+		_stateMessage = null;
+
+		ApiResponse<WorkflowFairnessSettingsModel>? settings = await WorkflowApiCall
+			.TrySendAsync(() => LimitApiClient.GetFairnessSettingsAsync(TaskHub, _lifetimeToken), _lifetimeToken)
+			.ConfigureAwait(true);
+
+		if (_disposed || version != _version)
+		{
+			return;
+		}
+
+		if (settings is not { IsSuccessStatusCode: true, Content: { } stored })
+		{
+			Fail(settings, "read the fairness settings");
+			return;
+		}
+
+		ApiResponse<IReadOnlyList<WorkflowFairnessUsageResponse>>? usage = await WorkflowApiCall
+			.TrySendAsync(() => LimitApiClient.GetFairnessUsageAsync(TaskHub, _lifetimeToken), _lifetimeToken)
+			.ConfigureAwait(true);
+
+		if (_disposed || version != _version)
+		{
+			return;
+		}
+
+		if (usage is not { IsSuccessStatusCode: true, Content: { } keys })
+		{
+			Fail(usage, "read what runs under the fairness keys");
+			return;
+		}
+
+		_loading = false;
+		_settings = stored;
+		_usage = keys;
+		_enabled = stored.Enabled;
+		_defaultWeight = stored.DefaultWeight.ToString(CultureInfo.InvariantCulture);
+		_defaultCap = stored.DefaultMaxRunning?.ToString(CultureInfo.InvariantCulture);
+	}
+
+	private void Fail(IApiResponse? response, string action)
+	{
+		_loading = false;
+		_state = WorkflowApiCall.StateOf(response?.StatusCode);
+		_stateMessage = _state switch
+		{
+			ViewStateKind.FeatureOff => LimitText.FEATURE_OFF,
+			ViewStateKind.Error => WorkflowApiCall.DescribeRefusal(action, response),
+			_ => null,
+		};
+	}
+
+	private Task SaveSettingsAsync()
+	{
+		if (!LimitText.TryReadCount(_defaultWeight, out int? weight) || weight is null || !LimitText.TryReadCount(_defaultCap, out int? cap))
+		{
+			_message = null;
+			_error = "The default weight is a whole number of at least 1, and so is the cap where one is set.";
+			return Task.CompletedTask;
+		}
+
+		WorkflowFairnessSettingsModel settings = new() { Enabled = _enabled, DefaultWeight = weight.Value, DefaultMaxRunning = cap };
+
+		return SendAsync(() => LimitApiClient.SetFairnessSettingsAsync(TaskHub, settings, _lifetimeToken), "save the fairness settings", "Saved the fairness settings.");
+	}
+
+	private Task SaveKeyAsync()
+	{
+		_message = null;
+
+		if (string.IsNullOrWhiteSpace(_key))
+		{
+			_error = "A fairness key is required.";
+			return Task.CompletedTask;
+		}
+
+		if (!LimitText.TryReadCount(_weight, out int? weight) || !LimitText.TryReadCount(_cap, out int? cap))
+		{
+			_error = "Weight and cap are whole numbers of at least 1.";
+			return Task.CompletedTask;
+		}
+
+		WorkflowFairnessKeyModel configuration = new() { Key = _key, Weight = weight, MaxRunning = cap };
+
+		return SendAsync(() => LimitApiClient.SetFairnessKeyAsync(TaskHub, configuration.Key, configuration, _lifetimeToken), "save the key", $"Saved key '{configuration.Key}'.");
+	}
+
+	private async Task ConfirmResetAsync(string key)
+	{
+		if (_busy || _confirming)
+		{
+			return;
+		}
+
+		_error = null;
+		_message = null;
+		_confirming = true;
+		(bool confirmed, _) = await ConfirmDialog.AskAsync(
+			Overlays,
+			"Use the defaults",
+			$"This removes the weight and cap set for '{key}'. The key then takes the defaults of the hub.",
+			"Use defaults",
+			UiTone.Error).ConfigureAwait(true);
+		_confirming = false;
+
+		if (_disposed || !confirmed)
+		{
+			return;
+		}
+
+		await SendAsync(() => LimitApiClient.DeleteFairnessKeyAsync(TaskHub, key, _lifetimeToken), "remove the setting of the key", $"Key '{key}' takes the defaults.").ConfigureAwait(true);
+	}
+
+	private async Task SendAsync(Func<Task<ApiResponse<string>>> call, string action, string done)
+	{
+		if (_busy)
+		{
+			return;
+		}
+
+		_error = null;
+		_message = null;
+		_busy = true;
+
+		ApiResponse<string>? response = await WorkflowApiCall.TrySendAsync(call, _lifetimeToken).ConfigureAwait(true);
+
+		if (_disposed)
+		{
+			return;
+		}
+
+		_busy = false;
+
+		if (response is not { IsSuccessStatusCode: true })
+		{
+			// A key without a setting of its own answers 404, which is no failure of the screen.
+			_error = WorkflowApiCall.DescribeRefusal(action, response);
+			return;
+		}
+
+		_message = done;
+		_key = null;
+		_weight = null;
+		_cap = null;
+		await ReloadAsync().ConfigureAwait(true);
+	}
+
+	// A value equal to the default is left empty, so that changing one setting does not pin the other.
+	private void Edit(WorkflowFairnessUsageResponse usage)
+	{
+		_error = null;
+		_message = null;
+		_key = usage.Key;
+		_weight = usage.Weight == _settings?.DefaultWeight ? null : usage.Weight.ToString(CultureInfo.InvariantCulture);
+		_cap = usage.MaxRunning == _settings?.DefaultMaxRunning ? null : usage.MaxRunning?.ToString(CultureInfo.InvariantCulture);
+	}
+
+	private List<RecordColumn<WorkflowFairnessUsageResponse>> Columns()
+	{
+		List<RecordColumn<WorkflowFairnessUsageResponse>> columns =
+		[
+			new("Tenant key") { Template = RenderKey },
+			new("Weight") { Text = static usage => usage.Weight.ToString(CultureInfo.InvariantCulture) },
+			new("Running cap") { Text = static usage => usage.MaxRunning?.ToString(CultureInfo.InvariantCulture) },
+			new("Running") { Text = static usage => usage.Running.ToString(CultureInfo.InvariantCulture) },
+			new("Waiting") { Text = static usage => usage.Waiting.ToString(CultureInfo.InvariantCulture) },
+			new("Oldest wait") { Template = RenderOldest },
+		];
+
+		if (CanManage)
+		{
+			columns.Add(new RecordColumn<WorkflowFairnessUsageResponse>("Actions") { Template = RenderActions });
+		}
+
+		return columns;
+	}
+
+	private static RenderFragment RenderKey(WorkflowFairnessUsageResponse usage) => __builder =>
+	{
+		<span class="ui-mono">@(usage.Key.Length == 0 ? "(no key)" : usage.Key)</span>
+	};
+
+	private static RenderFragment RenderOldest(WorkflowFairnessUsageResponse usage) => __builder =>
+	{
+		<RelativeTime Value="@LimitText.Instant(usage.OldestWaitingAt)" />
+	};
+
+	// The empty key has no address in the API, so it is shown and not changed here.
+	private RenderFragment RenderActions(WorkflowFairnessUsageResponse usage) => __builder =>
+	{
+		@if (usage.Key.Length > 0)
+		{
+			<Button Size="Button.ButtonSize.Sm" Variant="Button.ButtonVariant.Outline" Disabled="_busy" OnClick="@(() => Edit(usage))" aria-label="@($"Change {usage.Key}")">Change</Button>
+			<Button Size="Button.ButtonSize.Sm" Variant="Button.ButtonVariant.Outline" Disabled="_busy" OnClick="@(() => ConfirmResetAsync(usage.Key))" aria-label="@($"Use defaults for {usage.Key}")">Use defaults</Button>
+		}
+	};
+
+	private RenderFragment Field(string field, string label, string? value, Action<string?> change, string? hint = null) => __builder =>
+	{
+		<div class="wf-field">
+			<Label For="@($"{_id}-{field}")">@label</Label>
+			<Input id="@($"{_id}-{field}")" Value="@value" ValueChanged="change" data-testid="@($"wf-fairness-{field}")" />
+			@if (hint is not null)
+			{
+				<p class="ui-text-muted wf-field-hint">@hint</p>
+			}
+		</div>
+	};
+}

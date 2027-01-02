@@ -93,9 +93,30 @@ internal sealed class Program
 		builder.Services.AddOrderSteps();
 		builder.Services.AddWorkflowWorker(OrdersHubRegistration.Register, serviceKey: DemoHubs.ORDERS);
 		builder.Services.AddSupportSteps();
-		builder.Services.AddWorkflowWorker(SupportHubRegistration.Register, serviceKey: DemoHubs.SUPPORT);
+		bool rabbitMq = DemoRabbitMq.IsConfigured(builder.Configuration);
+		builder.Services.AddWorkflowWorker(
+			worker =>
+			{
+				SupportHubRegistration.Register(worker);
+				if (rabbitMq)
+				{
+					worker.AddRabbitMqSteps();
+				}
+			},
+			serviceKey: DemoHubs.SUPPORT);
 		builder.Services.AddPlatformSteps();
 		builder.Services.AddWorkflowWorker(PlatformHubRegistration.Register, serviceKey: DemoHubs.PLATFORM);
+		#endregion
+
+		#region workflow-terraform
+		// Off unless a terraform or tofu program is configured: then a plan, approve, apply workflow on the platform hub.
+		if (DemoTerraform.Read(builder.Configuration) is { } terraform)
+		{
+			terraform.Configure(builder.Services);
+			builder.Services.AddWorkflowWorker(DemoTerraform.Register, serviceKey: DemoHubs.PLATFORM);
+			builder.Services.AddWorkflowApprovalGate(
+				static provider => new DemoApprovalGate(provider.GetRequiredService<ILogger<DemoApprovalGate>>()), serviceKey: DemoHubs.PLATFORM);
+		}
 		#endregion
 
 		#region workflow-approvals
@@ -137,6 +158,9 @@ internal sealed class Program
 				EnableAdmin = true,
 				EnableApprovals = true,
 				EnableSchedules = true,
+				EnableLimits = true,
+				// So that the screens can start a run for tenant-a or tenant-b. A real host sets the key itself.
+				AllowCallerFairnessKey = true,
 				Webhooks = DemoWebhooks.Create(),
 			},
 			builder.Environment);
@@ -145,6 +169,14 @@ internal sealed class Program
 		#region workflow-webhooks
 		// Reads the webhook's secret, a value for development in appsettings.json.
 		builder.Services.AddConnectionSecrets();
+		#endregion
+
+		#region workflow-messaging
+		// Off unless Connections:rabbitmq is there: then a consumer that onboards customers, and the publish step above.
+		if (rabbitMq)
+		{
+			builder.AddDemoRabbitMq();
+		}
 		#endregion
 
 		#region workflow-observability
@@ -212,6 +244,10 @@ internal sealed class Program
 
 		#region workflow-schedules
 		app.MapWorkflowScheduleApi();
+		#endregion
+
+		#region workflow-limits
+		app.MapWorkflowLimitApi();
 		#endregion
 
 		#region workflow-webhooks

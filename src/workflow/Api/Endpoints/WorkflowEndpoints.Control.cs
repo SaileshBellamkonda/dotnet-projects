@@ -54,6 +54,13 @@ internal static partial class WorkflowEndpoints
 					statusCode: StatusCodes.Status400BadRequest);
 			}
 
+			if (IsConnectorTestName(request.Name))
+			{
+				return TypedResults.Problem(
+					$"'{request.Name}' is reserved for connector tests; test the connector instead.",
+					statusCode: StatusCodes.Status400BadRequest);
+			}
+
 			// Before anything else is read or created: a name outside the caller's patterns cannot be started, and the
 			// reserved names were refused above.
 			IReadOnlyList<string>? patterns = await context.GetRestrictedPatternsAsync(taskHub, cancellationToken).ConfigureAwait(false);
@@ -109,8 +116,9 @@ internal static partial class WorkflowEndpoints
 					return InstanceIdTaken(request.InstanceId);
 				}
 			}
-			StartWorkflowOptions? options = request.Tags is not null || request.StartAt is not null || request.ReuseIfStatus is not null || request.IsHidden
-				? new StartWorkflowOptions { Tags = request.Tags, StartAt = request.StartAt, ReuseIfStatus = request.ReuseIfStatus, IsHidden = request.IsHidden }
+			string? fairnessKey = await context.ResolveFairnessKeyAsync(taskHub, request.FairnessKey, cancellationToken).ConfigureAwait(false);
+			StartWorkflowOptions? options = request.Tags is not null || request.StartAt is not null || request.ReuseIfStatus is not null || request.IsHidden || fairnessKey is not null
+				? new StartWorkflowOptions { Tags = request.Tags, StartAt = request.StartAt, ReuseIfStatus = request.ReuseIfStatus, IsHidden = request.IsHidden, FairnessKey = fairnessKey }
 				: null;
 
 			WorkflowInstanceId started;
@@ -184,6 +192,11 @@ internal static partial class WorkflowEndpoints
 			if (await RefuseControlAsync(context, taskHub, instanceId, cancellationToken).ConfigureAwait(false) is { } refused)
 			{
 				return refused;
+			}
+
+			if (await RefuseConnectorTestAsync(context, taskHub, instanceId, cancellationToken).ConfigureAwait(false) is { } test)
+			{
+				return test;
 			}
 
 			await client.RewindAsync(instanceId, request?.Reason ?? string.Empty, cancellationToken).ConfigureAwait(false);

@@ -18,7 +18,8 @@ repository. How the two trees are organized and published: [Documentation](dev/d
 
 | Page | What it covers |
 |---|---|
-| [Workflow](guide/workflow/index.md) | Engine, storage, REST API and client, schedules, step libraries, HTTP requests, the demo |
+| [Workflow](guide/workflow/index.md) | Engine, storage, REST API and client, schedules, step limits and fairness, step libraries, HTTP requests, the demo |
+| [Workflow cloud sign-in and long operations](guide/workflow/cloud-sign-in.md) | Azure and AWS sign-in for `Http/Send`, and waiting for long operations on durable timers |
 | [Workflow webhooks](guide/workflow/webhooks.md) | Verified deliveries that start a workflow or raise an event |
 | [Workflow data transforms](guide/workflow/transform.md) | CSV, XML and JSON conversion, mapping and templates, with their limits |
 | [Workflow cryptography and webhook sending](guide/workflow/crypto-and-webhook-send.md) | Hash, MAC, sign and verify with configured keys, and send signed webhooks |
@@ -32,6 +33,14 @@ repository. How the two trees are organized and published: [Documentation](dev/d
 | [Workflow GitHub and GitLab steps](guide/workflow/collaboration-source-control.md) | Least privilege connections, the steps, which calls may repeat |
 | [Workflow Azure DevOps steps](guide/workflow/collaboration-azure-devops.md) | Sign-in, limits, the steps, what Azure DevOps does with their text |
 | [Workflow Jira steps](guide/workflow/collaboration-jira.md) | Issues and service desk requests, sign-in, who sees a comment |
+| [Workflow Kubernetes steps](guide/workflow/kubernetes.md) | The allow lists, what stays refused, applying manifests, jobs and rollouts |
+| [Workflow Ansible steps](guide/workflow/ansible.md) | Launch controller or AWX templates within limits, wait for their jobs, read their output |
+| [Workflow PowerShell step](guide/workflow/powershell.md) | Run configured scripts on the worker, over SSH or WinRM, and what that does not protect against |
+| [Workflow Terraform steps](guide/workflow/terraform.md) | Plan, approve and apply exactly that plan with Terraform or OpenTofu, and read the outputs |
+| [Workflow directory steps](guide/workflow/directory.md) | Manage users and group membership in LDAP, Active Directory and Entra ID within allowed trees, domains and groups |
+| [Workflow container step](guide/workflow/container.md) | Run allowed images with fixed limits, and what access to the engine means |
+| [Workflow messaging with RabbitMQ, Azure Service Bus, Kafka and Amazon SQS](guide/workflow/messaging.md) | Publish, send or produce from a workflow, start workflows from a queue or topic, delivery guarantees |
+| [Workflow object storage](guide/workflow/object-storage.md) | S3 and Azure Blob steps, allow lists, signed links, limits |
 | [Workflow script step](guide/workflow/script.md) | Run configured programs without a shell, and what that does not protect against |
 | [DTFx](guide/dtfx/index.md) | The Durable Task Framework stack: when to use it, authoring activities and orchestrations |
 | [NetTiller](guide/nettiller/index.md) | Network-device automation: core engine, drivers, transports, workflow steps, third-party packages |
@@ -94,7 +103,7 @@ New to the code base? Read [Architecture](dev/architecture.md), then [Code stand
 |---|---|
 | [Workflow engine and storage](dev/workflow/engine-and-storage.md) | Dispatch, replay, entities, the PostgreSQL provider |
 | [Workflow REST API](dev/workflow/rest-api-and-clients.md) | The OpenAPI shape golden |
-| [Workflow step libraries](dev/workflow/step-libraries.md) | The OpsRotaPlus steps, adding a step library |
+| [Workflow step libraries](dev/workflow/step-libraries.md) | The OpsRotaPlus steps, adding a step library, message consumers and the trigger core |
 | [DTFx internals](dev/dtfx/internals.md) | Isolation rule, engine constraints, testing orchestrations |
 
 ### NetTiller and ContainerLab internals

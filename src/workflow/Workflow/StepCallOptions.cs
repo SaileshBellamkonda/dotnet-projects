@@ -26,4 +26,16 @@ public sealed class StepCallOptions
 
 	/// <summary>Gets the retry policy to wrap every call with, or <see langword="null"/> for no retry — a single attempt per call.</summary>
 	public StepRetryPolicy? Retry { get; init; }
+
+	/// <summary>Gets the named limit every call runs under, or <see langword="null"/> for none.</summary>
+	/// <value>Carried onto every call as <see cref="Engine.StepScheduleOptions.Limit"/>.</value>
+	public WorkflowStepLimit? Limit { get; init; }
+
+	/// <summary>Gets the level every call waits in.</summary>
+	/// <value>Defaults to <see cref="WorkflowStepPriority.Normal"/>.</value>
+	public WorkflowStepPriority Priority { get; init; } = WorkflowStepPriority.Normal;
+
+	/// <summary>Gets the fairness key of every call, or <see langword="null"/> to use the key of the instance.</summary>
+	/// <value>Carried onto every call as <see cref="Engine.StepScheduleOptions.FairnessKey"/>.</value>
+	public string? FairnessKey { get; init; }
 }

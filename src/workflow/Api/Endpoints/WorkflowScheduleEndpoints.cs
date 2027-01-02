@@ -104,10 +104,20 @@ internal static partial class WorkflowScheduleEndpoints
 					return context.LacksScheduleStore(taskHub) ? ScheduleFacetUnavailable() : TypedResults.NotFound();
 				}
 
+				if (RefuseConnectorTest(definition.WorkflowName) is { } reserved)
+				{
+					return reserved;
+				}
+
 				if (await context.RefuseNameAsync(taskHub, definition.WorkflowName, cancellationToken).ConfigureAwait(false) is { } refusal)
 				{
 					return refusal;
 				}
+
+				definition = definition with
+				{
+					FairnessKey = await context.ResolveFairnessKeyAsync(taskHub, definition.FairnessKey, cancellationToken).ConfigureAwait(false),
+				};
 
 				try
 				{
@@ -177,6 +187,11 @@ internal static partial class WorkflowScheduleEndpoints
 					return Refused("The definition must be given, with the id of the schedule in the route.");
 				}
 
+				if (RefuseConnectorTest(request.Definition.WorkflowName) is { } reserved)
+				{
+					return reserved;
+				}
+
 				if (await context.RefuseNameAsync(taskHub, request.Definition.WorkflowName, cancellationToken).ConfigureAwait(false) is { } refusal)
 				{
 					return refusal;
@@ -195,11 +210,21 @@ internal static partial class WorkflowScheduleEndpoints
 					return Changed();
 				}
 
+				string? fairnessKey = await context.ResolveFairnessKeyAsync(taskHub, request.Definition.FairnessKey, cancellationToken).ConfigureAwait(false);
+
+				// A caller that may not choose a key cannot send the stored one back, so it stays unless the resolver names one.
+				if (fairnessKey is null && !context.MayChooseFairnessKey())
+				{
+					fairnessKey = (await schedules.GetScheduleAsync(scheduleId, cancellationToken).ConfigureAwait(false))?.Definition.FairnessKey;
+				}
+
+				WorkflowScheduleDefinition definition = request.Definition with { FairnessKey = fairnessKey };
+
 				try
 				{
 					return await context.FoundAsync(
 						taskHub,
-						await schedules.UpdateScheduleAsync(request.Definition, request.Revision, context.Actor(), cancellationToken).ConfigureAwait(false),
+						await schedules.UpdateScheduleAsync(definition, request.Revision, context.Actor(), cancellationToken).ConfigureAwait(false),
 						cancellationToken).ConfigureAwait(false);
 				}
 				catch (ArgumentException exception)
@@ -304,6 +329,11 @@ internal static partial class WorkflowScheduleEndpoints
 				if (!mayUse)
 				{
 					return TypedResults.NotFound();
+				}
+
+				if (await RefuseStoredConnectorTestAsync(schedules, scheduleId, cancellationToken).ConfigureAwait(false) is { } reserved)
+				{
+					return reserved;
 				}
 
 				try

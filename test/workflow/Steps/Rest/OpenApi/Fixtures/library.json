@@ -1,0 +1,43 @@
+{
+  "openapi": "3.1.0",
+  "info": { "title": "Library", "version": "2.0" },
+  "paths": {
+    "/books/{bookId}": {
+      "put": {
+        "operationId": "replaceBook",
+        "parameters": [
+          { "name": "bookId", "in": "path", "required": true, "schema": { "type": "integer" } },
+          { "name": "body", "in": "query", "schema": { "type": "boolean" } }
+        ],
+        "requestBody": {
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Book" } } }
+        },
+        "responses": {
+          "default": { "description": "Any." },
+          "200": {
+            "description": "The book.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Book" } } }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Named": { "type": "object", "required": ["title"], "properties": { "title": { "type": "string" } } },
+      "Book": {
+        "allOf": [
+          { "$ref": "#/components/schemas/Named" },
+          { "type": "object", "properties": { "tags": { "type": "array", "items": { "type": "string" }, "uniqueItems": true } } }
+        ],
+        "properties": {
+          "subtitle": { "type": ["string", "null"], "examples": ["zq9-marker-subtitle"] },
+          "isbn": { "anyOf": [ { "type": "string" }, { "type": "null" } ] },
+          "cover": { "oneOf": [ { "type": "string" }, { "type": "integer" } ], "description": "Hard or soft." },
+          "key": { "type": "string", "writeOnly": true }
+        },
+        "additionalProperties": false
+      }
+    }
+  }
+}

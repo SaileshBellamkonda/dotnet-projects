@@ -41,7 +41,12 @@ internal static class WorkflowPageRoutes
 		Add<EntityDetailPage>(root, "hubs/{Hub}/entities/{EntityName}/{*EntityKey}");
 		Add<ScheduleListPage>(root, "hubs/{Hub}/schedules");
 		Add<ScheduleDetailPage>(root, "hubs/{Hub}/schedules/{*ScheduleId}");
+		Add<ConnectorListPage>(root, "hubs/{Hub}/connectors");
+		Add<ConnectorPublishPage>(root, "hubs/{Hub}/connectors/publish");
+		Add<ConnectorImportPage>(root, "hubs/{Hub}/connectors/import");
+		Add<ConnectorVersionPage>(root, "hubs/{Hub}/connectors/{Name}/versions/{Version:int}");
 		Add<WorkerListPage>(root, "hubs/{Hub}/workers");
+		Add<LimitsPage>(root, "hubs/{Hub}/limits");
 		Add<AdminHubsPage>(root, "admin/hubs");
 		Add<AdminKeysPage>(root, "admin/keys");
 		Add<AdminMaintenancePage>(root, "admin/maintenance");

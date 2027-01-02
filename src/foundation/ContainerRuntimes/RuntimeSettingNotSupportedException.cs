@@ -23,4 +23,11 @@ public sealed class RuntimeSettingNotSupportedException(string runtimeName, Sett
 	/// </summary>
 	/// <value>The setting.</value>
 	public SettingRejection Setting { get; } = setting;
+
+	/// <summary>Gets the identifier of a container that was refused and could not be removed, so that it is still on the engine.</summary>
+	/// <value><see langword="null"/> when nothing was left.</value>
+	public string? LeftContainerId { get; init; }
+
+	/// <inheritdoc />
+	public override string Message => LeftContainerId is null ? base.Message : $"{base.Message} The container '{LeftContainerId}' could not be removed.";
 }

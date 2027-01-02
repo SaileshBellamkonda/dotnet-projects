@@ -65,4 +65,8 @@ public sealed record CreateWorkflowRequest
 	/// A request that replaces an existing instance sets the flag to this value, whatever the replaced instance had.
 	/// </remarks>
 	public bool IsHidden { get; init; }
+
+	/// <summary>Gets the fairness key the instance is created with, or <see langword="null"/> when it has none.</summary>
+	/// <remarks>A store keeps it with the instance and returns it on <see cref="WorkflowSnapshot.FairnessKey"/>. A request that replaces an existing instance sets it to this value. It is stored and shown in clear text, also when payload encryption is on, so it must hold no personal data or secret. The empty string reads as <see langword="null"/>.</remarks>
+	public string? FairnessKey { get; init => field = string.IsNullOrEmpty(value) ? null : value; }
 }

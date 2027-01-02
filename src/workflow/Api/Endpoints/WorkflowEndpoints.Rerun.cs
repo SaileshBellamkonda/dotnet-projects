@@ -190,6 +190,11 @@ internal static partial class WorkflowEndpoints
 				return (true, null);
 			}
 
+			if (IsConnectorTestName(named.Name))
+			{
+				return (false, TypedResults.Problem($"Instance '{instanceId}' tested a connector; run the test again instead.", statusCode: StatusCodes.Status409Conflict));
+			}
+
 			return (false, IsEventRelayName(named.Name)
 				? TypedResults.Problem($"Instance '{instanceId}' relayed an event; raise the event on the instance instead.", statusCode: StatusCodes.Status409Conflict)
 				: null);

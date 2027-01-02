@@ -25,6 +25,12 @@ internal static class WorkflowApiKeyClaims
 	/// <summary>The claim type of each workflow name pattern of an API key.</summary>
 	public const string NAME_CLAIM_TYPE = "goldbull_workflow_name";
 
+	/// <summary>
+	/// The claim type that says which key was used, for an audit log: <c>configured:{index}</c> for the key at that place of
+	/// the configuration, or <c>issued</c> for a key of the hub's key store. Never any part of the key.
+	/// </summary>
+	public const string ID_CLAIM_TYPE = "goldbull_api_key_id";
+
 	/// <summary>Builds the claims of an API key.</summary>
 	/// <param name="workflowNames">The name patterns of the key.</param>
 	/// <returns>One claim per pattern.</returns>

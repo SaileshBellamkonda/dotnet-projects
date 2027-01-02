@@ -1,0 +1,155 @@
+@implements IDisposable
+@inject IWorkflowConnectorApiClient ConnectorApiClient
+@inject WorkflowHubSelection Hubs
+@inject WorkflowUiUrls Urls
+@inject WorkflowPermissionProvider Permissions
+@inject NavigationManager Navigation
+
+@*
+	The connector versions published to the selected task hub, where the hub offers connectors.
+*@
+
+<PageTitle>Connectors</PageTitle>
+
+<PageHeader Title="Connectors">
+	<Actions>
+		<Button Variant="Button.ButtonVariant.Outline" Disabled="_loading" OnClick="ReloadAsync">
+			<LeftIcon>
+				<Icon Svg="@UiIcons.Find(UiIcons.REFRESH)" />
+			</LeftIcon>
+			<ChildContent>Refresh</ChildContent>
+		</Button>
+		@if (_canPublish)
+		{
+			<Button Variant="Button.ButtonVariant.Outline" OnClick="@(() => Navigation.NavigateTo(Links.ConnectorImport))" data-testid="wf-connector-import">Import from OpenAPI</Button>
+			<Button OnClick="@(() => Navigation.NavigateTo(Links.ConnectorPublish))" data-testid="wf-connector-publish-new">Publish a document</Button>
+		}
+	</Actions>
+</PageHeader>
+
+@if (_state is { } state)
+{
+	<StateView Kind="state" Message="@_stateMessage" OnRetry="@(state == ViewStateKind.Error ? EventCallback.Factory.Create(this, ReloadAsync) : default)" />
+}
+else
+{
+	<RecordTable TItem="WorkflowConnectorResponse"
+	             Items="_connectors"
+	             Columns="Columns()"
+	             ItemKey="@(connector => $"{connector.Name}/{connector.Version}")"
+	             Caption="Connectors"
+	             EmptyMessage="No connectors published." />
+}
+
+@code {
+	private readonly CancellationTokenSource _lifetime = new();
+	private readonly CancellationToken _lifetimeToken;
+	private string _taskHub = string.Empty;
+	private List<WorkflowConnectorResponse>? _connectors;
+	private ViewStateKind? _state;
+	private string? _stateMessage;
+	private bool _canPublish;
+	private bool _loading;
+	private bool _disposed;
+
+	// Counts the reads, so that the answer to an older one is dropped.
+	private int _version;
+
+	/// <summary>Takes the token of the lifetime once, as the source gives out none after it is disposed.</summary>
+	public ConnectorListView() => _lifetimeToken = _lifetime.Token;
+
+	private WorkflowHubUrls Links => Urls.ForHub(_taskHub);
+
+	/// <inheritdoc/>
+	protected override void OnInitialized() => _taskHub = Hubs.Current;
+
+	/// <inheritdoc/>
+	protected override Task OnInitializedAsync() => ReloadAsync();
+
+	/// <summary>Ends any read.</summary>
+	public void Dispose()
+	{
+		if (_disposed)
+		{
+			return;
+		}
+
+		_disposed = true;
+		_lifetime.Cancel();
+		_lifetime.Dispose();
+	}
+
+	private async Task ReloadAsync()
+	{
+		if (_disposed)
+		{
+			return;
+		}
+
+		int version = ++_version;
+		_loading = true;
+		_connectors = null;
+		_state = null;
+		_stateMessage = null;
+
+		try
+		{
+			if (!await Permissions.IsGrantedAsync(WorkflowApiFeatureNames.CONNECTORS, _lifetimeToken).ConfigureAwait(true))
+			{
+				_state = ViewStateKind.FeatureOff;
+				_stateMessage = ConnectorDocument.FEATURE_OFF;
+				_loading = false;
+				return;
+			}
+
+			_canPublish = await Permissions.IsGrantedAsync(WorkflowApiPolicyNames.CONNECTORS_PUBLISH, _lifetimeToken).ConfigureAwait(true);
+		}
+		catch (Exception exception) when (WorkflowApiCall.IsTransportFailure(exception, _lifetimeToken))
+		{
+			_state = ViewStateKind.Error;
+			_stateMessage = WorkflowApiCall.DescribeError("check your permissions", exception);
+			_loading = false;
+			return;
+		}
+
+		ApiResponse<IReadOnlyList<WorkflowConnectorResponse>>? response = await WorkflowApiCall
+			.TrySendAsync(() => ConnectorApiClient.ListConnectorsAsync(_taskHub, _lifetimeToken), _lifetimeToken)
+			.ConfigureAwait(true);
+
+		if (_disposed || version != _version)
+		{
+			return;
+		}
+
+		_loading = false;
+
+		if (response is { IsSuccessStatusCode: true, Content: { } connectors })
+		{
+			_connectors = [.. connectors.OrderBy(static connector => connector.Name, StringComparer.Ordinal).ThenByDescending(static connector => connector.Version)];
+		}
+		else
+		{
+			_state = WorkflowApiCall.StateOf(response?.StatusCode);
+			_stateMessage = _state == ViewStateKind.Error ? WorkflowApiCall.DescribeRefusal("load connectors", response) : null;
+		}
+	}
+
+	private List<RecordColumn<WorkflowConnectorResponse>> Columns() =>
+	[
+		new("Connector") { Template = RenderName },
+		new("Version") { Text = static connector => connector.Version.ToString(CultureInfo.InvariantCulture) },
+		new("Status") { Text = static connector => connector.Status },
+		new("Published by") { Text = static connector => connector.CreatedBy },
+		new("Published") { Template = RenderCreated },
+	];
+
+	private RenderFragment RenderName(WorkflowConnectorResponse connector) => __builder =>
+	{
+		<Lumeo.Link Href="@Links.Connector(connector.Name, connector.Version)">@connector.Name</Lumeo.Link>
+	};
+
+	private static RenderFragment RenderCreated(WorkflowConnectorResponse connector) => __builder =>
+	{
+		<LocalTime Value="@connector.CreatedAt" />
+	};
+}

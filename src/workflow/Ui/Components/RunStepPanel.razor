@@ -330,6 +330,16 @@
 			items.Add(new KeyValueItem("Attempt", attempt.ToString(CultureInfo.InvariantCulture)));
 		}
 
+		if (node.LimitName is { } limit)
+		{
+			items.Add(new KeyValueItem("Limit", node.LimitKey is { } limitKey ? $"{limit} ({limitKey})" : limit) { Monospace = true });
+		}
+
+		if (node.FairnessKey is { } fairnessKey)
+		{
+			items.Add(new KeyValueItem("Fairness key", fairnessKey) { Monospace = true });
+		}
+
 		if (node.TargetInstanceId is { } target)
 		{
 			items.Add(new KeyValueItem("Instance", target)

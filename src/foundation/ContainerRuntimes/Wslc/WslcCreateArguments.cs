@@ -29,6 +29,13 @@ internal static class WslcCreateArguments
 		Reject(!string.IsNullOrEmpty(host?.CgroupnsMode), "HostConfig.CgroupnsMode", true);
 		Reject(!string.IsNullOrEmpty(host?.PidMode), "HostConfig.PidMode", true);
 		Reject(host?.Binds is { Count: > 0 }, "HostConfig.Binds", true);
+		Reject(host?.CapDrop is { Count: > 0 }, "HostConfig.CapDrop", true);
+		Reject(host?.SecurityOpt is { Count: > 0 }, "HostConfig.SecurityOpt", true);
+		Reject(host is { Memory: not 0 }, "HostConfig.Memory", true);
+		Reject(host is { MemorySwap: not 0 }, "HostConfig.MemorySwap", true);
+		Reject(host is { NanoCPUs: not 0 }, "HostConfig.NanoCPUs", true);
+		Reject(host?.PidsLimit is > 0, "HostConfig.PidsLimit", true);
+		Reject(host?.LogConfig is not null, "HostConfig.LogConfig", true);
 		Reject(host?.Mounts?.Any(static mount => mount.Type == "bind" && !string.IsNullOrEmpty(mount.Source) && !IsWindowsPath(mount.Source)) == true, BindSource.Name, BindSource.SupportedByAnotherRuntime);
 		Reject(host?.Mounts?.Any(static mount => mount.Type is not ("bind" or "volume" or "tmpfs")) == true, "HostConfig.Mounts.Type", false);
 		Reject(endpoints.Any(static endpoint => !string.IsNullOrEmpty(endpoint.MacAddress)), "NetworkingConfig.EndpointsConfig.MacAddress", true);

@@ -24,6 +24,20 @@ internal static partial class WorkflowScheduleEndpoints
 				? TypedResults.Problem("The caller may not start workflows of this name.", statusCode: StatusCodes.Status403Forbidden)
 				: null;
 
+	// The connector test workflow is started by the connector test route only.
+	private static ProblemHttpResult? RefuseConnectorTest(string? workflowName)
+		=> workflowName is not null && WorkflowEndpoints.IsConnectorTestName(workflowName)
+			? Refused($"'{workflowName}' is reserved for connector tests and cannot be scheduled.")
+			: null;
+
+	// A schedule of that name can only come from the store plane or host code; the API starts nothing from it either.
+	private static async Task<ProblemHttpResult?> RefuseStoredConnectorTestAsync(IWorkflowScheduleClient schedules, string scheduleId, CancellationToken cancellationToken)
+		=> !string.IsNullOrWhiteSpace(scheduleId)
+			&& await schedules.GetScheduleAsync(scheduleId, cancellationToken).ConfigureAwait(false) is { } stored
+			&& WorkflowEndpoints.IsConnectorTestName(stored.Definition.WorkflowName)
+				? Conflicting("The schedule names the connector test workflow, which only the connector test route starts.")
+				: null;
+
 	/// <summary>Says whether the caller may act on the stored schedule of an id.</summary>
 	/// <returns>
 	/// A task completing with whether the route may go on, and for a restricted caller the revision whose name was checked.

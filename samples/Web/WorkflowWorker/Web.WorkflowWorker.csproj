@@ -5,7 +5,9 @@
 	workflows entirely over a remote Workflow.Api deployment's store plane - no direct database access at all,
 	unlike Web.WorkflowApi, which owns the PostgreSQL connection this worker never touches. It runs an echo workflow
 	and the purchase approval of the approval demo (docs/guide/ui/workflow-screens.md). It can also test the connection "demo" of connections.json,
-	whose token is the environment variable DEMO_CONNECTION_TOKEN, with the workflow Connections/TestWorkflow.
+	whose token is the environment variable DEMO_CONNECTION_TOKEN, with the workflow Connections/TestWorkflow. It offers the
+	REST connector of parcels.json as the steps Rest/parcels/..., through the connection "parcels" (token in PARCELS_API_TOKEN),
+	and runs the connectors that are published to its hub. The services are invented, so no call of them succeeds.
 -->
 <Project Sdk="Microsoft.NET.Sdk">
 	<ItemGroup>
@@ -13,13 +15,19 @@
 		<ProjectReference Include="..\..\..\src\workflow\Store\Http\Workflow.Store.Http.csproj" />
 		<ProjectReference Include="..\..\..\src\workflow\Steps\Connections\Workflow.Steps.Connections.csproj" />
 		<ProjectReference Include="..\..\..\src\foundation\Connections\Connections.csproj" />
+		<!-- The connector of parcels.json, added with AddRestConnector, and the connectors published to the hub. -->
+		<ProjectReference Include="..\..\..\src\workflow\Steps\Rest\Workflow.Steps.Rest.csproj" />
 		<!-- Checks the workflows of this sample at build time. An application references the GoldBull.Workflow.Analyzers package with PrivateAssets="all". -->
 		<ProjectReference Include="..\..\..\src\workflow\Analyzers\Workflow.Analyzers.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
 	</ItemGroup>
 
 	<ItemGroup>
-		<!-- The connection that Connections/TestWorkflow can test. It names an environment variable and holds no secret. -->
+		<!-- The connections that the steps use. Each names an environment variable for its token and holds no secret. -->
 		<None Update="connections.json" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<EmbeddedResource Include="parcels.json" LogicalName="Web.WorkflowWorker.parcels.json" />
 	</ItemGroup>
 
 	<!--

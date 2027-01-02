@@ -60,6 +60,19 @@ public sealed class WorkflowPendingStepsEndpointTests
 		Assert.Equal("inst-1", store.LastStepQueueInstanceId);
 	}
 
+	// The queue entry says whether a limit, cap or rate holds the step back; that is not the same as waiting for a worker.
+	[Fact]
+	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
+	public async Task PendingSteps_HeldBackByALimit_AreReportedWaiting()
+	{
+		FakeStepQueueWorkflowStore store = new() { Snapshot = Snapshot(), StepQueue = [Queued("e-2", taskId: 0, "Charge", isRunning: false) with { IsWaiting = true }] };
+
+		using JsonDocument document = await ReadAsync(store).ConfigureAwait(true);
+
+		JsonElement step = Assert.Single(document.RootElement.GetProperty("steps").EnumerateArray());
+		Assert.Equal("Waiting", step.GetProperty("state").GetString());
+	}
+
 	[Fact]
 	[SuppressMessage("Naming", "CA1707:Identifiers should not contain underscores", Justification = "Underscores improve readability in test method names.")]
 	public async Task PendingSteps_OfTheCurrentExecutionOnly_ReadNoHistory()

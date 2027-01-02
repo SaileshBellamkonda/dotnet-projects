@@ -63,8 +63,8 @@ internal sealed class Program
 			configureClient: attachAdminToken);
 		builder.Services.AddWorkflowClient();
 
-		// The connection of connections.json, whose token is read from an environment variable when it is used. The file is put under every other
-		// source, so that each of its settings can be overridden.
+		// The connections of connections.json, whose tokens are read from environment variables when they are used. The file is put under every
+		// other source, so that each of its settings can be overridden.
 		using PhysicalFileProvider output = new(AppContext.BaseDirectory);
 		builder.Configuration.Sources.Insert(0, new JsonConfigurationSource { FileProvider = output, Path = "connections.json", Optional = true });
 		builder.Services.AddConnections(builder.Configuration);
@@ -73,7 +73,11 @@ internal sealed class Program
 			.AddAnnotatedWorkflowsFrom(typeof(EchoWorkflow))
 			.AddAnnotatedWorkflowsFrom(typeof(PurchaseApprovalWorkflow))
 			.AddConnectionSteps()
-			.AddConnectionTestWorkflow());
+			.AddConnectionTestWorkflow()
+			// The steps Rest/parcels/... of the embedded document, and RestPublished/... of what is published to the hub. Nothing
+			// is published unless the API enables it (WorkflowApi:EnableConnectors and :EnableConnectorPublishing).
+			.AddRestConnector(typeof(Program).Assembly, "Web.WorkflowWorker.parcels.json")
+			.AddRestPublishedConnectors());
 		builder.Services.AddHealthChecks().AddWorkflowWorkerHealthCheck("workflow-worker");
 
 		return builder.Build();

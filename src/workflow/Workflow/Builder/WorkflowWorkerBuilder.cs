@@ -10,7 +10,7 @@ namespace GoldBull.Workflow.Builder;
 /// by <see cref="Build"/>.
 /// </summary>
 /// <param name="services">The service collection this builder configures.</param>
-public sealed class WorkflowWorkerBuilder(IServiceCollection services) : IWorkflowWorkerBuilder
+public sealed partial class WorkflowWorkerBuilder(IServiceCollection services) : IWorkflowWorkerBuilder
 {
 	/// <summary>
 	/// Workflow registrations accumulated via <see cref="AddWorkflow"/>.
@@ -26,6 +26,16 @@ public sealed class WorkflowWorkerBuilder(IServiceCollection services) : IWorkfl
 	/// The owner of each step name and version registered so far, or <see langword="null"/> for a registration made without one; compared ordinally, as <see cref="RegisteredInstanceCatalog{T}"/> compares them.
 	/// </summary>
 	private readonly Dictionary<(string Name, string Version), string?> _stepOwners = [];
+
+	/// <summary>
+	/// Step prefix registrations accumulated via <see cref="AddStepPrefix"/>.
+	/// </summary>
+	private readonly List<(string Prefix, Func<IServiceProvider, string?, StepDefinition> Factory)> _stepPrefixes = [];
+
+	/// <summary>
+	/// Step catalogue sources accumulated via <see cref="AddStepCatalogSource"/>.
+	/// </summary>
+	private readonly List<Func<IServiceProvider, string?, IWorkflowStepCatalogSource>> _stepCatalogSources = [];
 
 	/// <summary>
 	/// Entity registrations accumulated via <see cref="AddEntity"/>. Carry no version by design — an entity's
@@ -64,8 +74,31 @@ public sealed class WorkflowWorkerBuilder(IServiceCollection services) : IWorkfl
 	/// </summary>
 	private readonly List<Func<DispatchContext, Func<Task>, Task>> _entityMiddlewares = [];
 
+	/// <summary>
+	/// Limits and fairness declared via <see cref="AddWorkflowLimit"/> and <see cref="AddWorkflowFairness"/>.
+	/// </summary>
+	private readonly WorkflowLimitDeclarations _limitDeclarations = new();
+
 	/// <inheritdoc/>
 	public IServiceCollection Services { get; } = services;
+
+	/// <inheritdoc/>
+	/// <exception cref="ArgumentNullException"><paramref name="definition"/> is <see langword="null"/>.</exception>
+	/// <exception cref="ArgumentException"><see cref="WorkflowLimitDefinition.Validate"/> refuses the definition.</exception>
+	public IWorkflowWorkerBuilder AddWorkflowLimit(WorkflowLimitDefinition definition)
+	{
+		_limitDeclarations.Add(definition);
+		return this;
+	}
+
+	/// <inheritdoc/>
+	/// <exception cref="ArgumentNullException"><paramref name="settings"/>, <paramref name="keys"/> or one of the keys is <see langword="null"/>.</exception>
+	/// <exception cref="ArgumentException">The settings or a key are invalid.</exception>
+	public IWorkflowWorkerBuilder AddWorkflowFairness(WorkflowFairnessSettings settings, params IReadOnlyList<WorkflowFairnessKey> keys)
+	{
+		_limitDeclarations.Add(settings, keys);
+		return this;
+	}
 
 	/// <inheritdoc/>
 	public IWorkflowWorkerBuilder AddWorkflow(Func<IServiceProvider, WorkflowDefinition> factory, string name, string version)
@@ -203,12 +236,7 @@ public sealed class WorkflowWorkerBuilder(IServiceCollection services) : IWorkfl
 	private void ClaimStep(string name, string version, string? owner)
 	{
 		// Refused here, at the registration, so the failure names the caller's own line.
-		if (WorkflowGlobalSteps.IsReserved(name))
-		{
-			throw new ArgumentException(
-				$"The step '{name}' cannot be registered: names that start with '{WorkflowGlobalSteps.PREFIX}' are reserved for the engine's global steps.",
-				nameof(name));
-		}
+		WorkflowWorker.ThrowIfReservedStepName(name, nameof(name));
 
 		if (_stepOwners.TryGetValue((name, version), out string? first))
 		{
@@ -271,9 +299,13 @@ public sealed class WorkflowWorkerBuilder(IServiceCollection services) : IWorkfl
 			Dictionary<(WorkflowDefinitionKind Kind, string Name, string Version), WorkflowDefinitionDescriptor> definitionDetails)
 			= DescribeDefinitions(serializer, options.PublishRegistry, logger);
 
+		IServiceScopeFactory scopes = provider.GetRequiredService<IServiceScopeFactory>();
+
+		// What the prefix and source factories are given: a blank key is the unkeyed worker's.
+		string? key = string.IsNullOrWhiteSpace(serviceKey) ? null : serviceKey;
 		WorkflowWorker worker = new(store)
 		{
-			ServiceScopeFactory = provider.GetRequiredService<IServiceScopeFactory>(),
+			ServiceScopeFactory = scopes,
 			Logger = logger,
 
 			// Same two-argument acquisition every metered component in the solution uses, so the engine's
@@ -293,6 +325,7 @@ public sealed class WorkflowWorkerBuilder(IServiceCollection services) : IWorkfl
 			InputSchemas = inputSchemas,
 			DefinitionDetails = definitionDetails,
 			StepDescriptors = DescribeSteps(serializer, options.PublishRegistry, logger),
+			StepCatalogSources = [.. _stepCatalogSources.Select(factory => ReadInOwnScope(scopes, factory, key))],
 
 			MaxConcurrentWorkflows = options.MaxConcurrentWorkflows,
 			MaxConcurrentSteps = options.MaxConcurrentSteps,
@@ -313,6 +346,7 @@ public sealed class WorkflowWorkerBuilder(IServiceCollection services) : IWorkfl
 			CaptureLogs = options.CaptureLogs,
 			MaxLogEntryBytes = options.MaxLogEntryBytes,
 			MaxLogEntriesPerExecution = options.MaxLogEntriesPerExecution,
+			LimitDeclarations = _limitDeclarations,
 		};
 
 		foreach (Func<DispatchContext, Func<Task>, Task> middleware in _workflowMiddlewares)
@@ -335,6 +369,11 @@ public sealed class WorkflowWorkerBuilder(IServiceCollection services) : IWorkfl
 
 		worker.AddSteps([.. _steps.Select(registration =>
 			new InstanceFactory<StepDefinition>(registration.Name, registration.Version, scoped => registration.Factory(scoped ?? provider)))]);
+
+		foreach ((string prefix, Func<IServiceProvider, string?, StepDefinition> factory) in _stepPrefixes)
+		{
+			worker.AddStepPrefix(new InstanceFactory<StepDefinition>(prefix, version: null, scoped => factory(scoped ?? provider, key)));
+		}
 
 		// Registered with a null version, the only form the entity dispatcher ever resolves against: it parses a
 		// name out of the instance id and has no second component to look one up by.

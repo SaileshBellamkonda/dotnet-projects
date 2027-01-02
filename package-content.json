@@ -212,7 +212,11 @@
 				"database/postgresql/workflow/00006-schedule-revision-fences.pgsql",
 				"database/postgresql/workflow/00007-schedule-revision-floors.pgsql",
 				"database/postgresql/workflow/00008-entity-cleanup-every-run.pgsql",
-				"database/postgresql/workflow/00009-event-relay-name.pgsql"
+				"database/postgresql/workflow/00009-event-relay-name.pgsql",
+				"database/postgresql/workflow/00010-connector-definitions.pgsql",
+				"database/postgresql/workflow/00011-step-limits.pgsql",
+				"database/postgresql/workflow/00012-step-fairness.pgsql",
+				"database/postgresql/workflow/00013-step-queue-direct.pgsql"
 			]
 		},
 		"GoldBull.Berth.Modules.ActiveMq": {

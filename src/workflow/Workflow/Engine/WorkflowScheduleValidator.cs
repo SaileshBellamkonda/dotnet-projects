@@ -51,6 +51,11 @@ internal static class WorkflowScheduleValidator
 			throw Refuse($"The note must be at most {WorkflowScheduleLimits.MAX_NOTE_LENGTH} characters.");
 		}
 
+		if (definition.FairnessKey?.Length > WorkflowLimitConstants.MAX_FAIRNESS_KEY_LENGTH)
+		{
+			throw Refuse($"The fairness key must be at most {WorkflowLimitConstants.MAX_FAIRNESS_KEY_LENGTH} characters.");
+		}
+
 		ValidateTiming(definition);
 		if (!Enum.IsDefined(definition.Overlap))
 		{

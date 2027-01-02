@@ -3,6 +3,11 @@
 The PostgreSQL storage for the GoldBull workflow engine: history, instance and entity state, work queues and leases,
 approvals, schedules, logs and the worker registry, written directly to your database. It also has a store for API keys.
 
+## Step limits and fairness
+
+🧪 Step limits, priority and fairness are experimental on this store: their behaviour, database routines and performance
+may change in a minor release. Step claims are slower than before the feature, even when none of it is used.
+
 ## Install
 
 ```bash

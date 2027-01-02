@@ -1,0 +1,253 @@
+@implements IDisposable
+@inject IWorkflowConnectorApiClient ConnectorApiClient
+@inject WorkflowHubSelection Hubs
+@inject WorkflowUiUrls Urls
+@inject WorkflowPermissionProvider Permissions
+@inject ConnectorDraft Draft
+@inject NavigationManager Navigation
+@inject Microsoft.JSInterop.IJSRuntime Runtime
+
+@*
+	Drafts a connector document from an uploaded OpenAPI file. Nothing is stored: the draft goes to the publish screen only
+	when the user asks. Only a file is taken, never an address.
+*@
+
+<PageTitle>Import from OpenAPI</PageTitle>
+
+<Lumeo.Link Href="@Links.Connectors">&larr; Connectors</Lumeo.Link>
+<PageHeader Title="Import from OpenAPI" Class="wf-follow" />
+
+@if (_state is { } state)
+{
+	<StateView Kind="state" Message="@_stateMessage" OnRetry="@(state == ViewStateKind.Error ? EventCallback.Factory.Create(this, CheckFeatureAsync) : default)" />
+}
+else if (!_ready)
+{
+	<StateView Kind="ViewStateKind.Loading" />
+}
+else
+{
+	<div class="wf-field wf-section">
+		<Label For="@IdOf("name")">Connector name</Label>
+		<Input id="@IdOf("name")" Value="@_name" ValueChanged="@(value => { _name = value; Clear(); })" autocomplete="off" data-testid="wf-connector-import-name" />
+	</div>
+	<div class="wf-field wf-section">
+		<Label For="@IdOf("version")">Version</Label>
+		<Input id="@IdOf("version")" type="number" min="1" Value="@_number" ValueChanged="@(value => { _number = value; Clear(); })" data-testid="wf-connector-import-version" />
+	</div>
+	<div class="wf-field wf-section">
+		<Label For="@IdOf("operations")">Operations (optional, one pattern per line)</Label>
+		<Textarea id="@IdOf("operations")" Value="@_patterns" ValueChanged="@(value => { _patterns = value; Clear(); })" rows="3" data-testid="wf-connector-import-operations" />
+		<p class="ui-text-muted wf-field-hint">A pattern that starts with / matches paths, any other the operation id. * stands for any characters.</p>
+	</div>
+	<div class="wf-field wf-section">
+		<Label For="@IdOf("file")">OpenAPI file (JSON or YAML, at most 10 MiB)</Label>
+		<InputFile id="@IdOf("file")" accept=".json,.yaml,.yml" OnChange="UploadAsync" data-testid="wf-connector-import-file" />
+	</div>
+
+	@if (_error is not null)
+	{
+		<Alert Variant="Alert.AlertVariant.Destructive" Class="wf-section" data-testid="wf-alert">@_error</Alert>
+	}
+
+	<div class="wf-actions wf-section">
+		<Button OnClick="DraftAsync" Disabled="@(_busy || _file is null)" data-testid="wf-connector-draft">Draft connector</Button>
+	</div>
+
+	@if (_import is { } import)
+	{
+		@RenderTexts("Errors", "wf-connector-import-errors", import.Errors)
+		@RenderTexts("Warnings", "wf-connector-import-warnings", import.Warnings)
+		@RenderTexts("Authentication the connection needs", "wf-connector-import-hints", import.AuthenticationHints)
+
+		if (import.Document is { } document)
+		{
+			<h2 class="wf-heading wf-note">Draft</h2>
+			<p class="ui-text-muted">Nothing is published yet.</p>
+			<pre class="wf-step-stack ui-mono" tabindex="0" aria-label="Drafted connector document" data-testid="wf-connector-draft-document">@document</pre>
+			<div class="wf-actions wf-section">
+				<Button OnClick="@(() => UseDraft(document))" data-testid="wf-connector-use-draft">Continue to publishing</Button>
+				<Button Variant="Button.ButtonVariant.Outline" OnClick="@(() => DownloadAsync(document))" data-testid="wf-connector-download">Download draft</Button>
+			</div>
+		}
+	}
+}
+
+@code {
+	private readonly CancellationTokenSource _lifetime = new();
+	private readonly CancellationToken _lifetimeToken;
+	private readonly string _id = $"wf-connector-import-{Guid.NewGuid():N}";
+	private string _taskHub = string.Empty;
+	private string? _name;
+	private string? _number = "1";
+	private string? _patterns;
+	private byte[]? _file;
+	private string? _error;
+	private WorkflowConnectorImportResponse? _import;
+	private ViewStateKind? _state;
+	private string? _stateMessage;
+	private bool _ready;
+	private bool _busy;
+	private bool _disposed;
+
+	// Counts the changes of the entries, so that the answer to earlier ones is dropped.
+	private int _change;
+
+	// Counts the chosen files, so that a slow read of an earlier one is dropped.
+	private int _upload;
+
+	/// <summary>Takes the token of the lifetime once, as the source gives out none after it is disposed.</summary>
+	public ConnectorImportView() => _lifetimeToken = _lifetime.Token;
+
+	private WorkflowHubUrls Links => Urls.ForHub(_taskHub);
+
+	/// <inheritdoc/>
+	protected override void OnInitialized() => _taskHub = Hubs.Current;
+
+	/// <inheritdoc/>
+	protected override Task OnInitializedAsync() => CheckFeatureAsync();
+
+	/// <summary>Ends any call.</summary>
+	public void Dispose()
+	{
+		if (_disposed)
+		{
+			return;
+		}
+
+		_disposed = true;
+		_lifetime.Cancel();
+		_lifetime.Dispose();
+	}
+
+	private string IdOf(string field) => $"{_id}-{field}";
+
+	private async Task CheckFeatureAsync()
+	{
+		_state = null;
+		_stateMessage = null;
+
+		try
+		{
+			if (await Permissions.IsGrantedAsync(WorkflowApiFeatureNames.CONNECTORS, _lifetimeToken).ConfigureAwait(true))
+			{
+				_ready = true;
+				return;
+			}
+
+			_state = ViewStateKind.FeatureOff;
+			_stateMessage = ConnectorDocument.FEATURE_OFF;
+		}
+		catch (Exception exception) when (WorkflowApiCall.IsTransportFailure(exception, _lifetimeToken))
+		{
+			_state = ViewStateKind.Error;
+			_stateMessage = WorkflowApiCall.DescribeError("check your permissions", exception);
+		}
+	}
+
+	// A draft belongs to the entries it was made from.
+	private void Clear()
+	{
+		_change++;
+		_import = null;
+		_error = null;
+	}
+
+	private async Task UploadAsync(InputFileChangeEventArgs change)
+	{
+		Clear();
+		_file = null;
+		int upload = ++_upload;
+
+		(byte[]? content, string? problem) = await ConnectorFile.ReadAsync(change.File, ConnectorDocument.MAX_IMPORT_BYTES, _lifetimeToken).ConfigureAwait(true);
+
+		if (_disposed || upload != _upload)
+		{
+			return;
+		}
+
+		_file = content;
+		_error = problem;
+	}
+
+	private async Task DraftAsync()
+	{
+		if (_busy || _file is not { } file)
+		{
+			return;
+		}
+
+		Clear();
+
+		if (!ConnectorDocument.IsName(_name))
+		{
+			_error = "A connector name needs 1 to 64 ASCII letters, digits, '-' and '_'.";
+			return;
+		}
+
+		if (!int.TryParse(_number, NumberStyles.None, CultureInfo.InvariantCulture, out int number) || number < 1)
+		{
+			_error = "The version is a whole number from 1.";
+			return;
+		}
+
+		string[] patterns = _patterns?.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries) ?? [];
+		string name = _name;
+		int change = _change;
+		_busy = true;
+
+		using MemoryStream description = new(file, writable: false);
+		ApiResponse<WorkflowConnectorImportResponse>? response = await WorkflowApiCall
+			.TrySendAsync(() => ConnectorApiClient.ImportConnectorAsync(_taskHub, name, description, number, patterns, _lifetimeToken), _lifetimeToken)
+			.ConfigureAwait(true);
+
+		if (_disposed)
+		{
+			return;
+		}
+
+		_busy = false;
+
+		if (change != _change)
+		{
+			return;
+		}
+
+		if (response is { IsSuccessStatusCode: true, Content: { } import })
+		{
+			_import = import;
+		}
+		else
+		{
+			_error = WorkflowApiCall.DescribeRefusal("draft the connector", response);
+		}
+	}
+
+	private void UseDraft(string document)
+	{
+		Draft.Keep(_taskHub, document);
+		Navigation.NavigateTo(Links.ConnectorPublish);
+	}
+
+	private async Task DownloadAsync(string document)
+	{
+		if (!await ConnectorFile.DownloadAsync(Runtime, ConnectorDocument.ReadName(document) ?? "connector", document, _lifetimeToken).ConfigureAwait(true))
+		{
+			_error = "The browser could not take the file.";
+		}
+	}
+
+	private static RenderFragment RenderTexts(string title, string testId, IReadOnlyList<string> texts) => __builder =>
+	{
+		if (texts.Count > 0)
+		{
+			<h2 class="wf-heading wf-note">@title</h2>
+			<ul class="wf-section" data-testid="@testId">
+				@foreach (string text in texts)
+				{
+					<li>@text</li>
+				}
+			</ul>
+		}
+	};
+}

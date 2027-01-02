@@ -46,6 +46,12 @@ public sealed partial class WorkflowWorker
 
 		try
 		{
+			// Before any dispatcher, so that a worker never claims work without the limits it declares.
+			if (_store is not null)
+			{
+				await LimitDeclarations.ApplyAsync(_store, cancellationToken).ConfigureAwait(false);
+			}
+
 			CurrentStepDispatcher ??= BuildStepDispatcher();
 			CurrentEntityDispatcher ??= BuildEntityDispatcher();
 			CurrentWorkflowDispatcher ??= BuildWorkflowDispatcher();
@@ -77,10 +83,16 @@ public sealed partial class WorkflowWorker
 						CancellationToken.None);
 				}
 
+				if (_store is not null)
+				{
+					_limitBackstop = new WorkflowLimitBackstopHostedService(_store, TimeProvider, Logger) { Meter = Meter };
+					await _limitBackstop.StartAsync(cancellationToken).ConfigureAwait(false);
+				}
+
 				// Last, so that a start that fails never lists a worker that is not dispatching.
 				if (PublishRegistry && WorkerRegistry is { } registry)
 				{
-					_registryPublisher = new WorkerRegistryPublisher(registry, DescribeRegistration(), TimeProvider, Logger);
+					_registryPublisher = new WorkerRegistryPublisher(registry, DescribeRegistration(), TimeProvider, Logger, StepCatalogSources);
 					_registryPublisher.Start();
 				}
 			}
@@ -88,6 +100,7 @@ public sealed partial class WorkflowWorker
 			{
 				_registryPublisher?.Dispose();
 				_registryPublisher = null;
+				await StopLimitBackstopAsync(cancellationToken).ConfigureAwait(false);
 				await StopInstanceCountRefreshLoopQuietlyAsync().ConfigureAwait(false);
 				await StopQuietlyAsync(CurrentWorkflowDispatcher).ConfigureAwait(false);
 				await StopQuietlyAsync(CurrentEntityDispatcher).ConfigureAwait(false);
@@ -179,6 +192,7 @@ public sealed partial class WorkflowWorker
 		// correctness, so it must never trigger the "still started" rollback that a real dispatcher-stop failure
 		// does. A failure here is logged and swallowed instead.
 		await StopInstanceCountRefreshLoopQuietlyAsync().ConfigureAwait(false);
+		await StopLimitBackstopAsync(cancellationToken).ConfigureAwait(false);
 
 		// A side channel too: stopping the publisher never throws.
 		if (_registryPublisher is { } publisher)
@@ -194,7 +208,18 @@ public sealed partial class WorkflowWorker
 		}
 	}
 
-	/// <summary>Builds what this worker publishes: its workflows, entities and steps, cut to what a registry accepts.</summary>
+	// Stopping a background service does not throw, also when the token is cancelled.
+	private async Task StopLimitBackstopAsync(CancellationToken cancellationToken)
+	{
+		if (_limitBackstop is { } backstop)
+		{
+			_limitBackstop = null;
+			await backstop.StopAsync(cancellationToken).ConfigureAwait(false);
+			backstop.Dispose();
+		}
+	}
+
+	/// <summary>Builds what this worker's own registrations publish: its workflows, entities and steps, before they are cut to what a registry accepts.</summary>
 	private WorkflowWorkerRegistration DescribeRegistration()
 	{
 		List<WorkflowDefinitionDescriptor> definitions =
@@ -203,21 +228,13 @@ public sealed partial class WorkflowWorker
 			.. _entities.Keys.Select(key => Describe(WorkflowDefinitionKind.Entity, key.Name, key.Version)),
 		];
 
-		WorkflowWorkerRegistration built = new()
+		return new WorkflowWorkerRegistration
 		{
 			WorkerId = WorkerId,
 			HeartbeatInterval = HeartbeatInterval,
 			Definitions = definitions,
 			Steps = StepDescriptors,
 		};
-		WorkflowWorkerRegistration fitted = WorkflowWorkerRegistryLimits.Fit(built);
-
-		if (RegistryOmissions.Describe(built, fitted) is { } leftOut)
-		{
-			EngineLog.WorkerRegistryEntriesDropped(Logger, leftOut);
-		}
-
-		return fitted;
 	}
 
 	private WorkflowDefinitionDescriptor Describe(WorkflowDefinitionKind kind, string name, string version)
@@ -311,6 +328,7 @@ public sealed partial class WorkflowWorker
 		// path has nowhere to await, and StopAsync (which does await the loop) is the documented alternative.
 		_instanceCountRefreshCancellation?.Cancel();
 		_registryPublisher?.Dispose();
+		_limitBackstop?.Dispose();
 		CurrentWorkflowDispatcher?.Dispose();
 		CurrentEntityDispatcher?.Dispose();
 		CurrentStepDispatcher?.Dispose();

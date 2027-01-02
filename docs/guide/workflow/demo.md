@@ -5,7 +5,8 @@ runs the workflow product end to end on your machine, with a small online shop a
 apps: one serves the [REST API](rest-api-and-clients.md) of three task hubs and runs their workers, the other serves the
 [workflow screens](../ui/workflow-screens.md) and calls the first. The data is in PostgreSQL, or in the memory of the
 process if you [start it without a database](#start-it-without-a-database). Every step is a fake that calls nothing
-outside the process. Only the opt-in [chat approval](#approve-from-slack-or-teams) calls a service outside.
+outside the process. Only the opt-in [chat approval](#approve-from-slack-or-teams) and the opt-in
+[RabbitMQ sample](#consume-and-publish-with-rabbitmq) call a service outside.
 
 > [!WARNING]
 > It is for Development only. Nobody signs in, authorization is off and both apps listen on this machine only. Do not
@@ -98,6 +99,28 @@ so let the tunnel send `localhost` as the host, or add its name there.
 A tunnel that records requests keeps the token of a Teams click, with which anyone can decide as a listed user until it
 expires. See [protect the routes](collaboration-approvals.md#5-protect-the-routes).
 
+## Consume and publish with RabbitMQ
+
+With a connection named `rabbitmq` the demo onboards a customer for each message on the queue `demo.customers`, and that
+onboarding ends by publishing the new account to the queue `demo.onboarded`. An onboarding started from the screens
+publishes nothing. The demo starts no broker and declares no queue: create `demo.customers`, `demo.customers.dead` and
+`demo.onboarded` as durable queues on a broker of your own. For a local broker without TLS:
+
+```bash
+export Connections__rabbitmq__Type=rabbitmq
+export Connections__rabbitmq__Host=localhost
+export Connections__rabbitmq__Tls=false
+export Connections__rabbitmq__Auth__UserName=guest
+export Connections__rabbitmq__Auth__Password=secret:env:RABBITMQ_PASSWORD
+export Demo__RabbitMq__AllowPlaintext=true
+dotnet run --project samples/Web/WorkflowDemo
+```
+
+Then publish a message to `demo.customers` with a message id and the body
+`{"name":"Ada","email":"ada@example.com"}`. The message id names the instance, so the same message onboards once. A
+message without one goes to `demo.customers.dead`. [Messaging with RabbitMQ](messaging.md) says what the consumer
+guarantees.
+
 ## Settings
 
 | Setting | Default | What it does |
@@ -113,6 +136,9 @@ expires. See [protect the routes](collaboration-approvals.md#5-protect-the-route
 | `Demo:Chat:Teams:TenantId`, `:ConversationId` | none | The tenant whose users may decide, and where the card is posted. |
 | `Demo:Chat:Teams:Users:<object id>` | none | The demo user that a Teams user stands for. |
 | `Demo:Chat:Slack:Connection`, `Demo:Chat:Teams:Connection` | `slack`, `teamsbot` | The connection of the app. |
+| `Demo:Terraform:BinaryPath` | none | A `terraform` or `tofu` program, as an absolute path; it turns on the `InfrastructureChange` sample. |
+| `Demo:Terraform:PlanDirectory` | a folder in the local application data | Where the sample saves its plans, as an absolute path. |
+| `Demo:RabbitMq:AllowPlaintext` | `false` | Allows a `rabbitmq` connection with `Tls` set to `false`. |
 | `Observability:OtlpEndpoint` | none | Where to send telemetry over OTLP. |
 
 The API also answers `/health`. The demo stops with a message that says why when the environment is not Development (the
@@ -153,6 +179,11 @@ there and nowhere else.
 
 The ending of an order id picks a failure: `-retry` makes the first charge fail, `-fail` makes the shipping fail.
 
+The hub also shows [limits and fairness](limits.md). Charges and refunds run under the limit `payments`, at most 2 at a
+time across all orders. Fairness is on with the keys `tenant-a` (weight 3) and `tenant-b` (weight 1): start an order with
+one of them, then open **Limits** to see or change the values. The demo lets the caller choose the key so that the start
+form can offer it. A real host [sets the key itself](limits.md#fairness-keys).
+
 Seeded instances:
 
 - `demo-order-waiting` waits for its carrier. Open each of its two shipments from it (or show hidden instances in the
@@ -181,6 +212,10 @@ Seeded instances:
 `demo-reconciliation` waits for its next night, and `demo-import` has failed. The import remembers in memory that a batch
 has failed once, so after a restart on your own database the first rewind of an older failed import fails again.
 
+With `Demo:Terraform:BinaryPath` set, the hub has the workflow `InfrastructureChange` too: it plans a configuration that
+holds one `terraform_data` resource, waits for an approval that names the hash of the plan, and applies that plan. See
+[Running Terraform and OpenTofu](terraform.md).
+
 The hub also has the [schedule](schedules.md) `demo-reconciliation-daily`, which starts `NightlyReconciliation` once a
 day, first a day after it was created. Open **Schedules** to trigger, pause or change it. One scheduler runs for each
 hub.
@@ -199,10 +234,12 @@ something to map or resolve, again after `Build()`.
 | `demo-dashboards` | The dashboard screens, their PostgreSQL store, the workflow data they read and the starter dashboard. |
 | `workflow-client` | One client for each hub. |
 | `workflow-worker` | One worker for each hub, with its workflows, steps and entities. |
+| `workflow-terraform` | The opt-in plan, approve and apply sample. |
 | `workflow-approvals` | Who may decide, the approval notices, the approval routes and the opt-in chat approval. |
 | `workflow-maintenance` | The store maintenance of each hub. |
 | `workflow-api` | The REST API and the admin routes. |
 | `workflow-schedules` | The scheduler of each hub and the schedule routes. |
+| `workflow-limits` | The limit and fairness routes. |
 | `workflow-observability` | Telemetry. |
 | `workflow-health` | The health checks. |
 | `workflow-demo-seed` | The seeded instances. |

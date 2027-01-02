@@ -21,6 +21,7 @@
       "test/opsrotaplus/Notifications/Testing/OpsRotaPlus.Notifications.Testing.csproj",
       "test/servicenow/Testing/ServiceNow.Testing.csproj",
       "test/ssh/TestKit/Ssh.TestKit.csproj",
+      "test/workflow/Steps/Emulators/Workflow.Steps.Emulators.csproj",
       "test/workflow/Steps/Mail/Testing/Workflow.Steps.Mail.Testing.csproj",
       "test/workflow/Steps/Testing/Workflow.Steps.Testing.csproj"
     ],
@@ -237,6 +238,18 @@
           "name": "connections",
           "title": "Connections.Tests",
           "project": "test/foundation/Connections/Connections.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "connections-aws",
+          "title": "Connections.Aws.Tests",
+          "project": "test/foundation/Connections/Aws/Connections.Aws.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "connections-azure",
+          "title": "Connections.Azure.Tests",
+          "project": "test/foundation/Connections/Azure/Connections.Azure.Tests.csproj",
           "coverage": true
         },
         {
@@ -486,6 +499,12 @@
           "coverage": true
         },
         {
+          "name": "workflow-steps-rest",
+          "title": "Workflow.Steps.Rest.Tests",
+          "project": "test/workflow/Steps/Rest/Workflow.Steps.Rest.Tests.csproj",
+          "coverage": true
+        },
+        {
           "name": "workflow-steps-script",
           "title": "Workflow.Steps.Script.Tests",
           "project": "test/workflow/Steps/Script/Workflow.Steps.Script.Tests.csproj",
@@ -527,6 +546,12 @@
           "name": "workflow-steps-webhook",
           "title": "Workflow.Steps.Webhook.Tests",
           "project": "test/workflow/Steps/Webhook/Workflow.Steps.Webhook.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "workflow-triggers",
+          "title": "Workflow.Triggers.Tests",
+          "project": "test/workflow/Triggers/Workflow.Triggers.Tests.csproj",
           "coverage": true
         },
         {
@@ -651,6 +676,96 @@
       ]
     },
     {
+      "id": "workflow-steps-infrastructure",
+      "archive": "workflow",
+      "os": [
+        "linux"
+      ],
+      "timeout": 14,
+      "docker": true,
+      "images": [
+        "PowerShellSsh",
+        "LdapServer",
+        "AlpineContainerStep"
+      ],
+      "runs": [
+        {
+          "name": "workflow-steps-ansible",
+          "title": "Workflow.Steps.Ansible.Tests",
+          "project": "test/workflow/Steps/Ansible/Workflow.Steps.Ansible.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "workflow-steps-container-hermetic",
+          "title": "Workflow.Steps.Container.Tests (hermetic)",
+          "project": "test/workflow/Steps/Container/Workflow.Steps.Container.Tests.csproj",
+          "filter": "--filter-not-trait Category=Docker",
+          "coverage": true
+        },
+        {
+          "name": "workflow-steps-container-docker",
+          "title": "Workflow.Steps.Container.Tests (Docker)",
+          "project": "test/workflow/Steps/Container/Workflow.Steps.Container.Tests.csproj",
+          "filter": "--filter-trait Category=Docker",
+          "coverage": true
+        },
+        {
+          "name": "workflow-steps-entra",
+          "title": "Workflow.Steps.Entra.Tests",
+          "project": "test/workflow/Steps/Entra/Workflow.Steps.Entra.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "workflow-steps-kubernetes-hermetic",
+          "title": "Workflow.Steps.Kubernetes.Tests (hermetic)",
+          "project": "test/workflow/Steps/Kubernetes/Workflow.Steps.Kubernetes.Tests.csproj",
+          "filter": "--filter-not-trait Category=Docker",
+          "coverage": true
+        },
+        {
+          "name": "workflow-steps-kubernetes-docker",
+          "title": "Workflow.Steps.Kubernetes.Tests (Docker)",
+          "project": "test/workflow/Steps/Kubernetes/Workflow.Steps.Kubernetes.Tests.csproj",
+          "filter": "--filter-trait Category=Docker",
+          "coverage": true
+        },
+        {
+          "name": "workflow-steps-ldap-hermetic",
+          "title": "Workflow.Steps.Ldap.Tests (hermetic)",
+          "project": "test/workflow/Steps/Ldap/Workflow.Steps.Ldap.Tests.csproj",
+          "filter": "--filter-not-trait Category=Docker",
+          "coverage": true
+        },
+        {
+          "name": "workflow-steps-ldap-docker",
+          "title": "Workflow.Steps.Ldap.Tests (Docker)",
+          "project": "test/workflow/Steps/Ldap/Workflow.Steps.Ldap.Tests.csproj",
+          "filter": "--filter-trait Category=Docker",
+          "coverage": true
+        },
+        {
+          "name": "workflow-steps-powershell-hermetic",
+          "title": "Workflow.Steps.PowerShell.Tests (hermetic)",
+          "project": "test/workflow/Steps/PowerShell/Workflow.Steps.PowerShell.Tests.csproj",
+          "filter": "--filter-not-trait Category=Docker",
+          "coverage": true
+        },
+        {
+          "name": "workflow-steps-powershell-docker",
+          "title": "Workflow.Steps.PowerShell.Tests (Docker)",
+          "project": "test/workflow/Steps/PowerShell/Workflow.Steps.PowerShell.Tests.csproj",
+          "filter": "--filter-trait Category=Docker",
+          "coverage": true
+        },
+        {
+          "name": "workflow-steps-terraform",
+          "title": "Workflow.Steps.Terraform.Tests",
+          "project": "test/workflow/Steps/Terraform/Workflow.Steps.Terraform.Tests.csproj",
+          "coverage": true
+        }
+      ]
+    },
+    {
       "id": "workflow-api",
       "archive": "workflow",
       "windowsBuild": true,
@@ -694,6 +809,123 @@
           "name": "workflow-store-http",
           "title": "Workflow.Store.Http.Tests",
           "project": "test/workflow/Store/Http/Workflow.Store.Http.Tests.csproj",
+          "coverage": true
+        }
+      ]
+    },
+    {
+      "id": "workflow-brokers",
+      "archive": "workflow",
+      "os": [
+        "linux"
+      ],
+      "timeout": 16,
+      "docker": true,
+      "images": [
+        "Kafka",
+        "RabbitMq",
+        "ServiceBusEmulator",
+        "ServiceBusSql"
+      ],
+      "runs": [
+        {
+          "name": "workflow-steps-kafka-hermetic",
+          "title": "Workflow.Steps.Kafka.Tests (hermetic)",
+          "project": "test/workflow/Steps/Kafka/Workflow.Steps.Kafka.Tests.csproj",
+          "filter": "--filter-not-trait Category=Docker",
+          "coverage": true
+        },
+        {
+          "name": "workflow-steps-kafka-docker",
+          "title": "Workflow.Steps.Kafka.Tests (Docker)",
+          "project": "test/workflow/Steps/Kafka/Workflow.Steps.Kafka.Tests.csproj",
+          "filter": "--filter-trait Category=Docker",
+          "coverage": true
+        },
+        {
+          "name": "workflow-steps-rabbitmq-hermetic",
+          "title": "Workflow.Steps.RabbitMq.Tests (hermetic)",
+          "project": "test/workflow/Steps/RabbitMq/Workflow.Steps.RabbitMq.Tests.csproj",
+          "filter": "--filter-not-trait Category=Docker",
+          "coverage": true
+        },
+        {
+          "name": "workflow-steps-rabbitmq-docker",
+          "title": "Workflow.Steps.RabbitMq.Tests (Docker)",
+          "project": "test/workflow/Steps/RabbitMq/Workflow.Steps.RabbitMq.Tests.csproj",
+          "filter": "--filter-trait Category=Docker",
+          "coverage": true
+        },
+        {
+          "name": "workflow-steps-servicebus-hermetic",
+          "title": "Workflow.Steps.ServiceBus.Tests (hermetic)",
+          "project": "test/workflow/Steps/ServiceBus/Workflow.Steps.ServiceBus.Tests.csproj",
+          "filter": "--filter-not-trait Category=Docker",
+          "coverage": true
+        },
+        {
+          "name": "workflow-steps-servicebus-docker",
+          "title": "Workflow.Steps.ServiceBus.Tests (Docker)",
+          "project": "test/workflow/Steps/ServiceBus/Workflow.Steps.ServiceBus.Tests.csproj",
+          "filter": "--filter-trait Category=Docker",
+          "coverage": true
+        }
+      ]
+    },
+    {
+      "id": "workflow-cloud",
+      "archive": "workflow",
+      "os": [
+        "linux"
+      ],
+      "timeout": 18,
+      "docker": true,
+      "images": [
+        "Azurite",
+        "ElasticMq",
+        "SeaweedFs"
+      ],
+      "runs": [
+        {
+          "name": "workflow-steps-azureblob-hermetic",
+          "title": "Workflow.Steps.AzureBlob.Tests (hermetic)",
+          "project": "test/workflow/Steps/AzureBlob/Workflow.Steps.AzureBlob.Tests.csproj",
+          "filter": "--filter-not-trait Category=Docker",
+          "coverage": true
+        },
+        {
+          "name": "workflow-steps-azureblob-docker",
+          "title": "Workflow.Steps.AzureBlob.Tests (Docker)",
+          "project": "test/workflow/Steps/AzureBlob/Workflow.Steps.AzureBlob.Tests.csproj",
+          "filter": "--filter-trait Category=Docker",
+          "coverage": true
+        },
+        {
+          "name": "workflow-steps-s3-hermetic",
+          "title": "Workflow.Steps.S3.Tests (hermetic)",
+          "project": "test/workflow/Steps/S3/Workflow.Steps.S3.Tests.csproj",
+          "filter": "--filter-not-trait Category=Docker",
+          "coverage": true
+        },
+        {
+          "name": "workflow-steps-s3-docker",
+          "title": "Workflow.Steps.S3.Tests (Docker)",
+          "project": "test/workflow/Steps/S3/Workflow.Steps.S3.Tests.csproj",
+          "filter": "--filter-trait Category=Docker",
+          "coverage": true
+        },
+        {
+          "name": "workflow-steps-sqs-hermetic",
+          "title": "Workflow.Steps.Sqs.Tests (hermetic)",
+          "project": "test/workflow/Steps/Sqs/Workflow.Steps.Sqs.Tests.csproj",
+          "filter": "--filter-not-trait Category=Docker",
+          "coverage": true
+        },
+        {
+          "name": "workflow-steps-sqs-docker",
+          "title": "Workflow.Steps.Sqs.Tests (Docker)",
+          "project": "test/workflow/Steps/Sqs/Workflow.Steps.Sqs.Tests.csproj",
+          "filter": "--filter-trait Category=Docker",
           "coverage": true
         }
       ]

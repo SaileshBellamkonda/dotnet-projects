@@ -51,7 +51,7 @@ internal sealed record OrderResult : BaseResult
 /// An order from the warehouse to the customer. It shows a step that is retried with backoff, an idempotency key from
 /// <see cref="WorkflowRunContext.NewGuid"/> beside a fingerprint from <c>HashAsync</c> that the confirmation carries,
 /// one sub-workflow for each parcel run side by side, and compensation: when a later part cannot be done, the earlier
-/// ones are undone.
+/// ones are undone. The payment steps run under a named limit that all orders share.
 /// </summary>
 [SuppressMessage("Performance", "CA1812", Justification = "Instantiated by the workflow dispatcher via reflection.")]
 [Workflow(Name = NAME, Version = "V1")]
@@ -72,8 +72,11 @@ internal sealed class OrderFulfilmentWorkflow : WorkflowBase<OrderInput, OrderRe
 		ArgumentNullException.ThrowIfNull(input);
 
 		IInventorySteps inventory = context.CreateClient<IInventorySteps>();
-		IPaymentSteps payments = context.CreateRetryableClient<IPaymentSteps>(
-			new StepRetryPolicy(TimeSpan.FromSeconds(1), maxAttempts: 3) { BackoffCoefficient = 2 });
+		IPaymentSteps payments = context.CreateClient<IPaymentSteps>(new StepCallOptions
+		{
+			Retry = new StepRetryPolicy(TimeSpan.FromSeconds(1), maxAttempts: 3) { BackoffCoefficient = 2 },
+			Limit = new WorkflowStepLimit(OrdersHubRegistration.PAYMENTS_LIMIT),
+		});
 		PickList pickList = new(input.OrderId, input.Lines);
 
 		await inventory.PickItemsAsync(pickList).ConfigureAwait(true);

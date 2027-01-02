@@ -92,7 +92,25 @@ public sealed class WindowsRuntime : IContainerRuntime
 
 	/// <inheritdoc />
 	public IReadOnlyList<SettingRejection> GetRejectedSettings(Models.CreateContainerParameters parameters)
-		=> DockerCreateArguments.GetRejectedSettings(parameters);
+	{
+		List<SettingRejection> rejected = [.. DockerCreateArguments.GetRejectedSettings(parameters)];
+		Models.HostConfig? host = parameters.HostConfig;
+
+		Reject(host?.CapDrop is { Count: > 0 }, "HostConfig.CapDrop");
+		Reject(host?.SecurityOpt is { Count: > 0 }, "HostConfig.SecurityOpt");
+		Reject(host is { MemorySwap: not 0 }, "HostConfig.MemorySwap");
+		Reject(host?.PidsLimit is > 0, "HostConfig.PidsLimit");
+
+		return rejected;
+
+		void Reject(bool condition, string name)
+		{
+			if (condition)
+			{
+				rejected.Add(new SettingRejection(name, SupportedByAnotherRuntime: true));
+			}
+		}
+	}
 
 	/// <inheritdoc />
 	public string GetPublishedPortHost(Models.ContainerInspectResponse? container)

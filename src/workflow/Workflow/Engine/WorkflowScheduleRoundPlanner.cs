@@ -232,7 +232,7 @@ internal static class WorkflowScheduleRoundPlanner
 			definition.WorkflowName,
 			definition.WorkflowVersion,
 			definition.Input,
-			new StartWorkflowOptions { Tags = tags, IsHidden = definition.IsHidden },
+			new StartWorkflowOptions { Tags = tags, IsHidden = definition.IsHidden, FairnessKey = definition.FairnessKey },
 			createdAt,
 			traceParent: null,
 			traceState: null);

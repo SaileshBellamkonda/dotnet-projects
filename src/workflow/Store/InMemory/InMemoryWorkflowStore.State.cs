@@ -24,7 +24,7 @@ internal sealed partial class InMemoryWorkflowStore
 			string? id = executionId ?? instance?.CurrentExecutionId;
 
 			return id is not null && hub.FindExecution(instanceId, id) is { } execution
-				? ToSnapshot(execution, instance?.IsHidden ?? false)
+				? ToSnapshot(execution, instance)
 				: null;
 		}, cancellationToken).ConfigureAwait(false);
 	}
@@ -36,14 +36,14 @@ internal sealed partial class InMemoryWorkflowStore
 
 		return await ExecuteAsync<IReadOnlyList<WorkflowSnapshot>>((hub, _) =>
 		{
-			bool isHidden = hub.Instances.GetValueOrDefault(instanceId)?.IsHidden ?? false;
+			InMemoryInstance? instance = hub.Instances.GetValueOrDefault(instanceId);
 
 			return hub.Executions.TryGetValue(instanceId, out Dictionary<string, InMemoryExecution>? executions)
 				? [.. executions.Values
 					.OrderByDescending(execution => execution.CreatedAt)
 					.ThenByDescending(execution => execution.ExecutionId, StringComparer.Ordinal)
 					.Take(MAX_EXECUTIONS)
-					.Select(execution => ToSnapshot(execution, isHidden))]
+					.Select(execution => ToSnapshot(execution, instance))]
 				: [];
 		}, cancellationToken).ConfigureAwait(false);
 	}
@@ -61,7 +61,7 @@ internal sealed partial class InMemoryWorkflowStore
 	}
 
 	/// <summary>Builds the snapshot of an execution. The parent carries no name or version, as neither is kept.</summary>
-	private static WorkflowSnapshot ToSnapshot(InMemoryExecution execution, bool isHidden) => new()
+	private static WorkflowSnapshot ToSnapshot(InMemoryExecution execution, InMemoryInstance? instance) => new()
 	{
 		Instance = new WorkflowInstanceId { InstanceId = execution.InstanceId, ExecutionId = execution.ExecutionId },
 		Name = execution.Name,
@@ -73,7 +73,8 @@ internal sealed partial class InMemoryWorkflowStore
 		PendingEvents = execution.PendingEvents is null ? null : [.. execution.PendingEvents],
 		FailureDetails = CopyFailure(execution.FailureDetails),
 		Tags = CopyTags(execution.Tags),
-		IsHidden = isHidden,
+		IsHidden = instance?.IsHidden ?? false,
+		FairnessKey = instance?.FairnessKey,
 		Parent = ToParent(execution),
 		CreatedTime = execution.CreatedAt,
 		LastUpdatedTime = execution.LastUpdatedAt,

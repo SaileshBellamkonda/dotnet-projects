@@ -59,10 +59,12 @@ internal sealed class DemoSeeder(
 	{
 		await SeedAsync(orders, WAITING_ORDER, OrderFulfilmentWorkflow.NAME,
 			new OrderInput { OrderId = WAITING_ORDER, Lines = [new("book", 1), new("pen", 2)], PickupTimeoutSeconds = ONE_WEEK_SECONDS },
-			cancellationToken: cancellationToken).ConfigureAwait(false);
+			Keyed(OrdersHubRegistration.TENANT_A),
+			cancellationToken).ConfigureAwait(false);
 		await SeedAsync(orders, CANCELLED_ORDER, OrderFulfilmentWorkflow.NAME,
 			new OrderInput { OrderId = CANCELLED_ORDER },
-			cancellationToken: cancellationToken).ConfigureAwait(false);
+			Keyed(OrdersHubRegistration.TENANT_B),
+			cancellationToken).ConfigureAwait(false);
 		await SeedAsync(orders, RETURN_TO_APPROVE, ReturnAndRefundWorkflow.NAME,
 			new ReturnInput { OrderId = "demo-order-returned", Amount = 250, ApprovalTimeoutSeconds = ONE_WEEK_SECONDS, ParcelTimeoutSeconds = ONE_WEEK_SECONDS },
 			cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -111,6 +113,8 @@ internal sealed class DemoSeeder(
 			cancellationToken: cancellationToken).ConfigureAwait(false);
 		DemoLog.Scheduled(logger, RECONCILIATION_SCHEDULE, NightlyReconciliationWorkflow.NAME);
 	}
+
+	private static StartWorkflowOptions Keyed(string fairnessKey) => new() { FairnessKey = fairnessKey };
 
 	private static StartWorkflowOptions Tagged(string name, string value) => new() { Tags = new Dictionary<string, string> { [name] = value } };
 

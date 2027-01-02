@@ -1,0 +1,47 @@
+{
+	"format": 1,
+	"name": "parcels",
+	"version": 1,
+	"connectionType": "http",
+	"title": "Parcels",
+	"description": "Tracks and books parcels at an invented carrier.",
+	"operations": {
+		"get-parcel": {
+			"label": "Get a parcel",
+			"method": "GET",
+			"path": "v1/parcels/{id}",
+			"input": {
+				"type": "object",
+				"properties": { "id": { "type": "string" } },
+				"required": [ "id" ]
+			},
+			"errors": { "404": { "outcome": "empty" } }
+		},
+		"list-parcels": {
+			"label": "List parcels",
+			"method": "GET",
+			"path": "v1/parcels",
+			"input": {
+				"type": "object",
+				"properties": { "status": { "type": "string" } }
+			},
+			"query": { "status": "{status}" },
+			"paging": { "style": "cursor", "items": "items", "next": "nextCursor", "parameter": "cursor", "maxPages": 10, "maxItems": 500 }
+		},
+		"create-parcel": {
+			"label": "Book a parcel",
+			"method": "POST",
+			"path": "v1/parcels",
+			"input": {
+				"type": "object",
+				"properties": {
+					"recipient": { "type": "string" },
+					"weightGrams": { "type": "integer" }
+				},
+				"required": [ "recipient", "weightGrams" ]
+			},
+			"idempotencyHeader": "Idempotency-Key",
+			"errors": { "409": { "outcome": "fail", "message": "error.message" } }
+		}
+	}
+}

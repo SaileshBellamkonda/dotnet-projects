@@ -1,0 +1,283 @@
+@implements IDisposable
+@inject IWorkflowConnectorApiClient ConnectorApiClient
+@inject WorkflowHubSelection Hubs
+@inject WorkflowUiUrls Urls
+@inject WorkflowPermissionProvider Permissions
+@inject IOverlayService Overlays
+
+@*
+	One connector version: its status, its operations, the step names a connection has to allow, the document, and for a
+	user who may publish, retiring, blocking and testing. Everything read from the document is shown as text.
+*@
+
+<PageTitle>@($"{Name} {Number} - Connector")</PageTitle>
+
+<Lumeo.Link Href="@Links.Connectors">&larr; Connectors</Lumeo.Link>
+
+@if (_state is { } state)
+{
+	<StateView Kind="state" Message="@_stateMessage" OnRetry="@(state == ViewStateKind.Error ? EventCallback.Factory.Create(this, LoadAsync) : default)" />
+}
+else if (_detail is not { } detail)
+{
+	<div class="wf-follow">
+		<Spinner AriaLabel="Loading the connector" />
+	</div>
+}
+else
+{
+	<PageHeader Title="@($"{detail.Connector.Name}, version {Number}")" Class="wf-follow" />
+
+	@if (_actionError is not null)
+	{
+		<Alert Variant="Alert.AlertVariant.Destructive" Class="wf-section" data-testid="wf-alert">@_actionError</Alert>
+	}
+	else if (_actionMessage is not null)
+	{
+		<Alert Variant="Alert.AlertVariant.Success" Class="wf-section" data-testid="wf-alert">@_actionMessage</Alert>
+	}
+
+	@if (_canPublish && !IsStatus(ConnectorDocument.BLOCKED))
+	{
+		<div class="wf-actions wf-section">
+			@if (IsStatus(ConnectorDocument.ACTIVE))
+			{
+				<Button Variant="Button.ButtonVariant.Outline" OnClick="RetireAsync" Disabled="_busy" data-testid="wf-connector-retire">Retire</Button>
+			}
+			<Button Variant="Button.ButtonVariant.Destructive" OnClick="BlockAsync" Disabled="_busy" data-testid="wf-connector-block">Block</Button>
+		</div>
+	}
+
+	<Card Class="wf-section">
+		<CardContent>
+			<div class="wf-note">@detail.Connector.Status</div>
+			<p class="ui-mono wf-detail-id">SHA-256 @detail.Connector.Sha256</p>
+			<p>Published <LocalTime Value="@detail.Connector.CreatedAt" /> @(detail.Connector.CreatedBy is { } creator ? $"by {creator}" : null)</p>
+			<p>Changed <LocalTime Value="@detail.Connector.UpdatedAt" /> @(detail.Connector.UpdatedBy is { } editor ? $"by {editor}" : null)</p>
+		</CardContent>
+	</Card>
+
+	<h2 class="wf-heading wf-note">Operations</h2>
+	@if (_operations.Count == 0)
+	{
+		<p>No operation can be read from the document.</p>
+	}
+	else
+	{
+		<ul class="wf-section" data-testid="wf-connector-operations">
+			@foreach (ConnectorOperation operation in _operations)
+			{
+				<li @key="operation.Name">
+					<strong>@operation.Name</strong> <span class="ui-mono">@operation.Method @operation.Path</span>
+					@if (operation.Description is { Length: > 0 } description)
+					{
+						<div class="ui-text-muted">@description</div>
+					}
+				</li>
+			}
+		</ul>
+	}
+
+	<h2 class="wf-heading wf-note">Steps</h2>
+	<ConnectorStepNotes StepNames="detail.StepNames" Keyed="detail.StepNamesKeyed" />
+
+	@if (_canTest && !IsStatus(ConnectorDocument.BLOCKED) && _operations.Count > 0)
+	{
+		<ConnectorTestForm TaskHub="@_taskHub" Name="@detail.Connector.Name" Version="detail.Connector.Version" Document="@detail.Document" StepNames="detail.StepNames" />
+	}
+
+	<h2 class="wf-heading wf-note">Document</h2>
+	<pre class="wf-step-stack ui-mono" tabindex="0" aria-label="Connector document" data-testid="wf-connector-document">@detail.Document</pre>
+}
+
+@code {
+	private readonly CancellationTokenSource _lifetime = new();
+	private readonly CancellationToken _lifetimeToken;
+	private string _taskHub = string.Empty;
+	private (string Name, int Version)? _shown;
+	private WorkflowConnectorDetailResponse? _detail;
+	private IReadOnlyList<ConnectorOperation> _operations = [];
+	private ViewStateKind? _state;
+	private string? _stateMessage;
+	private string? _actionError;
+	private string? _actionMessage;
+	private bool _canPublish;
+	private bool _canTest;
+	private bool _busy;
+	private bool _disposed;
+	private int _read;
+
+	/// <summary>Takes the token of the lifetime once, as the source gives out none after it is disposed.</summary>
+	public ConnectorVersionView() => _lifetimeToken = _lifetime.Token;
+
+	/// <summary>Gets or sets the name of the connector.</summary>
+	[Parameter]
+	[EditorRequired]
+	public required string Name { get; set; }
+
+	/// <summary>Gets or sets the version.</summary>
+	[Parameter]
+	[EditorRequired]
+	public int Version { get; set; }
+
+	private WorkflowHubUrls Links => Urls.ForHub(_taskHub);
+
+	private string Number => Version.ToString(CultureInfo.InvariantCulture);
+
+	/// <inheritdoc/>
+	protected override void OnInitialized() => _taskHub = Hubs.Current;
+
+	/// <inheritdoc/>
+	protected override Task OnParametersSetAsync()
+	{
+		if (_shown is { } shown && shown.Version == Version && string.Equals(shown.Name, Name, StringComparison.Ordinal))
+		{
+			return Task.CompletedTask;
+		}
+
+		_shown = (Name, Version);
+
+		return LoadAsync();
+	}
+
+	/// <summary>Ends any call.</summary>
+	public void Dispose()
+	{
+		if (_disposed)
+		{
+			return;
+		}
+
+		_disposed = true;
+		_lifetime.Cancel();
+		_lifetime.Dispose();
+	}
+
+	private bool IsStatus(string status) => string.Equals(_detail?.Connector.Status, status, StringComparison.Ordinal);
+
+	private async Task LoadAsync()
+	{
+		int read = ++_read;
+		string name = Name;
+		int number = Version;
+		_detail = null;
+		_operations = [];
+		_state = null;
+		_stateMessage = null;
+		_actionError = null;
+		_actionMessage = null;
+
+		try
+		{
+			bool offered = await Permissions.IsGrantedAsync(WorkflowApiFeatureNames.CONNECTORS, _lifetimeToken).ConfigureAwait(true);
+			bool canPublish = offered && await Permissions.IsGrantedAsync(WorkflowApiPolicyNames.CONNECTORS_PUBLISH, _lifetimeToken).ConfigureAwait(true);
+			bool canTest = canPublish && await Permissions.IsGrantedAsync(WorkflowApiPolicyNames.WORKFLOWS_CREATE, _lifetimeToken).ConfigureAwait(true);
+
+			// A later load of another version may have started meanwhile.
+			if (_disposed || read != _read)
+			{
+				return;
+			}
+
+			if (!offered)
+			{
+				_state = ViewStateKind.FeatureOff;
+				_stateMessage = ConnectorDocument.FEATURE_OFF;
+				return;
+			}
+
+			_canPublish = canPublish;
+			_canTest = canTest;
+		}
+		catch (Exception exception) when (WorkflowApiCall.IsTransportFailure(exception, _lifetimeToken))
+		{
+			if (_disposed || read != _read)
+			{
+				return;
+			}
+
+			_state = ViewStateKind.Error;
+			_stateMessage = WorkflowApiCall.DescribeError("check your permissions", exception);
+			return;
+		}
+
+		ApiResponse<WorkflowConnectorDetailResponse>? response = await WorkflowApiCall
+			.TrySendAsync(() => ConnectorApiClient.GetConnectorAsync(_taskHub, name, number, _lifetimeToken), _lifetimeToken)
+			.ConfigureAwait(true);
+
+		if (_disposed || read != _read)
+		{
+			return;
+		}
+
+		if (response is { IsSuccessStatusCode: true, Content: { } detail })
+		{
+			_detail = detail;
+			_operations = ConnectorDocument.ReadOperations(detail.Document);
+		}
+		else
+		{
+			_state = WorkflowApiCall.StateOf(response?.StatusCode);
+			_stateMessage = _state == ViewStateKind.Error ? WorkflowApiCall.DescribeRefusal("load the connector", response) : null;
+		}
+	}
+
+	private Task RetireAsync() => ChangeAsync(
+		"Retire the connector",
+		"Retiring takes this version out of the step catalogue. Running instances still use it. It cannot be made active again.",
+		"Retire",
+		requiredText: null,
+		(name, version) => ConnectorApiClient.RetireConnectorAsync(_taskHub, name, version, _lifetimeToken),
+		"retire the connector");
+
+	private Task BlockAsync() => ChangeAsync(
+		"Block the connector",
+		"Blocking fails every later call of this version, including calls of running instances. It cannot be undone.",
+		"Block",
+		Name,
+		(name, version) => ConnectorApiClient.BlockConnectorAsync(_taskHub, name, version, _lifetimeToken),
+		"block the connector");
+
+	private async Task ChangeAsync(string title, string message, string confirmText, string? requiredText,
+		Func<string, int, Task<ApiResponse<WorkflowConnectorResponse>>> change, string action)
+	{
+		if (_busy || _detail is not { } detail)
+		{
+			return;
+		}
+
+		// Set before the question, so that a second press does not ask twice.
+		_busy = true;
+		_actionError = null;
+		_actionMessage = null;
+
+		(bool confirmed, _) = await ConfirmDialog.AskAsync(Overlays, title, message, confirmText, UiTone.Error, requiredText: requiredText).ConfigureAwait(true);
+
+		if (_disposed || !confirmed || !ReferenceEquals(detail, _detail))
+		{
+			_busy = false;
+			return;
+		}
+
+		ApiResponse<WorkflowConnectorResponse>? response = await WorkflowApiCall
+			.TrySendAsync(() => change(detail.Connector.Name, detail.Connector.Version), _lifetimeToken)
+			.ConfigureAwait(true);
+
+		_busy = false;
+
+		if (_disposed || !ReferenceEquals(detail, _detail))
+		{
+			return;
+		}
+
+		if (response is { IsSuccessStatusCode: true, Content: { } changed })
+		{
+			_detail = detail with { Connector = changed };
+			_actionMessage = $"The version is now {changed.Status}.";
+		}
+		else
+		{
+			_actionError = WorkflowApiCall.DescribeRefusal(action, response);
+		}
+	}
+}

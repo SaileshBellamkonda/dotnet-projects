@@ -53,6 +53,8 @@ public sealed partial class WorkflowWorker : IDisposable, IAsyncDisposable
 	private readonly Lock _lifecycle = new();
 	private readonly IWorkflowStateStore? _stateStoreForMetrics;
 	private readonly IWorkflowLogStore? _logStore;
+	private readonly IWorkflowStore? _store;
+	private WorkflowLimitBackstopHostedService? _limitBackstop;
 	private WorkerRegistryPublisher? _registryPublisher;
 	private WorkflowLogWriter? _logWriter;
 	private CancellationTokenSource? _instanceCountRefreshCancellation;
@@ -86,6 +88,7 @@ public sealed partial class WorkflowWorker : IDisposable, IAsyncDisposable
 		// per-dispatcher closures above.
 		_stateStoreForMetrics = store;
 		_logStore = store as IWorkflowLogStore;
+		_store = store;
 		WorkerRegistry = store as IWorkflowWorkerRegistry;
 	}
 
@@ -182,6 +185,10 @@ public sealed partial class WorkflowWorker : IDisposable, IAsyncDisposable
 	/// <summary>Gets the time provider driving renewal, backoff and the timestamps written to storage.</summary>
 	public TimeProvider TimeProvider { get; init; } = TimeProvider.System;
 
+	/// <summary>Gets the limits and fairness configuration stored when the worker starts.</summary>
+	/// <value>What the builder was told; empty unless something was declared.</value>
+	internal WorkflowLimitDeclarations LimitDeclarations { get; init; } = new();
+
 	/// <summary>Gets the meter both dispatchers publish metrics to. Defaults to the shared core meter.</summary>
 	/// <remarks>
 	/// Forwarded only to dispatchers this worker builds over its store. A caller that supplies its own dispatcher
@@ -268,6 +275,9 @@ public sealed partial class WorkflowWorker : IDisposable, IAsyncDisposable
 
 	/// <summary>Gets the catalogue entries of the steps to publish.</summary>
 	internal IReadOnlyList<WorkflowStepDescriptor> StepDescriptors { get; init; } = [];
+
+	/// <summary>Gets the reads of the sources of further steps to publish, made before the registration and at each heartbeat.</summary>
+	internal IReadOnlyList<Func<CancellationToken, Task<IReadOnlyList<WorkflowStepDescriptor>>>> StepCatalogSources { get; init; } = [];
 
 	/// <summary>Gets the workflow dispatcher, or <see langword="null"/> before the first <see cref="StartAsync"/>.</summary>
 	internal WorkflowDispatcher? CurrentWorkflowDispatcher { get; private set; }

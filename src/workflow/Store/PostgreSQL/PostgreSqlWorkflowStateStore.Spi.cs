@@ -395,6 +395,7 @@ internal partial class PostgreSqlWorkflowStateStore : IWorkflowStateStore, IWork
 			Generation = await ReadNullableValueAsync<int>(record, "generation").ConfigureAwait(false),
 			Size = await ReadNullableValueAsync<long>(record, "size_bytes").ConfigureAwait(false) ?? 0,
 			CompressedSize = await ReadNullableValueAsync<long>(record, "compressed_size_bytes").ConfigureAwait(false) ?? 0,
+			FairnessKey = await ReadNullableStringAsync(record, "fairness_key").ConfigureAwait(false),
 		};
 	}
 
