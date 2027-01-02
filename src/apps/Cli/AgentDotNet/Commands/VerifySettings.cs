@@ -34,6 +34,14 @@ internal sealed class VerifySettings : ChangeSettings
 	[Description("A Coyote trace file inside the workspace to replay. Needs --project and --test.")]
 	public string? Trace { get; init; }
 
+	[CommandOption("--api <REF>")]
+	[Description("Also list the breaking public API changes of the changed libraries since this commit, branch or tag. Needs the apicompat local tool.")]
+	public string? Api { get; init; }
+
+	[CommandOption("--mutants")]
+	[Description("Also mutate the changed files and list the mutants that no test catches. Slow; needs the dotnet-stryker local tool.")]
+	public bool Mutants { get; init; }
+
 	/// <inheritdoc/>
 	public override Spectre.Console.ValidationResult Validate()
 		=> VerifyService.FindProblem(Project, Test, Seed, Trace) is string problem

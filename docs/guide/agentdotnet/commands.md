@@ -176,6 +176,8 @@ as `test` selects them. Every test of a project runs.
 | `--test <Namespace.Class.Method>` | The only test to run (xUnit v3) |
 | `--seed <seed>` | Replay a CsCheck seed; needs `--project` and `--test` |
 | `--trace <file>` | Replay a Coyote trace inside the work tree; needs `--project` and `--test` |
+| `--api <ref>` | Also list the [breaking public API changes](#public-api-check) since a commit, branch or tag |
+| `--mutants` | Also [mutate the changed files](#mutation-check) and list the mutants that no test catches |
 
 The command also takes the [common options](#common-options) without `--max-diagnostics`. Each result is labelled `tested`, or `unverified` when it is
 unknown or not run.
@@ -229,6 +231,44 @@ Assert.Equal(ConcurrencyVerdict.Passed, result.Verdict);
 A scenario passed as a method group needs `ConcurrencyTestOptions.TestName` set to the test method, which the replay
 command filters on. `verify` keeps the reports and traces below `.agentdotnet/` in the work tree. The folder ignores
 itself for git and is not cleaned up. The sample in `samples/AgentDotNet/QuickStart` shows both kinds of test.
+
+### Public API check
+
+`verify --api <ref>` lists the breaking changes of the public API between `<ref>` and the work tree, such as a removed
+public member. An added member is not a break, unless it breaks callers or implementers. A break counts as a finding.
+Add the tool to the repository once:
+
+```bash
+dotnet new tool-manifest
+dotnet tool install Microsoft.DotNet.ApiCompat.Tool --version 10.0.405
+```
+
+- The libraries that own a changed file are compared, each target framework on its own. A change of a build-wide file,
+  such as `Directory.Build.props`, compares every library. Test projects and executables are not compared.
+- The baseline is built from a temporary clone of the commit below the state folder, which is removed afterwards.
+  Submodules are not checked out, and a project new since `<ref>` has nothing to be compared with.
+- The check costs a build of each changed library, and of what it references, twice: as it is and as it was. The baseline
+  build starts from nothing and restores its packages.
+- A build that fails, or a tool that is not restored, is reported as not run, with the log.
+
+### Mutation check
+
+`verify --mutants` runs [Stryker.NET](https://github.com/stryker-mutator/stryker-net) on the changed C# files and lists
+the mutants that no test catches, or that no test runs. A survivor counts as a finding. The change is the one of `--base`,
+as for the tests. Add the tool to the repository once:
+
+```bash
+dotnet new tool-manifest
+dotnet tool install dotnet-stryker --version 5.3.0
+```
+
+- One project is mutated after the other, with the test projects that reference it directly. Test projects are not
+  mutated, and a project that no test project references directly is unknown.
+- The test runner of Stryker.NET for Microsoft.Testing.Platform, which its documentation calls a preview, is used for
+  test projects that run on that platform.
+- The check is by far the slowest: the project is built and its tests run once, and then again for the mutants. Use it
+  on a small change.
+- The output of the tool is written below the state folder and removed afterwards; the log is kept.
 
 ## impact
 

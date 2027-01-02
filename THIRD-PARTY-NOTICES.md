@@ -2201,6 +2201,25 @@ The concurrency testing of AgentDotNet uses the NuGet package Microsoft.Coyote.T
 and none of its files is copied into a package of this repository. Its test project also runs the `microsoft.coyote.cli`
 tool from the same project and under the same license, restored from NuGet; it is not redistributed.
 
+## API compatibility tool (repository only, not packaged)
+
+The `verify --api` check of AgentDotNet runs the `microsoft.dotnet.apicompat.tool` tool
+(https://github.com/dotnet/sdk), restored from NuGet through the local tool manifest. It is licensed under the MIT
+License, which its NuGet package declares, and it is not redistributed.
+
+## Mutation testing tool (repository only, not packaged)
+
+The `verify --mutants` check of AgentDotNet runs the `dotnet-stryker` tool, Stryker.NET
+(https://github.com/stryker-mutator/stryker-net), under the Apache License, Version 2.0, whose text the package carries.
+It is restored from NuGet through the local tool manifest as a development tool only: no package of this repository
+references, contains or redistributes it.
+
+The tool package holds the libraries it runs on. Among them is a native build of libgit2
+(https://github.com/libgit2/libgit2), which `LibGit2Sharp.NativeBinaries` 2.0.324 ships under the GNU General Public
+License, version 2, with a linking exception that permits linking the compiled library into other programs and
+distributing them without restriction; `LibGit2Sharp` 0.32.0, its managed wrapper, is under the MIT License. The tool
+package carries no copy of the libgit2 license; it is in the `LibGit2Sharp.NativeBinaries` package.
+
 ## CsCheck (repository only, not packaged)
 
 Property-based tests use the NuGet package CsCheck (https://github.com/AnthonyLloyd/CsCheck), under the Apache License,

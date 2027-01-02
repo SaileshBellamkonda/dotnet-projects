@@ -14,6 +14,7 @@
 		<Using Include="GoldBull.AgentDotNet.Execution.Diagnostics" />
 		<Using Include="GoldBull.AgentDotNet.Execution.Hooks" />
 		<Using Include="GoldBull.AgentDotNet.Execution.Init" />
+		<Using Include="GoldBull.AgentDotNet.Execution.Optional" />
 		<Using Include="GoldBull.AgentDotNet.Execution.Processes" />
 		<Using Include="GoldBull.AgentDotNet.Execution.Projects" />
 		<Using Include="GoldBull.AgentDotNet.Execution.Selection" />

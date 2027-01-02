@@ -9,7 +9,7 @@ command reference. The commands:
 ```text
 agentdotnet check [SOLUTION] [--base <ref>] [--json]
 agentdotnet test --affected [SOLUTION] [--base <ref>] [--json] [--list]
-agentdotnet verify [SOLUTION] [--base <ref>] [--project <csproj>] [--test <name>] [--seed <seed>] [--trace <file>] [--json]
+agentdotnet verify [SOLUTION] [--base <ref>] [--project <csproj>] [--test <name>] [--seed <seed>] [--trace <file>] [--api <ref>] [--mutants] [--json]
 agentdotnet impact <symbol> [SOLUTION] [--id <id>] [--json]
 agentdotnet rename <symbol> <new-name> [SOLUTION] [--apply] [--preview-id <id>] [--json]
 agentdotnet change-signature <symbol> <parameters> [SOLUTION] [--apply] [--preview-id <id>] [--json]
@@ -51,6 +51,8 @@ scenario with a command that replays it. It takes the options of `check` but `--
 | `--test <Namespace.Class.Method>` | The only test to run (xUnit v3) |
 | `--seed <seed>` | Replay a CsCheck seed; needs `--project` and `--test` |
 | `--trace <file>` | Replay a Coyote trace inside the workspace; needs `--project` and `--test` |
+| `--api <ref>` | Also list the breaking public API changes since the ref; needs the `Microsoft.DotNet.ApiCompat.Tool` local tool |
+| `--mutants` | Also list the mutants of the changed files that no test catches; needs the `dotnet-stryker` local tool |
 
 An incomplete exploration is unknown and a run without a test is not run. It writes concurrency reports and traces below
 `.agentdotnet/` in the workspace.

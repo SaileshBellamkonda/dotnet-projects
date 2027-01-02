@@ -129,7 +129,7 @@ public sealed class GitChangeSource(string git = "git")
 	// An untracked repository inside the work tree is listed as a folder, with a trailing separator.
 	private static string ToFullPath(string root, string path) => Path.TrimEndingDirectorySeparator(Path.GetFullPath(Path.Join(root, path)));
 
-	private static async Task<string> RunAsync(string program, string directory, IReadOnlyList<string> arguments, CancellationToken cancellationToken)
+	internal static async Task<string> RunAsync(string program, string directory, IReadOnlyList<string> arguments, CancellationToken cancellationToken)
 	{
 		ProcessStartInfo start = new(program)
 		{

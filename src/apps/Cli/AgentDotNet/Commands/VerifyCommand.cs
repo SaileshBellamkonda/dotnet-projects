@@ -8,9 +8,9 @@ using Spectre.Console.Cli;
 namespace GoldBull.Apps.Cli.AgentDotNet.Commands;
 
 /// <summary>
-/// Runs the property and concurrency tests and reports every failure with its replay.
+/// Runs the property and concurrency tests and reports every failure with its replay, and the optional checks asked for.
 /// </summary>
-internal sealed class VerifyCommand(VerifyService service, CommandOutput output) : AsyncCommand<VerifySettings>
+internal sealed class VerifyCommand(VerifyService service, ApiCheck api, MutantCheck mutants, CommandOutput output) : AsyncCommand<VerifySettings>
 {
 	/// <inheritdoc/>
 	public override async Task<int> ExecuteAsync(CommandContext context, VerifySettings settings, CancellationToken cancellationToken)
@@ -33,6 +33,35 @@ internal sealed class VerifyCommand(VerifyService service, CommandOutput output)
 			},
 		};
 		VerifyReport report = await service.RunAsync(request, cancellationToken).ConfigureAwait(false);
+		if (settings.Api is not null)
+		{
+			ApiCheckReport compared = await api.RunAsync(
+				new ApiCheckRequest
+				{
+					Directory = request.Directory,
+					SolutionPath = settings.Solution,
+					BaselineRef = settings.Api,
+					Settings = request.Settings,
+					StateFolder = settings.StateFolder,
+				},
+				cancellationToken).ConfigureAwait(false);
+			report = report with { Api = compared, Outcome = CheckOutcomeRules.Combine(report.Outcome, compared.Outcome) };
+		}
+
+		if (settings.Mutants)
+		{
+			MutantReport mutated = await mutants.RunAsync(
+				new MutantCheckRequest
+				{
+					Directory = request.Directory,
+					SolutionPath = settings.Solution,
+					BaseRef = settings.BaseRef,
+					Settings = request.Settings,
+					StateFolder = settings.StateFolder,
+				},
+				cancellationToken).ConfigureAwait(false);
+			report = report with { Mutants = mutated, Outcome = CheckOutcomeRules.Combine(report.Outcome, mutated.Outcome) };
+		}
 
 		if (settings.Json)
 		{

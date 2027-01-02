@@ -9,3 +9,6 @@ A coverage map, recorded with one coverage run per test class, leaves out the te
 change is known not to reach.
 
 `InitService` adds the analyzer reference to chosen projects and, on request, writes a Claude Code Stop hook and a skill.
+
+`ApiCheck` compares the public API of the changed libraries with a baseline ref, using the `apicompat` local tool. `MutantCheck`
+runs the `dotnet-stryker` local tool on the changed files and lists the surviving mutants.

@@ -56,6 +56,8 @@ internal static class ToolApplication
 		builder.Services.AddSingleton<CheckService>();
 		builder.Services.AddSingleton<AffectedTestService>();
 		builder.Services.AddSingleton<VerifyService>();
+		builder.Services.AddSingleton<ApiCheck>();
+		builder.Services.AddSingleton<MutantCheck>();
 		builder.Configure(config =>
 		{
 			config.SetApplicationName("agentdotnet");

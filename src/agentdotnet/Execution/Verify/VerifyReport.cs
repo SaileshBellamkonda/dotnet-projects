@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using GoldBull.AgentDotNet.Execution.Optional;
+
 namespace GoldBull.AgentDotNet.Execution.Verify;
 
 /// <summary>
@@ -29,4 +31,12 @@ public sealed record VerifyReport
 	/// <summary>Gets the verified test projects.</summary>
 	/// <value>The results; empty when nothing was run.</value>
 	public IReadOnlyList<VerifyProjectResult> Projects { get; init; } = [];
+
+	/// <summary>Gets the comparison of the public API with its baseline.</summary>
+	/// <value>The report, or <see langword="null"/> when no comparison was asked for.</value>
+	public ApiCheckReport? Api { get; init; }
+
+	/// <summary>Gets the mutants of the changed code that no test catches.</summary>
+	/// <value>The report, or <see langword="null"/> when no mutation run was asked for.</value>
+	public MutantReport? Mutants { get; init; }
 }
