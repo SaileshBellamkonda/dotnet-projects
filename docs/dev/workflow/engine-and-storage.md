@@ -932,7 +932,9 @@ scripts 00011 (admission) and 00012 (weighted order). The order they lock in is 
 
 **A step waits while `VISIBLE_AT` is `'infinity'`.** `SP_QUEUE_STEPS` writes a step that way when it names a limit or
 its hub has a cap or weighted order, then `SP_ADMIT_STEPS` judges it under the lock rows of its keys. Other steps are
-visible at once. Admission sets `VISIBLE_AT` to the time the step may be claimed. The admitted steps of a limit key or
+visible at once. Under weighted order with no cap, the steps of a call that names no limit are also visible at once and
+enter the ready set without `SP_ADMIT_STEPS`, unless a waiting step of the hub came due without a place or a step of
+one of the keys still waits (script 00013). Admission sets `VISIBLE_AT` to the time the step may be claimed. The admitted steps of a limit key or
 fairness key are counted from the step rows under that lock row, so there is no counter to drift.
 
 - A limit name the hub does not define has no room. A rate reserves start times up to 5 seconds ahead

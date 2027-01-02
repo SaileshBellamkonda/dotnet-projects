@@ -19,7 +19,7 @@ The store can hold a step back until it may run. That works for every worker tha
 
 The PostgreSQL store, the [in-memory store](store-and-observability.md#9-the-in-memory-store) and the
 [HTTP store](store-and-observability.md#7-the-http-store-provider) enforce all of this. The PostgreSQL store needs the
-workflow schema at version 12 ([database setup](../database-setup.md#workflow-script-00011-step-limits)). A store that
+workflow schema at version 13 ([database setup](../database-setup.md#workflow-script-00011-step-limits)). A store that
 cannot enforce a limit refuses the step with `WorkflowStoreConfigurationException`; it does not queue it unlimited.
 
 Not included: limits on workflow starts or running instances, more than one named limit per step, weights per priority
@@ -216,8 +216,8 @@ A worker reports `workflow.engine.limit.step.waiting` and `workflow.engine.limit
 
 ## Upgrading
 
-1. Apply the [workflow scripts 00011 and 00012](../database-setup.md#workflow-script-00011-step-limits). They lock the
-   step queue while their indexes build, so apply them at a quiet time when the queue is large.
+1. Apply the [workflow scripts 00011 to 00013](../database-setup.md#workflow-script-00011-step-limits). 00011 and
+   00012 lock the step queue while their indexes build, so apply them at a quiet time when the queue is large.
 2. Upgrade the API server.
 3. Upgrade the workers and clients, then start to use limits.
 
