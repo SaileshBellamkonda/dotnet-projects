@@ -131,9 +131,11 @@ public sealed class LimitChangeTests : WorkflowUiTestContext
 		IRenderedComponent<LimitListView> cut = RenderLimits();
 		cut.WaitForElement("[aria-label='Delete mail']");
 
-		await cut.Find("[aria-label='Delete mail']").ClickAsync(new()).ConfigureAwait(true);
+		// The click ends only when the question it asks is answered
+		Task click = cut.Find("[aria-label='Delete mail']").ClickAsync(new());
 		Assert.DoesNotContain("delete:default:mail", LimitClient.Calls);
 		await dialogs.WaitForElement("[data-testid=confirm-ok]").ClickAsync(new()).ConfigureAwait(true);
+		await click.ConfigureAwait(true);
 
 		cut.WaitForAssertion(() => Assert.Contains(expected, cut.Find(ALERT).TextContent, StringComparison.Ordinal));
 		Assert.Contains("delete:default:mail", LimitClient.Calls);
@@ -147,8 +149,10 @@ public sealed class LimitChangeTests : WorkflowUiTestContext
 		IRenderedComponent<LimitListView> cut = RenderLimits();
 		cut.WaitForElement("[aria-label='Delete mail']");
 
-		await cut.Find("[aria-label='Delete mail']").ClickAsync(new()).ConfigureAwait(true);
+		// The click ends only when the question it asks is answered
+		Task click = cut.Find("[aria-label='Delete mail']").ClickAsync(new());
 		await dialogs.WaitForElement("[data-testid=confirm-cancel]").ClickAsync(new()).ConfigureAwait(true);
+		await click.ConfigureAwait(true);
 
 		cut.WaitForAssertion(() => Assert.Empty(dialogs.FindAll("[data-testid=confirm-ok]")));
 		Assert.DoesNotContain("delete:default:mail", LimitClient.Calls);
@@ -304,9 +308,11 @@ public sealed class LimitChangeTests : WorkflowUiTestContext
 		IRenderedComponent<FairnessView> cut = RenderFairness();
 		cut.WaitForElement("[aria-label='Use defaults for tenant-a']");
 
-		await cut.Find("[aria-label='Use defaults for tenant-a']").ClickAsync(new()).ConfigureAwait(true);
+		// The click ends only when the question it asks is answered
+		Task click = cut.Find("[aria-label='Use defaults for tenant-a']").ClickAsync(new());
 		IElement answer = dialogs.WaitForElement(confirm ? "[data-testid=confirm-ok]" : "[data-testid=confirm-cancel]");
 		await answer.ClickAsync(new()).ConfigureAwait(true);
+		await click.ConfigureAwait(true);
 
 		cut.WaitForAssertion(() => Assert.Empty(dialogs.FindAll("[data-testid=confirm-ok]")));
 		cut.WaitForAssertion(() => Assert.Equal(confirm, LimitClient.Calls.Contains("deletekey:default:tenant-a")));

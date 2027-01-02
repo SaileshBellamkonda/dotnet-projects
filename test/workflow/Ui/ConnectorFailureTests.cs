@@ -206,10 +206,12 @@ public sealed class ConnectorFailureTests : WorkflowUiTestContext
 		ConnectorClient.Gates[operation] = gate.Task;
 		IRenderedComponent<ConnectorPublishView> cut = Render<ConnectorPublishView>();
 		await TypeJsonAsync(cut, DOCUMENT).ConfigureAwait(true);
-		await cut.Find($"[data-testid=wf-connector-{button}]").ClickAsync().ConfigureAwait(true);
+		// The click ends only when the answer it waits for is released
+		Task click = cut.Find($"[data-testid=wf-connector-{button}]").ClickAsync();
 
 		await TypeJsonAsync(cut, "{}").ConfigureAwait(true);
 		await cut.InvokeAsync(gate.SetResult).ConfigureAwait(true);
+		await click.ConfigureAwait(true);
 
 		cut.WaitForAssertion(() => Assert.False(cut.Find("[data-testid=wf-connector-check]").HasAttribute("disabled")));
 		Assert.Empty(cut.FindAll(ALERT));
