@@ -5,6 +5,8 @@ agentdotnet check [SOLUTION] [options]
 agentdotnet test --affected [SOLUTION] [options]
 agentdotnet verify [SOLUTION] [options]
 agentdotnet impact <SYMBOL> [SOLUTION] [options]
+agentdotnet rename <SYMBOL> <NEW_NAME> [SOLUTION] [options]
+agentdotnet change-signature <SYMBOL> <PARAMETERS> [SOLUTION] [options]
 agentdotnet init [SOLUTION] [options]
 agentdotnet hook stop [SOLUTION] [options]
 agentdotnet mcp [SOLUTION] [options]
@@ -106,6 +108,9 @@ is printed with the reason of its selection. The selection is by project: all te
 |--------|---------|
 | `--affected` | Required; no other selection exists |
 | `--list` | Print the selection and its reasons, and build and run no test; exits 0, and `--json` says `NotRun` with `selectionOnly` |
+| `--build-map` | Instead of `--affected`: record which files each test class executes. Takes minutes for a large project |
+| `--map-project <NAME>` | With `--build-map`, map only this test project; repeat it for each one |
+| `--no-map` | Run every test class of a selected project, even where a coverage map is current |
 | `--exclude-trait <name=value>` | Leave out the tests with the trait (xUnit v3); repeatable |
 
 The command also takes the [common options](#common-options). With a change present it restores the solution first, also
@@ -141,6 +146,23 @@ every test was skipped, is not run.
 > [!IMPORTANT]
 > With `--exclude-trait` the excluded tests count as not run, so a run whose other tests all pass ends with exit code 4,
 > not 0. A project that is not xUnit v3 is not run at all when a trait is excluded.
+
+### Narrowing to test classes
+
+`agentdotnet test --build-map` records which source files each test class executes, for xUnit v3 projects that reference
+`Microsoft.Testing.Extensions.CodeCoverage`. Run it in the background or in CI, with the container engine available where
+tests need it. A later `test --affected` then leaves out the classes that a change of member bodies is known not to reach,
+and says so, or why it runs the whole project, beside each selected project. A class the map does not know, or cannot
+fully see, runs. The whole project runs whenever the map is stale.
+
+If the child processes and containers that a project starts run no code of your workspace, set this property in it, or
+every test class that executes its process starts keeps running:
+
+```xml
+<PropertyGroup>
+	<AgentDotNetChildrenRunNoWorkspaceCode>true</AgentDotNetChildrenRunNoWorkspaceCode>
+</PropertyGroup>
+```
 
 ## verify
 
@@ -240,6 +262,52 @@ Uses by reflection or by name are not seen.
 | 2 | The name is ambiguous, or no symbol has it; also a wrong command line |
 | 3 | The result is partial |
 | 4 | Nothing could be analyzed |
+
+## rename and change-signature
+
+```bash
+agentdotnet rename Order.Total Amount
+agentdotnet change-signature Order.Add "count, item, bool notify = false"
+agentdotnet rename Order.Total Amount --apply --preview-id 3f2a9c0d1b4e5f60
+```
+
+Both show the changed lines and write nothing. `--apply` writes them; with `--preview-id` only while the change is still
+the one that was shown. Restore the solution first, and commit your work: `git` is how a change is undone.
+
+`change-signature` takes every parameter the method has afterwards, in order: a name keeps a parameter, one that is not
+named is removed, and `Type name = value` adds one and passes `value` at every call. The method, what it overrides and
+implements, and its overrides change together.
+
+| Option | Meaning |
+|--------|---------|
+| `--apply` | Write the change |
+| `--preview-id <id>` | With `--apply`, refuse when the change differs from this preview |
+| `--id '<id>'` | Pick one symbol of an ambiguous name |
+| `--max-results <count>` | How many files, changed places and other entries to report (20); the limit does not cut what is written |
+| `--json` | Write the result as JSON |
+| `-c`, `--configuration <name>` | The build configuration (`Debug`) |
+| `--directory <path>` | The folder to start from |
+
+A change is refused, and nothing is written, when it would:
+
+- add a compile error, for example a new name that clashes;
+- write outside the workspace or into a file below `obj`;
+- touch a member that overrides or implements one outside the solution;
+- rewrite a method used as a method group, in an expression tree or implicitly, or a method the compiler calls by its
+  name (`Add`, `Deconstruct`, `GetEnumerator`, `GetAwaiter`);
+- remove a parameter that the method uses, or drop or reorder arguments that do something when they are evaluated;
+- make a call of another overload bind to a different method.
+
+A result is incomplete when the symbol is public, when the solution was not loaded whole or a searched project does not
+compile. Uses by reflection, by name in a configuration, or in inactive `#if` code are not changed, and documentation
+comments that describe parameters are left to you.
+
+| Exit code | When |
+|-----------|------|
+| 0 | Previewed or applied, and complete |
+| 2 | The name is ambiguous, or no symbol has it; also a wrong command line |
+| 3 | Previewed or applied, but incomplete |
+| 4 | Refused, or nothing could be analyzed |
 
 ## init
 

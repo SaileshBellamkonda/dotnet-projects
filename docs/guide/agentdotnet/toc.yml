@@ -8,5 +8,7 @@
   href: agent-instructions.md
 - name: Analyzers
   href: analyzers.md
+- name: Refinement types
+  href: refinement-types.md
 - name: MCP server
   href: mcp.md

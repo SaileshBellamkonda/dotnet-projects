@@ -177,7 +177,8 @@ failures after a change to a C# solution. The tool is in development and not rel
 [install and set-up](https://saileshbellamkonda.github.io/dotnet-projects/agentdotnet/getting-started.html), the
 [commands](https://saileshbellamkonda.github.io/dotnet-projects/agentdotnet/commands.html), the
 [instructions for agents](https://saileshbellamkonda.github.io/dotnet-projects/agentdotnet/agent-instructions.html), the
-[analyzers](https://saileshbellamkonda.github.io/dotnet-projects/agentdotnet/analyzers.html) and the
+[analyzers](https://saileshbellamkonda.github.io/dotnet-projects/agentdotnet/analyzers.html),
+[refinement types](https://saileshbellamkonda.github.io/dotnet-projects/agentdotnet/refinement-types.html) and the
 [MCP server](https://saileshbellamkonda.github.io/dotnet-projects/agentdotnet/mcp.html).
 
 | Page | Contents |

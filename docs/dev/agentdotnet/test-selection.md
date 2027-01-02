@@ -56,3 +56,34 @@ A test project can declare that it runs for every change, which suits tests that
 
 A declaration only adds to the selection. A declared file that no project owns still selects every test project, unless
 it is irrelevant.
+
+## Coverage map
+
+The rules above pick projects. A coverage map can then leave out test classes of a picked project that the change is
+known not to reach. `--build-map` records it: one run that lists the classes, then one coverage run for each class, one
+after the other, because a coverage run rewrites assemblies on disk. Maps are kept below `obj/agentdotnet` of the
+workspace, one for each test project and configuration.
+
+Only classes that the map proves unrelated are left out, with `--filter-not-class`, so a class it does not know runs. The
+whole project runs when:
+
+- there is no map, or the project cannot be mapped (not xUnit v3, or without `Microsoft.Testing.Extensions.CodeCoverage`);
+- a file of the project or of what it references differs from the map and is not part of the change;
+- a changed file reaching the project is not in the map, is of the test project itself or is a declared input;
+- a changed C# file differs in more than member bodies and comments, has `#if` code, or keeps members out of coverage;
+- the selection was widened to every test project, or the project sets `AgentDotNetAlwaysRun`.
+
+A class always runs when its mapping run failed or skipped a test, covered no file outside the test project, or executed
+a file that starts a process, fills a container image or mount, or loads or enumerates the types of an assembly. Code in
+a child process or a container is not covered, so a project whose child processes and containers run no code of the
+workspace, such as a wrapper of a container engine command line, can say so; its files then do not count:
+
+```xml
+<PropertyGroup>
+	<AgentDotNetChildrenRunNoWorkspaceCode>true</AgentDotNetChildrenRunNoWorkspaceCode>
+</PropertyGroup>
+```
+
+What the map cannot see stays a risk, so CI keeps running the full suite: a process started inside a package, reflection
+through a container or a serializer, and files read from disk without an `AgentDotNetInput`. A collection or assembly
+fixture starts whenever one of its classes runs, and an assembly fixture on every run.

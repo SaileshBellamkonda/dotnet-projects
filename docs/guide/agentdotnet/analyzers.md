@@ -10,6 +10,7 @@
 | [GBAG102](#gbag102-escaping-task-scope) | a `TaskScope` that can be used after its block | code that uses `TaskScope` |
 | [GBAG103](#gbag103-dropped-ownership) | a disposable whose declared ownership is dropped | code that declares ownership |
 | [GBAG104](#gbag104-ignored-scope-token) | a task of a scope that ignores cancellation | code that uses `TaskScope` |
+| [GBAG202 to GBAG205](refinement-types.md#what-the-analyzer-reports) | a way around the constructor of a refinement type | code with refinement types |
 
 A build without findings does not prove that code is free of these problems: each rule looks for the cases described
 below.

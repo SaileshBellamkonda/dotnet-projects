@@ -31,7 +31,7 @@ Not goals:
 ## Projects
 
 The libraries live in `src/agentdotnet/<Project>` with the package and namespace `GoldBull.AgentDotNet.<Project>`, and
-their tests in `test/agentdotnet/<Project>`. `Generators` is planned and does not exist yet.
+their tests in `test/agentdotnet/<Project>`.
 
 | Project | Holds | Constraints |
 |---|---|---|
@@ -43,7 +43,7 @@ their tests in `test/agentdotnet/<Project>`. `Generators` is planned and does no
 | `Execution` | build and test runner, diagnostics, test selection; a coverage map is planned | uses `Abstractions` |
 | `Verification` | Coyote test helpers | for consumer test projects only |
 | `Mcp` | MCP tools over the services | uses `Execution` and `Workspace` |
-| `Generators` | incremental source generators (planned) | `netstandard2.0`, Roslyn 4.4.0 |
+| `Generators` | incremental source generator of refinement types | `netstandard2.0`, Roslyn 4.4.0 |
 
 The tool itself is an app in `src/apps/Cli/AgentDotNet`, a composition root only. Its command is `agentdotnet` and its
 package follows the naming rule of apps, `GoldBull.Apps.Cli.AgentDotNet`. `Analyzers` ships the same way as

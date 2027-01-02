@@ -1,6 +1,6 @@
 # MCP server
 
-`agentdotnet mcp` serves the build, test and impact operations of one workspace to an AI agent over the Model Context
+`agentdotnet mcp` serves the build, test, impact and refactoring operations of one workspace to an AI agent over the Model Context
 Protocol (MCP), on standard input and output. The tool is in development.
 
 **The server runs code of the repository.** Every tool builds, tests or loads the solution, which executes MSBuild
@@ -44,7 +44,7 @@ These are fixed when the server starts. No argument of a tool changes them.
 | `--exclude-trait <name=value>` | Leave out the tests with the trait and report them as not run (xUnit v3); repeatable |
 | `--state-folder <path>` | Where the build records, logs and test results are kept |
 
-The load of `impact` runs MSBuild without `--prefix` and `--max-parallelism`.
+The load of `impact`, `rename` and `change_signature` runs MSBuild without `--prefix` and `--max-parallelism`.
 
 ## Tools
 
@@ -54,8 +54,14 @@ The load of `impact` runs MSBuild without `--prefix` and `--max-parallelism`.
 | `affected_tests` | `baseRef`, `listOnly` | `dotnet restore`, and unless `listOnly` `build` and `test` | `agentdotnet test --affected --json` |
 | `verify` | `project`, `test`, `seed`, `trace` | `dotnet restore`, `build` and `test` | `agentdotnet verify --json` |
 | `impact` | `symbol`, `id` | the load of the solution | `agentdotnet impact --json` |
+| `rename` | `symbol`, `newName`, `id`, `previewId` | the load of the solution | `agentdotnet rename --json` |
+| `change_signature` | `symbol`, `parameters`, `id`, `previewId` | the load of the solution | `agentdotnet change-signature --json` |
 
-Restore the solution before `impact`. Calls run one after the other, because builds of one workspace write the same
+`rename` and `change_signature` answer with a preview and its `previewId`. Only a second call with the same arguments and
+that `previewId` writes files, inside the workspace, and only while the change is still the previewed one. See
+[what they refuse](commands.md#rename-and-change-signature).
+
+Restore the solution before `impact`, `rename` and `change_signature`. Calls run one after the other, because builds of one workspace write the same
 files.
 
 An outcome or status other than a clean one stays visible in the result: `Unknown` and `NotRun` do not mean that the

@@ -20,6 +20,7 @@ It has these parts:
 | [Command reference](commands.md) | Every command, option, exit code and limit |
 | [Instructions for agents](agent-instructions.md) | What an agent should run and when |
 | [Analyzers](analyzers.md) | The `GBAG` rules |
+| [Refinement types](refinement-types.md) | Generated validating constructors and the ways around them |
 | [MCP server](mcp.md) | Registering the server with an agent |
 
 ## What a result means
