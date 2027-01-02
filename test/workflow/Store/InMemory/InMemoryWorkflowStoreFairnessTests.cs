@@ -8,7 +8,8 @@ using GoldBull.Workflow.Limits;
 namespace GoldBull.Workflow.Store;
 
 /// <summary>
-/// Tests weighted order where it depends on the clock, which the conformance kit cannot move.
+/// Tests limits and weighted order where they depend on the clock, which the conformance kit cannot move, and what the
+/// store says of its limit settings.
 /// </summary>
 [SuppressMessage("Maintainability", "CA1515:Consider making public types internal",
 	Justification = "xUnit test class; must be public for test discovery.")]
@@ -85,6 +86,67 @@ public sealed class InMemoryWorkflowStoreFairnessTests : IAsyncDisposable
 		}
 
 		Assert.Contains("a", served);
+	}
+
+	[Fact]
+	public async Task SettingWrites_SayWhetherTheyChangedAnything()
+	{
+		CancellationToken cancellation = TestContext.Current.CancellationToken;
+		WorkflowLimitDefinition limit = new() { Name = "capped", MaxConcurrent = 1 };
+		WorkflowFairnessSettings settings = new() { Enabled = true };
+		WorkflowFairnessKey key = new() { Key = "a", Weight = 2 };
+
+		Assert.True(await _store.SetLimitAsync(limit, onlyIfAbsent: true, cancellation));
+		Assert.False(await _store.SetLimitAsync(limit, onlyIfAbsent: true, cancellation));
+		Assert.True(await _store.DeleteLimitAsync(limit.Name, cancellation));
+		Assert.False(await _store.DeleteLimitAsync(limit.Name, cancellation));
+		Assert.True(await _store.SetFairnessSettingsAsync(settings, onlyIfAbsent: true, cancellation));
+		Assert.False(await _store.SetFairnessSettingsAsync(settings, onlyIfAbsent: true, cancellation));
+		Assert.True(await _store.SetFairnessKeyAsync(key, onlyIfAbsent: true, cancellation));
+		Assert.False(await _store.SetFairnessKeyAsync(key, onlyIfAbsent: true, cancellation));
+		Assert.True(await _store.DeleteFairnessKeyAsync(key.Key, cancellation));
+		Assert.False(await _store.DeleteFairnessKeyAsync(key.Key, cancellation));
+	}
+
+	[Fact]
+	public async Task GetFairnessUsageAsync_CountsTheRunningAndTheWaiting_TheLongestQueueFirst()
+	{
+		await _store.SetFairnessKeyAsync(new WorkflowFairnessKey { Key = "b", Weight = 3, MaxRunning = 1 }, cancellationToken: TestContext.Current.CancellationToken);
+		await ScheduleAsync("a", 1);
+		await ScheduleAsync("b", 2);
+
+		IReadOnlyList<WorkflowFairnessUsage> usage = await _store.GetFairnessUsageAsync(TestContext.Current.CancellationToken);
+
+		Assert.Equal(["b", "a"], usage.Select(item => item.Key));
+		Assert.Equal((3, 1, 1, 1), (usage[0].Weight, usage[0].MaxRunning, usage[0].Running, usage[0].Waiting));
+		Assert.Equal(_clock.Now, usage[0].OldestWaitingAt);
+		Assert.Equal((1, 0), (usage[1].Running, usage[1].Waiting));
+		Assert.Null(usage[1].MaxRunning);
+		Assert.Null(usage[1].OldestWaitingAt);
+	}
+
+	// The second step holds a start time two seconds ahead; a faster rate takes it back instead of keeping the step waiting
+	[Fact]
+	public async Task SetLimitAsync_AFasterRate_TakesBackTheStartTimesStillAhead()
+	{
+		await _store.SetLimitAsync(
+			new WorkflowLimitDefinition { Name = "rated", RatePermits = 1, RatePeriod = TimeSpan.FromSeconds(2) },
+			cancellationToken: TestContext.Current.CancellationToken);
+		await ScheduleAsync("a", 2, limit: "rated");
+		await ServeAsync();
+		Assert.Null(await _store.TryClaimStepAsync(TimeSpan.Zero, TestContext.Current.CancellationToken));
+
+		await _store.SetLimitAsync(
+			new WorkflowLimitDefinition { Name = "rated", RatePermits = 100, RatePeriod = TimeSpan.FromSeconds(1) },
+			cancellationToken: TestContext.Current.CancellationToken);
+		_clock.Advance(TimeSpan.FromMilliseconds(100));
+
+		Assert.Equal("a", await ServeAsync());
+		// The rate holds nothing back any more, and the limit still admits what comes
+		_clock.Advance(TimeSpan.FromSeconds(1));
+		await _store.AdmitWaitingStepsAsync(TestContext.Current.CancellationToken);
+		await ScheduleAsync("b", 1, limit: "rated");
+		Assert.Equal("b", await ServeAsync());
 	}
 
 	// One instance and one checkpoint; every payload is the key, and the response goes to an inbox nobody reads.

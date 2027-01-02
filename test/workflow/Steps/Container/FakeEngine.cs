@@ -37,9 +37,17 @@ internal sealed class FakeEngine : IContainerEngine
 
 	public Exception? OnRemove { get; set; }
 
+	/// <summary>Gets or sets what every look for a container throws once a creation was tried.</summary>
+	public Exception? OnInspectAfterCreate { get; set; }
+
 	public Task<ContainerState?> InspectAsync(string name, CancellationToken cancellationToken)
 	{
 		Calls.Add("inspect");
+		if (OnInspectAfterCreate is not null && Calls.Contains("create"))
+		{
+			return Task.FromException<ContainerState?>(OnInspectAfterCreate);
+		}
+
 		if (Containers.TryGetValue(name, out (CreateContainerParameters Parameters, string Status) held))
 		{
 			return Task.FromResult<ContainerState?>(new ContainerState(name, held.Status, held.Parameters.Labels!, HidesEnvironment ? [] : held.Parameters.Env!));

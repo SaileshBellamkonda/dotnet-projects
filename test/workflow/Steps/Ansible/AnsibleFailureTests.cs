@@ -104,6 +104,59 @@ public sealed class AnsibleFailureTests
 		Assert.Empty(fake.Server.Requests);
 	}
 
+	// The headers arrive, and the connection closes before the whole of the answer does
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public async Task AnAnswerThatIsCutOff_IsWorthAnotherAttempt(bool output)
+	{
+		using FakeController fake = new();
+		fake.Override = (_, target) => target.Contains("stdout", StringComparison.Ordinal) == output
+			? "HTTP/1.1 200 OK\r\nContent-Length: 500\r\nConnection: close\r\n\r\n{"
+			: null;
+		Dictionary<string, string?> settings = fake.Settings;
+		settings["Connections:awx:Retry:MaxRetries"] = "0";
+		await using ServiceProvider services = fake.Services(settings: settings);
+
+		StepFailureException exception = await Assert.ThrowsAsync<StepFailureException>(() => output
+			? Steps(services).GetJobOutputV1Async(new AnsibleOutputRequestV1 { Connection = "awx", JobId = 42 }, cancellationToken: Ct)
+			: Steps(services).GetJobV1Async(Job(), cancellationToken: Ct));
+
+		Assert.False(exception.FailureDetails?.IsNonRetriable ?? false);
+		Assert.Contains("could not be reached", exception.Message, StringComparison.Ordinal);
+	}
+
+	[Fact]
+	public async Task Output_ATailThatWouldStartInsideACharacter_LeavesTheCharacterOut()
+	{
+		using FakeController fake = new() { Output = "ab\U0001F600cd" };
+		AnsibleStepOptions options = FakeController.Allowing();
+		options.MaxOutputLength = 3;
+		await using ServiceProvider services = fake.Services(options);
+
+		AnsibleOutputResultV1 result = await Steps(services).GetJobOutputV1Async(
+			new AnsibleOutputRequestV1 { Connection = "awx", JobId = 42 }, cancellationToken: Ct);
+
+		Assert.Equal("cd", result.Output);
+		Assert.True(result.Truncated);
+	}
+
+	// A step that is cancelled while the controller answers ends as cancelled, not as a failure of the step
+	[Fact]
+	public async Task GetJob_ACancellationWhileTheControllerAnswers_IsNotAFailureOfTheStep()
+	{
+		using CancellationTokenSource cancel = CancellationTokenSource.CreateLinkedTokenSource(Ct);
+		using FakeController fake = new();
+		fake.Override = (_, _) =>
+		{
+			cancel.Cancel();
+			return string.Empty;
+		};
+		await using ServiceProvider services = fake.Services();
+
+		_ = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => Steps(services).GetJobV1Async(Job(), cancellationToken: cancel.Token));
+	}
+
 	private static AnsibleJobRequestV1 Job() => new() { Connection = "awx", JobId = 42 };
 
 	private static IAnsibleSteps Steps(ServiceProvider services) => services.GetRequiredService<IAnsibleSteps>();

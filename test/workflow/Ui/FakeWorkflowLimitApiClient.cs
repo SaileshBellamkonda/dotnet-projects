@@ -26,6 +26,12 @@ public sealed class FakeWorkflowLimitApiClient : IWorkflowLimitApiClient
 	[SuppressMessage("Design", "CA1002:Do not expose generic lists", Justification = "Test-only fake; a test asserts against this list directly.")]
 	public List<WorkflowFairnessKeyModel> SavedKeys { get; } = [];
 
+	/// <summary>Gets what an operation waits for before it answers, by the operation of <see cref="Calls"/>.</summary>
+	public Dictionary<string, Task> Gates { get; } = new(StringComparer.Ordinal);
+
+	/// <summary>Gets the status an operation is refused with, by the operation of <see cref="Calls"/>.</summary>
+	public Dictionary<string, HttpStatusCode> Refusals { get; } = new(StringComparer.Ordinal);
+
 	/// <summary>Gets or sets the response of the limit list.</summary>
 	public ApiResponse<IReadOnlyList<WorkflowLimitDefinitionModel>> ListResponse { get; set; } = FakeWorkflowApiClient.Ok<IReadOnlyList<WorkflowLimitDefinitionModel>>([]);
 
@@ -83,9 +89,28 @@ public sealed class FakeWorkflowLimitApiClient : IWorkflowLimitApiClient
 	public Task<ApiResponse<IReadOnlyList<WorkflowFairnessUsageResponse>>> GetFairnessUsageAsync(string taskHub, CancellationToken cancellationToken = default)
 		=> Answer($"usage:{taskHub}", UsageResponse);
 
-	private Task<T> Answer<T>(string call, T response)
+	private async Task<T> Answer<T>(string call, T response)
 	{
 		Calls.Add(call);
-		return Task.FromResult(response);
+		string operation = call.Split(':')[0];
+
+		if (Gates.TryGetValue(operation, out Task? gate))
+		{
+			await gate.ConfigureAwait(false);
+		}
+
+		return Refusals.TryGetValue(operation, out HttpStatusCode status) ? Refused(response, status) : response;
 	}
+
+	// Every answer of this API is an ApiResponse of some content, which a refusal leaves out.
+	private static T Refused<T>(T response, HttpStatusCode status)
+		=> response switch
+		{
+			ApiResponse<string> => (T)(object)FakeWorkflowApiClient.Failed<string>(status),
+			ApiResponse<IReadOnlyList<WorkflowLimitDefinitionModel>> => (T)(object)FakeWorkflowApiClient.Failed<IReadOnlyList<WorkflowLimitDefinitionModel>>(status),
+			ApiResponse<WorkflowLimitStatusResponse> => (T)(object)FakeWorkflowApiClient.Failed<WorkflowLimitStatusResponse>(status),
+			ApiResponse<WorkflowFairnessSettingsModel> => (T)(object)FakeWorkflowApiClient.Failed<WorkflowFairnessSettingsModel>(status),
+			ApiResponse<IReadOnlyList<WorkflowFairnessUsageResponse>> => (T)(object)FakeWorkflowApiClient.Failed<IReadOnlyList<WorkflowFairnessUsageResponse>>(status),
+			_ => response,
+		};
 }

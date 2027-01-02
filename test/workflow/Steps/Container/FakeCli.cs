@@ -31,6 +31,12 @@ internal sealed class FakeCli : ICliRunner
 	/// <summary>Gets or sets what the start of <c>create</c> throws.</summary>
 	public Exception? OnCreate { get; set; }
 
+	/// <summary>Gets or sets the error <c>create</c> ends with.</summary>
+	public string? CreateError { get; set; }
+
+	/// <summary>Gets or sets the error <c>rm</c> ends with.</summary>
+	public string? RemoveError { get; set; }
+
 	/// <summary>Gets the arguments of the one command with this name.</summary>
 	public IReadOnlyList<string> Arguments(string command)
 		=> Assert.Single(Commands, entry => entry.Arguments[0] == command).Arguments;
@@ -52,6 +58,13 @@ internal sealed class FakeCli : ICliRunner
 					throw OnCreate;
 				}
 
+				if (CreateError is not null)
+				{
+					standardError.Write(Encoding.UTF8.GetBytes(CreateError));
+					exitCode = 1;
+					break;
+				}
+
 				int file = arguments.IndexOf("--env-file");
 				if (file >= 0)
 				{
@@ -69,6 +82,10 @@ internal sealed class FakeCli : ICliRunner
 				break;
 			case "logs":
 				exitCode = Logs(standardOutput, standardError);
+				break;
+			case "rm" when RemoveError is not null:
+				standardError.Write(Encoding.UTF8.GetBytes(RemoveError));
+				exitCode = 1;
 				break;
 			default:
 				break;

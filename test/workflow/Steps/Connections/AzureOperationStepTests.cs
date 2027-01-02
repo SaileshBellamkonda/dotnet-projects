@@ -209,6 +209,45 @@ public sealed class AzureOperationStepTests
 		Assert.Contains("crm", exception.Message, StringComparison.Ordinal);
 	}
 
+	[Fact]
+	public async Task Get_ASourceThatCannotReadASecret_IsWorthAnotherAttempt()
+	{
+		using LoopbackServer server = new(static (_, _) => LoopbackServer.Response("200 OK"));
+		await using ServiceProvider services = Services(server);
+		AzureOperationSteps steps = new(
+			new UnreadableSource(),
+			services.GetRequiredService<IConnectionHttpClientProvider>(),
+			services.GetRequiredService<IConnectionRedactor>(),
+			TimeProvider.System);
+
+		StepFailureException exception = await Assert.ThrowsAsync<StepFailureException>(() => steps.GetAzureOperationV1Async(
+			new GetAzureOperationRequest { ConnectionName = "crm", OperationUrl = server.Address.AbsoluteUri + "operations/1" },
+			context: null,
+			Ct));
+
+		Assert.False(exception.FailureDetails?.IsNonRetriable ?? false);
+		_ = Assert.IsType<ConnectionException>(exception.InnerException);
+		Assert.Empty(server.Requests);
+	}
+
+	// A step that is cancelled while the service answers ends as cancelled, not as a failure of the step
+	[Fact]
+	public async Task Get_ACancellationWhileTheServiceAnswers_IsNotAFailureOfTheStep()
+	{
+		using CancellationTokenSource cancel = CancellationTokenSource.CreateLinkedTokenSource(Ct);
+		using LoopbackServer server = new((_, _) =>
+		{
+			cancel.Cancel();
+			return string.Empty;
+		});
+		await using ServiceProvider services = Services(server);
+
+		_ = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => services.GetRequiredService<IAzureOperationSteps>().GetAzureOperationV1Async(
+			new GetAzureOperationRequest { ConnectionName = "crm", OperationUrl = server.Address.AbsoluteUri + "operations/1" },
+			context: null,
+			cancel.Token));
+	}
+
 	// A base address without a last slash is a directory all the same
 	[Fact]
 	public async Task Get_BelowABaseAddressWithoutASlash_IsSent()
@@ -259,5 +298,11 @@ public sealed class AzureOperationStepTests
 	private sealed class FixedClock(DateTimeOffset now) : TimeProvider
 	{
 		public override DateTimeOffset GetUtcNow() => now;
+	}
+
+	private sealed class UnreadableSource : IConnectionSource
+	{
+		public ValueTask<ConnectionDefinition?> GetAsync(string name, CancellationToken cancellationToken) =>
+			ValueTask.FromException<ConnectionDefinition?>(new ConnectionException(name, ConnectionFailureReason.SecretUnavailable));
 	}
 }

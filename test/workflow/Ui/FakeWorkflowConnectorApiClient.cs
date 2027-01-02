@@ -16,6 +16,9 @@ public sealed class FakeWorkflowConnectorApiClient : IWorkflowConnectorApiClient
 	[SuppressMessage("Design", "CA1002:Do not expose generic lists", Justification = "Test-only fake; a test asserts against this list directly.")]
 	public List<string> Calls { get; } = [];
 
+	/// <summary>Gets what an operation waits for before it answers, by the operation of <see cref="Calls"/>.</summary>
+	public Dictionary<string, Task> Gates { get; } = new(StringComparer.Ordinal);
+
 	/// <summary>Gets or sets the answer of the list.</summary>
 	public ApiResponse<IReadOnlyList<WorkflowConnectorResponse>> ListResponse { get; set; } = FakeWorkflowApiClient.Ok<IReadOnlyList<WorkflowConnectorResponse>>([]);
 
@@ -92,8 +95,7 @@ public sealed class FakeWorkflowConnectorApiClient : IWorkflowConnectorApiClient
 		LastImport = await reader.ReadToEndAsync(cancellationToken).ConfigureAwait(false);
 		LastOperations.Clear();
 		LastOperations.AddRange(operations ?? []);
-		Calls.Add($"import:{taskHub}:{name}:{version}");
-		return ImportResponse;
+		return await Answer($"import:{taskHub}:{name}:{version}", ImportResponse).ConfigureAwait(false);
 	}
 
 	/// <inheritdoc/>
@@ -118,9 +120,15 @@ public sealed class FakeWorkflowConnectorApiClient : IWorkflowConnectorApiClient
 		return Answer($"test:{taskHub}:{name}:{version}:{operation}", TestResponse);
 	}
 
-	private Task<T> Answer<T>(string call, T answer)
+	private async Task<T> Answer<T>(string call, T answer)
 	{
 		Calls.Add(call);
-		return Task.FromResult(answer);
+
+		if (Gates.TryGetValue(call.Split(':')[0], out Task? gate))
+		{
+			await gate.ConfigureAwait(false);
+		}
+
+		return answer;
 	}
 }

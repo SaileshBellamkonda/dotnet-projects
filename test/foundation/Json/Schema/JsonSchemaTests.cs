@@ -159,11 +159,84 @@ public sealed class JsonSchemaTests
 	public void TryValidate_ManyItemsAgainstALongListOfValues_StopsAtTheWorkLimit()
 	{
 		string listed = "[" + string.Join(',', Enumerable.Range(0, 10_000)) + "]";
-		string items = "[" + string.Join(',', Enumerable.Repeat("10000.5", 1_000_000)) + "]";
+		// The last listed value, so that each item is listed and costs the whole list
+		string items = "[" + string.Join(',', Enumerable.Repeat("9999", 1_000_000)) + "]";
 
 		Assert.False(Schema($$$"""{"items":{"enum":{{{listed}}}}}""").TryValidate(Element(items), out JsonSchemaViolation? violation));
 
-		Assert.NotNull(violation);
+		Assert.Equal("[100]", violation.Path);
+		Assert.Contains("too large", violation.Rule, StringComparison.Ordinal);
+	}
+
+	// A near miss must not be taken for the keyword, or a rule of the schema would be left unchecked
+	[Theory]
+	[InlineData("type")]
+	[InlineData("properties")]
+	[InlineData("required")]
+	[InlineData("enum")]
+	[InlineData("items")]
+	[InlineData("additionalProperties")]
+	[InlineData("minLength")]
+	[InlineData("maxLength")]
+	[InlineData("minimum")]
+	[InlineData("maximum")]
+	[InlineData("title")]
+	[InlineData("description")]
+	[InlineData("writeOnly")]
+	public void TryParse_AKeywordThatOnlyResemblesASupportedOne_IsRefused(string keyword)
+		=> Assert.All(NearMisses(keyword), near =>
+		{
+			Assert.False(JsonSchema.TryParse(Element($$"""{"{{near}}":1}"""), out _, out JsonSchemaViolation? violation));
+			Assert.Equal(near, violation.Path);
+			Assert.Contains("not supported", violation.Rule, StringComparison.Ordinal);
+		});
+
+	[Theory]
+	[InlineData("object")]
+	[InlineData("array")]
+	[InlineData("string")]
+	[InlineData("number")]
+	[InlineData("integer")]
+	[InlineData("boolean")]
+	[InlineData("null")]
+	public void TryParse_ATypeNameThatOnlyResemblesASupportedOne_IsRefused(string type)
+		=> Assert.All(NearMisses(type), near =>
+		{
+			Assert.False(JsonSchema.TryParse(Element($$"""{"type":"{{near}}"}"""), out _, out JsonSchemaViolation? violation));
+			Assert.Equal("type", violation.Path);
+		});
+
+	[Theory]
+	[InlineData("""{"properties":{"\ud800":{}}}""")]
+	[InlineData("""{"type":"\ud800"}""")]
+	public void TryParse_ASchemaWithHalfASurrogatePair_IsRefused(string schema)
+	{
+		Assert.False(JsonSchema.TryParse(Element(schema), out _, out JsonSchemaViolation? violation));
+
+		Assert.Contains("not valid", violation.Rule, StringComparison.Ordinal);
+	}
+
+	[Theory]
+	[InlineData("""{"maxLength":1}""", "\"\\ud800\"")]
+	[InlineData("{}", """{"\ud800":1}""")]
+	public void TryValidate_AValueWithHalfASurrogatePair_IsRefused(string schema, string value)
+	{
+		Assert.False(Schema(schema).TryValidate(Element(value), out JsonSchemaViolation? violation));
+
+		Assert.Contains("not valid", violation.Rule, StringComparison.Ordinal);
+	}
+
+	// The word with the case of one letter changed, once for each letter
+	private static IEnumerable<string> NearMisses(string word)
+	{
+		ArgumentNullException.ThrowIfNull(word);
+
+		return Enumerable.Range(0, word.Length).Select(index =>
+		{
+			char[] near = word.ToCharArray();
+			near[index] = char.IsUpper(near[index]) ? char.ToLowerInvariant(near[index]) : char.ToUpperInvariant(near[index]);
+			return new string(near);
+		});
 	}
 
 	private static JsonElement Element(string json, int maxDepth = 64) => JsonElement.Parse(json, new JsonDocumentOptions { MaxDepth = maxDepth });
