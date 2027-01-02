@@ -156,7 +156,7 @@ public sealed class LogSearchApiClientTests
 	[Fact]
 	public async Task ExportClient_Registered_IsConfiguredAndReadsTheRunAsync()
 	{
-		using StubHandler stub = new("""{"sent":2,"more":false}""");
+		using StubHandler stub = new("""{"sent":2,"rejections":[],"tooLarge":[],"more":false}""");
 		ServiceCollection services = new();
 		services.AddLogMgmtExportApiClient(new Uri("https://logs.example.com"), static client => client.DefaultRequestHeaders.Add("X-Configured", "yes"))
 			.ConfigurePrimaryHttpMessageHandler(() => stub);
