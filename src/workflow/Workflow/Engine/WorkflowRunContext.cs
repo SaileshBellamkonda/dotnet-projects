@@ -33,6 +33,17 @@ public abstract class WorkflowRunContext
 	/// <remarks>Virtual with a default so that a context deriving from this class keeps compiling and has no key.</remarks>
 	public virtual string? FairnessKey => null;
 
+	/// <summary>Gets the name this run was started under, or <see langword="null"/> when the context does not know it.</summary>
+	/// <value>The scheduled name, which for a workflow registered by a prefix is the whole name and not the prefix.</value>
+	/// <remarks>Virtual with a default so that a context deriving from this class keeps compiling and has no name.</remarks>
+	public virtual string? Name => null;
+
+	/// <summary>Gets the version this run was started under, or <see langword="null"/> when it has none or the context does not know it.</summary>
+	/// <value>The scheduled version.</value>
+	/// <remarks>Virtual with a default so that a context deriving from this class keeps compiling and has no version.</remarks>
+	[SuppressMessage("Naming", "CA1721:Property names should not match get methods", Justification = "GetVersion asks for the version of one change in the code; this is the version of the run.")]
+	public virtual string? Version => null;
+
 	/// <summary>Gets the serializer this run uses for user payloads: step and sub-workflow inputs, event data, and the workflow's own input, output and custom status.</summary>
 	/// <remarks>
 	/// The engine's configured <see cref="IPayloadSerializer"/> (the one registered in dependency injection, else

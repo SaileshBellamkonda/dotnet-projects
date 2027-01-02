@@ -65,6 +65,37 @@ public interface IWorkflowWorkerBuilder
 	}
 
 	/// <summary>
+	/// Registers a workflow for every name that starts with a prefix and has no registration of its own name and version.
+	/// </summary>
+	/// <param name="prefix">The prefix of the workflow names, compared ordinally.</param>
+	/// <param name="factory">Resolves or constructs the workflow from a scoped <see cref="IServiceProvider"/> and the service key of the worker, which is <see langword="null"/> for an unkeyed one.</param>
+	/// <returns>This builder, for chaining.</returns>
+	/// <exception cref="ArgumentNullException">Thrown when <paramref name="prefix"/> or <paramref name="factory"/> is <see langword="null"/>.</exception>
+	/// <exception cref="ArgumentException">Thrown when <paramref name="prefix"/> is blank.</exception>
+	/// <exception cref="InvalidOperationException">Thrown when the prefix was registered before.</exception>
+	/// <exception cref="NotSupportedException">Thrown when the builder does not register prefixes.</exception>
+	/// <remarks>
+	/// <para>
+	/// A registration of the exact name and version wins over a prefix, and the longest matching prefix wins over a shorter one. The prefix applies to every version. The workflow reads which name and version it was
+	/// started with from <see cref="WorkflowRunContext.Name"/> and <see cref="WorkflowRunContext.Version"/>. Since a name is free text of the caller, the worker measures and traces such a run under the prefix.
+	/// A prefix is not published to the worker registry.
+	/// </para>
+	/// <para>
+	/// A worker of the same task hub that lacks the prefix cannot run such an instance: the work item is delivered again and the instance is failed after the worker's maximum of delivery attempts.
+	/// Upgrade every worker of a hub before starting workflows that only a prefix answers.
+	/// </para>
+	/// <para>
+	/// The default implementation throws, so a builder that only records or forwards registrations keeps compiling.
+	/// </para>
+	/// </remarks>
+	IWorkflowWorkerBuilder AddWorkflowPrefix(string prefix, Func<IServiceProvider, string?, WorkflowDefinition> factory)
+	{
+		ArgumentException.ThrowIfNullOrWhiteSpace(prefix);
+		ArgumentNullException.ThrowIfNull(factory);
+		throw new NotSupportedException($"{GetType().Name} does not register workflows by a name prefix.");
+	}
+
+	/// <summary>
 	/// Registers a step for every name that starts with a prefix and has no registration of its own name and version.
 	/// </summary>
 	/// <param name="prefix">The prefix of the step names, compared ordinally.</param>
