@@ -140,8 +140,20 @@ public sealed record RefactoringReport
 	public IReadOnlyList<UnknownProject> UnknownProjects { get; init; } = [];
 
 	/// <summary>
+	/// Gets how many entries of <see cref="UnknownProjects"/> were left out.
+	/// </summary>
+	/// <value>The count.</value>
+	public int OmittedUnknownProjects { get; init; }
+
+	/// <summary>
 	/// Gets what the workspace reported while loading.
 	/// </summary>
 	/// <value>The messages.</value>
 	public IReadOnlyList<string> Failures { get; init; } = [];
+
+	/// <summary>
+	/// Gets how many entries of <see cref="Failures"/> were left out.
+	/// </summary>
+	/// <value>The count.</value>
+	public int OmittedFailures { get; init; }
 }

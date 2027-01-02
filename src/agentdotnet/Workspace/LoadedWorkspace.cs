@@ -68,6 +68,26 @@ public sealed class LoadedWorkspace : IDisposable
 	public bool IsComplete => Failures.Count == 0 && UnknownProjects.Count == 0 && !_reachesOutside;
 
 	/// <summary>
+	/// Gets the commands that restore or build what the unknown projects miss, in the order to run them from the root.
+	/// </summary>
+	internal IReadOnlyList<string> Commands { get; init; } = [];
+
+	/// <summary>
+	/// Adds the commands that would complete the load to a sentence about what is missing.
+	/// </summary>
+	internal string WithCommands(string detail)
+	{
+		const int SHOWN = 5;
+		if (Commands.Count == 0)
+		{
+			return detail;
+		}
+
+		string more = Commands.Count > SHOWN ? $" ({Commands.Count - SHOWN} more are named with the unknown projects)" : string.Empty;
+		return $"{detail} To complete it, run: {string.Join("; ", Commands.Take(SHOWN))}{more}";
+	}
+
+	/// <summary>
 	/// Gets the MSBuild global properties of the load, so that projects are evaluated the same way again.
 	/// </summary>
 	internal IReadOnlyDictionary<string, string> Properties { get; }

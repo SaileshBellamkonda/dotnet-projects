@@ -112,7 +112,7 @@ public static class ImpactService
 		{
 			Status = status,
 			IsComplete = complete,
-			Detail = complete ? detail : detail is null ? PARTIAL : detail + " " + PARTIAL,
+			Detail = complete ? detail : detail is null ? workspace.WithCommands(PARTIAL) : detail + " " + workspace.WithCommands(PARTIAL),
 			WorkspaceRoot = request.Root,
 			UnknownProjects = [.. unknown.Take(request.MaxResults)],
 			OmittedUnknownProjects = Math.Max(0, unknown.Count - request.MaxResults),

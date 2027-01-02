@@ -11,5 +11,6 @@ loads, picks the symbol of a name and returns the capped report the `agentdotnet
 
 - Give the loader the workspace root. Paths outside it are refused, and results list no file outside it.
 - Register the installed MSBuild with `MSBuildLocator` once, before the first load.
-- Restore the projects first, and build the analyzer and generator projects that are used by reference.
+- Restore the projects first, and build the analyzer and generator projects that are used by reference. A report says
+  with which command.
 - Loading runs targets of the loaded repository, so load only code that may be built.

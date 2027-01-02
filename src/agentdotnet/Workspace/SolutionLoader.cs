@@ -6,6 +6,7 @@
 using System.Collections.Concurrent;
 
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.MSBuild;
 
 namespace GoldBull.AgentDotNet.Workspace;
@@ -24,11 +25,17 @@ namespace GoldBull.AgentDotNet.Workspace;
 /// </para>
 /// <para>
 /// The projects have to be restored, and analyzer and generator projects used by reference have to be built, or the
-/// projects that use them are reported as unknown.
+/// projects concerned are reported as unknown, with the command that restores or builds them.
+/// </para>
+/// <para>
+/// A repository may have a target that writes a build file which the evaluation of the project imports. A load that wrote
+/// such a file did not see it, so the solution is then opened a second time.
 /// </para>
 /// </remarks>
 public sealed class SolutionLoader
 {
+	private const string RESTORE = "dotnet restore ";
+
 	internal const string NOT_LOADED = "was not loaded";
 
 	internal const string NO_SOURCE_FILES = "has no source files";
@@ -101,6 +108,59 @@ public sealed class SolutionLoader
 		bool isProject = extension == ".CSPROJ";
 		IReadOnlyList<string> expected = isProject ? [fullPath] : SolutionProjects.Read(fullPath);
 
+		// File times are coarser than the clock.
+		DateTime started = DateTime.UtcNow - TimeSpan.FromSeconds(1);
+		(MSBuildWorkspace workspace, Solution solution, IReadOnlyList<string> failures) =
+			await OpenAsync(fullPath, isProject, cancellationToken).ConfigureAwait(false);
+		try
+		{
+			if (WroteBuildFiles(solution, started))
+			{
+				workspace.Dispose();
+				(workspace, solution, failures) = await OpenAsync(fullPath, isProject, cancellationToken).ConfigureAwait(false);
+			}
+
+			WorkspaceFiles files = new(_root);
+			bool reachesOutside = expected.Concat(solution.Projects.Select(static project => project.FilePath).OfType<string>())
+				.Any(project => !files.Contains(project));
+			Gap[] gaps = [.. FindUnknown(solution, expected, fullPath).Where(gap => files.Contains(gap.Project.Path))];
+			return new LoadedWorkspace(
+				workspace,
+				WithoutUnresolvedAnalyzers(solution),
+				_properties,
+				failures,
+				[.. gaps.Select(static gap => gap.Project).Distinct()],
+				files,
+				reachesOutside)
+			{
+				// A restore comes before the builds.
+				Commands =
+				[
+					.. gaps.Select(static gap => gap.Command)
+						.OfType<string>()
+						.Distinct(StringComparer.Ordinal)
+						.OrderBy(static command => !command.StartsWith(RESTORE, StringComparison.Ordinal))
+						.ThenBy(static command => command, StringComparer.Ordinal),
+				],
+			};
+		}
+		catch
+		{
+			workspace.Dispose();
+			throw;
+		}
+	}
+
+	private string ResolveWithinRoot(string path) =>
+		WorkspacePath.TryResolveWithin(_root, path, out string? fullPath)
+			? fullPath
+			: throw new ArgumentException($"'{path}' is outside the workspace '{_root}'.", nameof(path));
+
+	private async Task<(MSBuildWorkspace Workspace, Solution Solution, IReadOnlyList<string> Failures)> OpenAsync(
+		string fullPath,
+		bool isProject,
+		CancellationToken cancellationToken)
+	{
 		ConcurrentQueue<string> failures = new();
 		MSBuildWorkspace workspace = MSBuildWorkspace.Create(_properties);
 		try
@@ -117,18 +177,7 @@ public sealed class SolutionLoader
 			Solution solution = isProject
 				? (await workspace.OpenProjectAsync(fullPath, cancellationToken: cancellationToken).ConfigureAwait(false)).Solution
 				: await workspace.OpenSolutionAsync(fullPath, cancellationToken: cancellationToken).ConfigureAwait(false);
-
-			WorkspaceFiles files = new(_root);
-			bool reachesOutside = expected.Concat(solution.Projects.Select(static project => project.FilePath).OfType<string>())
-				.Any(project => !files.Contains(project));
-			return new LoadedWorkspace(
-				workspace,
-				solution,
-				_properties,
-				[.. failures],
-				[.. FindUnknown(solution, expected).Where(project => files.Contains(project.Path))],
-				files,
-				reachesOutside);
+			return (workspace, solution, [.. failures]);
 		}
 		catch
 		{
@@ -137,57 +186,147 @@ public sealed class SolutionLoader
 		}
 	}
 
-	private string ResolveWithinRoot(string path) =>
-		WorkspacePath.TryResolveWithin(_root, path, out string? fullPath)
-			? fullPath
-			: throw new ArgumentException($"'{path}' is outside the workspace '{_root}'.", nameof(path));
+	// Roslyn cannot hash such a reference and throws while it searches the projects that have one. The gaps name them.
+	private static Solution WithoutUnresolvedAnalyzers(Solution solution)
+	{
+		foreach (Project project in solution.Projects)
+		{
+			if (project.AnalyzerReferences.Any(static reference => reference is UnresolvedAnalyzerReference))
+			{
+				solution = solution.WithProjectAnalyzerReferences(
+					project.Id, project.AnalyzerReferences.Where(static reference => reference is not UnresolvedAnalyzerReference));
+			}
+		}
 
-	private static IReadOnlyList<UnknownProject> FindUnknown(Solution solution, IReadOnlyList<string> expected)
+		return solution;
+	}
+
+	// A restore writes the files of NuGet, so a load does not change them.
+	private static bool WroteBuildFiles(Solution solution, DateTime since) =>
+		solution.Projects
+			.SelectMany(static project => IntermediateFolders(project))
+			.Distinct(PathComparer)
+			.Where(Directory.Exists)
+			.SelectMany(static folder => Directory.EnumerateFiles(folder, "*.props").Concat(Directory.EnumerateFiles(folder, "*.targets")))
+			.Any(file => !file.Contains(".nuget.g.", StringComparison.OrdinalIgnoreCase) && File.GetLastWriteTimeUtc(file) >= since);
+
+	// The obj folder, and the folder of the intermediate assembly with those above it, as the layout can be another one.
+	private static IEnumerable<string> IntermediateFolders(Project project)
+	{
+		if (Path.GetDirectoryName(project.FilePath) is { } projectFolder)
+		{
+			yield return Path.Combine(projectFolder, "obj");
+		}
+
+		string? folder = Path.GetDirectoryName(project.CompilationOutputInfo.AssemblyPath);
+		for (int level = 0; level < 4 && !string.IsNullOrEmpty(folder); level++)
+		{
+			yield return folder;
+			folder = Path.GetDirectoryName(folder);
+		}
+	}
+
+	private IEnumerable<Gap> FindUnknown(Solution solution, IReadOnlyList<string> expected, string loadedPath)
 	{
 		HashSet<string> loaded = new(solution.Projects.Select(static project => project.FilePath).OfType<string>(), PathComparer);
-		List<UnknownProject> unknown =
+		List<Gap> unknown =
 		[
-			.. expected.Where(path => !loaded.Contains(path)).Select(static path => new UnknownProject(path, NOT_LOADED)),
+			.. expected.Where(path => !loaded.Contains(path)).Select(static path => new Gap(new UnknownProject(path, NOT_LOADED), null)),
 		];
 
+		string restore = $"{RESTORE}\"{Relative(loadedPath)}\"";
 		foreach (Project project in solution.Projects)
 		{
 			string path = project.FilePath ?? project.Name;
-			unknown.AddRange(FindGaps(solution, project).Select(reason => new UnknownProject(path, reason)));
+			unknown.AddRange(FindGaps(solution, project, restore).Select(gap => new Gap(new UnknownProject(path, gap.Reason), gap.Command)));
 		}
 
-		return [.. unknown.Distinct().OrderBy(static project => project.Path, PathComparer).ThenBy(static project => project.Reason, StringComparer.Ordinal)];
+		return unknown.OrderBy(static gap => gap.Project.Path, PathComparer).ThenBy(static gap => gap.Project.Reason, StringComparer.Ordinal);
 	}
 
-	private static IEnumerable<string> FindGaps(Solution solution, Project project)
+	private IEnumerable<(string Reason, string? Command)> FindGaps(Solution solution, Project project, string restore)
 	{
 		if (project.DocumentIds.Count == 0)
 		{
-			yield return NO_SOURCE_FILES;
+			yield return (NO_SOURCE_FILES, null);
 		}
 
 		if (project.MetadataReferences.Count == 0)
 		{
-			yield return "has no references; is it restored?";
+			yield return ("has no references; is it restored?", null);
+		}
+
+		// The workspace loads a project that is not restored without the packages and the indirect references.
+		if (IsNotRestored(project))
+		{
+			yield return ($"is not restored; restore with: {restore}", restore);
 		}
 
 		if (project.AllProjectReferences.Any(reference => !solution.ContainsProject(reference.ProjectId)))
 		{
-			yield return "references a project that was not loaded";
+			yield return ("references a project that was not loaded", null);
 		}
 
 		foreach (UnresolvedMetadataReference reference in project.MetadataReferences.OfType<UnresolvedMetadataReference>())
 		{
-			yield return $"has an unresolved reference: {reference.Reference}";
+			yield return ($"has an unresolved reference: {reference.Reference}", null);
 		}
 
 		// The workspace keeps the reference to an analyzer that is not built and reports nothing about it.
 		foreach (string file in project.AnalyzerReferences.Select(static reference => reference.FullPath).OfType<string>())
 		{
-			if (!File.Exists(file))
+			if (File.Exists(file))
 			{
-				yield return $"uses an analyzer that is not built: {file}";
+				continue;
 			}
+
+			string reason = $"uses an analyzer that is not built: {file}";
+			if (FindProjectOf(solution, file) is not { } source)
+			{
+				yield return (reason, null);
+				continue;
+			}
+
+			string configuration = _properties.GetValueOrDefault("Configuration", "Debug");
+			string command = $"dotnet build \"{Relative(source)}\" -c {configuration}";
+			yield return ($"{reason}; build it with: {command}", command);
 		}
 	}
+
+	private static bool IsNotRestored(Project project) =>
+		project.FilePath is { } path
+		&& File.Exists(path)
+		&& File.ReadAllText(path).Contains("Sdk=", StringComparison.Ordinal)
+		&& !IntermediateFolders(project).Any(static folder => File.Exists(Path.Combine(folder, "project.assets.json")));
+
+	// The project that builds an assembly of the workspace: one of that name, or else the one of a folder above the file.
+	private string? FindProjectOf(Solution solution, string assembly)
+	{
+		if (!WorkspacePath.TryResolveWithin(_root, assembly, out _))
+		{
+			return null;
+		}
+
+		string name = Path.GetFileNameWithoutExtension(assembly);
+		if (solution.Projects.FirstOrDefault(project => PathComparer.Equals(project.AssemblyName, name))?.FilePath is { } loaded)
+		{
+			return loaded;
+		}
+
+		for (string? folder = Path.GetDirectoryName(assembly);
+			folder is not null && WorkspacePath.TryResolveWithin(_root, folder, out _);
+			folder = Path.GetDirectoryName(folder))
+		{
+			if (Directory.Exists(folder) && Directory.GetFiles(folder, "*.csproj") is [string only])
+			{
+				return only;
+			}
+		}
+
+		return null;
+	}
+
+	private string Relative(string path) => Path.GetRelativePath(_root, path).Replace('\\', '/');
+
+	private sealed record Gap(UnknownProject Project, string? Command);
 }

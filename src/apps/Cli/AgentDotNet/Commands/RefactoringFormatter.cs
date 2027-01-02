@@ -57,10 +57,13 @@ internal static class RefactoringFormatter
 			output.WriteLine($"unknown: {Relative(report, project.Path)}: {project.Reason.ReplaceLineEndings(" ")}");
 		}
 
+		CheckFormatter.Omitted(output, "unknown projects", report.OmittedUnknownProjects);
 		foreach (string failure in report.Failures)
 		{
 			output.WriteLine("failure: " + failure.ReplaceLineEndings(" "));
 		}
+
+		CheckFormatter.Omitted(output, "failures", report.OmittedFailures);
 
 		if (report.Status == RefactoringStatus.Previewed)
 		{

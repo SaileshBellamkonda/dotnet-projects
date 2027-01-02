@@ -221,6 +221,50 @@ public sealed class RefactoringServiceTests : IDisposable
 		}
 	}
 
+	[Fact]
+	public async Task RenameAsync_BuildFileWrittenWhileLoading_ListsEveryUseAlsoTheFirstTime()
+	{
+		// The target writes the global using that Host needs, after the project that imports the file is evaluated.
+		_solution.Write(
+			"Directory.Build.props",
+			"<Project><Import Project=\"$(MSBuildProjectDirectory)/obj/Late.g.props\" Condition=\"Exists('$(MSBuildProjectDirectory)/obj/Late.g.props')\" /></Project>");
+		_solution.Write(
+			"Directory.Build.targets",
+			"<Project><Target Name=\"WriteLate\" BeforeTargets=\"PrepareForBuild\" Condition=\"'$(MSBuildProjectName)' == 'App'\">"
+			+ "<WriteLinesToFile File=\"$(MSBuildProjectDirectory)/obj/Late.g.props\" Overwrite=\"true\" WriteOnlyWhenDifferent=\"true\" "
+			+ "Lines=\"&lt;Project&gt;&lt;ItemGroup&gt;&lt;Using Include=&quot;Lib&quot; /&gt;&lt;/ItemGroup&gt;&lt;/Project&gt;\" /></Target></Project>");
+		_solution.AddProject("Gen");
+		_solution.AddProject("Lib");
+		_solution.Write("Lib/Engine.cs", ENGINE);
+		_solution.AddProject(
+			"App",
+			"<ProjectReference Include=\"../Lib/Lib.csproj\" /><ProjectReference Include=\"../Gen/Gen.csproj\" OutputItemType=\"Analyzer\" ReferenceOutputAssembly=\"false\" />");
+		_solution.Write("App/Host.cs", HOST.Replace("Lib.Engine", "Engine", StringComparison.Ordinal));
+		string solution = _solution.AddSolution("Gen", "Lib", "App");
+		await _solution.RestoreAsync(solution, TestContext.Current.CancellationToken).ConfigureAwait(true);
+
+		RefactoringReport first = await RefactoringService.RenameAsync(Rename(solution, "Engine.Run", "Execute"), TestContext.Current.CancellationToken);
+		RefactoringReport second = await RefactoringService.RenameAsync(Rename(solution, "Engine.Run", "Execute"), TestContext.Current.CancellationToken);
+
+		Assert.Equal(2, first.Files.Count);
+		Assert.Equal(first.PreviewId, second.PreviewId);
+		Assert.False(first.IsComplete);
+		Assert.Contains("dotnet build \"Gen/Gen.csproj\" -c Debug", first.Detail, StringComparison.Ordinal);
+	}
+
+	[Fact]
+	public async Task RenameAsync_NotRestored_SaysHowToRestore()
+	{
+		_solution.AddProject("Lib");
+		_solution.Write("Lib/Engine.cs", ENGINE);
+		string solution = _solution.AddSolution("Lib");
+
+		RefactoringReport report = await RefactoringService.RenameAsync(Rename(solution, "Engine.Run", "Execute"), TestContext.Current.CancellationToken);
+
+		Assert.False(report.IsComplete);
+		Assert.Contains("dotnet restore \"All.slnx\"", report.Detail, StringComparison.Ordinal);
+	}
+
 	private async Task<string> CreateAsync(string engine, string host)
 	{
 		_solution.AddProject("Lib");

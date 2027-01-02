@@ -246,15 +246,18 @@ public static class RefactoringService
 			.. workspace.UnknownProjects.Concat(broken ?? []).OrderBy(static project => project.Path, SolutionLoader.PathComparer),
 		];
 		bool complete = workspace.IsComplete && unknown.Length == 0 && (warnings is null || warnings.Count == 0);
+		string partial = workspace.WithCommands(PARTIAL);
 		return new()
 		{
 			Status = status,
 			IsComplete = complete,
-			Detail = complete ? detail : detail is null ? PARTIAL : detail + " " + PARTIAL,
+			Detail = complete ? detail : detail is null ? partial : detail + " " + partial,
 			WorkspaceRoot = root,
 			Warnings = warnings ?? [],
 			UnknownProjects = [.. unknown.Take(request.MaxResults)],
+			OmittedUnknownProjects = Math.Max(0, unknown.Length - request.MaxResults),
 			Failures = [.. workspace.Failures.Take(request.MaxResults)],
+			OmittedFailures = Math.Max(0, workspace.Failures.Count - request.MaxResults),
 		};
 	}
 
