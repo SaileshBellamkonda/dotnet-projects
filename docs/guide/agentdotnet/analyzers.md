@@ -5,6 +5,7 @@
 | Rule | Reports | Applies to |
 |---|---|---|
 | [GBAG001](#gbag001-undeclared-effect) | an effect that a declaration does not list | code that declares effects |
+| [GBAG002](#list-the-effects-of-other-apis) | a line of an effect catalogue that cannot be read | projects with a catalogue |
 | [GBAG101](#gbag101-fire-and-forget-task) | a task that is neither awaited nor handed on | all code |
 | [GBAG102](#gbag102-escaping-task-scope) | a `TaskScope` that can be used after its block | code that uses `TaskScope` |
 | [GBAG103](#gbag103-dropped-ownership) | a disposable whose declared ownership is dropped | code that declares ownership |
@@ -14,10 +15,10 @@ A build without findings does not prove that code is free of these problems: eac
 below.
 
 You can declare what a member or a type is allowed to touch, such as a database or the clock. The analyzer reports code
-in it that directly uses something the declaration does not list.
+in it that uses something the declaration does not list, directly or through a member that declares it.
 
-The effect check is opt-in and covers direct use only. It looks at the code that carries a declaration and does not follow
-calls, so a build without findings proves nothing about what the code does.
+The effect check is opt-in. It looks at the code that carries a declaration and trusts what other members declare, so a
+build without findings proves nothing about what the code does. See [what it cannot see](#what-the-effect-check-cannot-see).
 
 ## Install
 
@@ -81,6 +82,60 @@ A warning. Combine the kinds a member needs with `|`.
 - `Environment.NewLine` is not reported, and the tick count is `Clock` only.
 - `nameof` mentions a member without using it.
 - The list is what is recognised, not every way to reach outside.
+
+### Calls
+
+Using a member that declares effects has those effects: calling it, constructing with it, naming it as a method group,
+reading or writing its property. The declaration is found as above, in source or in a referenced assembly.
+
+```csharp
+[Effects(EffectKinds.Network)]
+public void Send() { }
+
+[Effects(EffectKinds.None)]
+public void Run() => Send();    // GBAG001: 'Orders.Send' has the effect Network
+```
+
+- A property counts the accessor that runs: writing it does not count what only the getter declares.
+- A virtual or interface call uses the declaration of the member the compiler binds. Overrides and implementations are
+  not consulted.
+- A member that declares `EffectKinds.Unknown` needs `Unknown` in the caller too.
+- A member with no declaration, and not in a catalogue, counts as having no effect.
+
+### List the effects of other APIs
+
+For a library without declarations, add an additional file named `EffectCatalog.txt`, or `EffectCatalog.<name>.txt`:
+
+```xml
+<ItemGroup>
+    <AdditionalFiles Include="EffectCatalog.txt" />
+</ItemGroup>
+```
+
+Each line is the documentation comment id of a type, method or property, a semicolon and the kinds:
+
+```text
+# The mail vendor
+M:Vendor.Mail.Client.Send(System.String);Network
+T:Vendor.Storage.Store;Database,FileSystem
+```
+
+A type entry covers the members it declares and those of its nested types. Entries add to what is declared or
+recognised; they cannot take an effect away. A line that cannot be read is reported as GBAG002 and adds nothing.
+
+### Add the missing kind
+
+The code fix for GBAG001 adds the missing kinds to the declaration that applies, on the member or on the type, and keeps
+the kinds already there. Fixing all occurrences merges the kinds of each declaration.
+
+### What the effect check cannot see
+
+- Code without a declaration, and members that neither declare effects nor are listed or recognised.
+- What a delegate, event or lambda passed in from elsewhere does when called. A lambda written in a member is checked as
+  part of that member.
+- Overrides and implementations behind a virtual or interface call.
+- Reflection, `dynamic` and native code.
+- Calls the compiler writes for you: operators, conversions, `foreach`, `using` and interpolation.
 
 ## TaskScope
 
