@@ -59,6 +59,32 @@ public sealed class HookCommandTests : IDisposable
 		Assert.Empty(output);
 	}
 
+	[Fact]
+	public async Task RunAsync_WorkTreeInUse_ReportsThatNothingWasChecked()
+	{
+		await CreateProjectAsync();
+		await WriteAsync("Code.cs", "public static class LibType { public static int Broken() => missing; }\n");
+		string folder = Directory.CreateDirectory(Path.Join(_root, "obj", "agentdotnet")).FullName;
+		string path = Path.Join(folder, "build.lock");
+
+		// Named as held by the starting command, so that the hook does not wait.
+		using FileStream held = new(path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+		string? before = Environment.GetEnvironmentVariable("AGENTDOTNET_HELD_LOCKS");
+		Environment.SetEnvironmentVariable("AGENTDOTNET_HELD_LOCKS", path);
+		try
+		{
+			(int exitCode, string output) = await RunToolAsync(Input(false), "hook", "stop", "Sample.slnx", $"--state-folder={Path.Join(_root, "obj", "state")}");
+
+			Assert.Equal(ToolExitCodes.CLEAN, exitCode);
+			using JsonDocument notice = JsonDocument.Parse(output);
+			Assert.Contains("not run", notice.RootElement.GetProperty("systemMessage").GetString(), StringComparison.Ordinal);
+		}
+		finally
+		{
+			Environment.SetEnvironmentVariable("AGENTDOTNET_HELD_LOCKS", before);
+		}
+	}
+
 	[Theory]
 	[InlineData(false)]
 	[InlineData(true)]

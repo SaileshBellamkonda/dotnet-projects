@@ -6,6 +6,7 @@
 using System.Globalization;
 using System.Text.Json;
 
+using GoldBull.AgentDotNet.Execution.Build;
 using GoldBull.AgentDotNet.Execution.Changes;
 using GoldBull.AgentDotNet.Execution.Check;
 using GoldBull.AgentDotNet.Execution.Coverage;
@@ -64,6 +65,22 @@ public sealed class MutantCheck
 			return NotRun(problem!, root);
 		}
 
+		// The tool rewrites assemblies on disk, so nothing that builds or tests may be beside it.
+		using WorkTreeLock gate = await WorkTreeLock.AcquireAsync(root, request.Settings, cancellationToken).ConfigureAwait(false);
+		if (gate.Failure is not null)
+		{
+			return NotRun(gate.Failure, root);
+		}
+
+		if (gate.Waited)
+		{
+			changes = await _changes.ReadAsync(directory, request.BaseRef, cancellationToken).ConfigureAwait(false);
+			if (!changes.Succeeded)
+			{
+				return NotRun(changes.Failure);
+			}
+		}
+
 		ProjectMap map = ProjectMap.Load(solution, root, cancellationToken);
 		CheckOutcome outcome = map.IsComplete ? CheckOutcome.Clean : CheckOutcome.Unknown;
 		string? detail = map.IsComplete ? null : "Some projects could not be evaluated, so not every changed file may be mutated.";
@@ -87,13 +104,6 @@ public sealed class MutantCheck
 				Detail = detail ?? "No C# file outside the test projects changed, so no mutant was tested.",
 				WorkspaceRoot = root,
 			};
-		}
-
-		// The tool rewrites assemblies on disk, so no test run, build of a check or coverage map may be beside it.
-		using IDisposable? held = new CoverageMapStore(root).Lock(exclusive: true);
-		if (held is null)
-		{
-			return NotRun("Tests of this workspace are running, or the lock below obj/agentdotnet cannot be made, so no mutant was tested.", root);
 		}
 
 		string state = Path.Join(request.StateFolder ?? CheckService.DefaultStateFolder(solution, request.Settings.Configuration), "mutants");

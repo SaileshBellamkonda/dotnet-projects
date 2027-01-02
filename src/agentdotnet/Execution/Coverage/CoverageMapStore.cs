@@ -41,7 +41,8 @@ internal sealed class CoverageMapStore(string root)
 	public void Save(string project, string configuration, CoverageMap map)
 	{
 		string path = MapPath(project, configuration);
-		Prepare(Path.GetDirectoryName(path)!);
+		_ = PrepareFolder(root);
+		Directory.CreateDirectory(Path.GetDirectoryName(path)!);
 		string temporary = path + ".tmp";
 		File.WriteAllBytes(temporary, JsonSerializer.SerializeToUtf8Bytes(map, CoverageJsonContext.Default.CoverageMap));
 		File.Move(temporary, path, true);
@@ -56,32 +57,6 @@ internal sealed class CoverageMapStore(string root)
 		}
 	}
 
-	/// <summary>
-	/// Takes the lock of the build outputs. A coverage run rewrites assemblies on disk, so it must be alone; test runs
-	/// share the lock.
-	/// </summary>
-	/// <returns>The lock, or <see langword="null"/> when a run that excludes this one holds it, or it cannot be made.</returns>
-	public IDisposable? Lock(bool exclusive)
-	{
-		string path = Path.Join(_folder, "outputs.lock");
-		try
-		{
-			Prepare(_folder);
-			if (!File.Exists(path))
-			{
-				using FileStream created = new(path, FileMode.OpenOrCreate, FileAccess.Write, FileShare.ReadWrite);
-			}
-
-			return exclusive
-				? new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None)
-				: new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
-		}
-		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-		{
-			return null;
-		}
-	}
-
 	private string MapPath(string project, string configuration)
 	{
 		string name = Path.GetRelativePath(root, project).Replace('\\', '/');
@@ -89,14 +64,28 @@ internal sealed class CoverageMapStore(string root)
 		return Path.Join(_folder, "coverage", $"{Path.GetFileNameWithoutExtension(project)}-{key}.json");
 	}
 
-	// The folder ignores itself, so that a map is never a change of a workspace that does not ignore obj.
-	private void Prepare(string folder)
+	/// <summary>
+	/// Makes the folder of the tool below <c>obj</c> of the workspace. It ignores itself, so that a map or a lock is never a
+	/// change of a workspace that does not ignore obj.
+	/// </summary>
+	/// <returns>The folder path.</returns>
+	public static string PrepareFolder(string root)
 	{
+		string folder = Path.Join(root, "obj", "agentdotnet");
 		Directory.CreateDirectory(folder);
-		string ignore = Path.Join(_folder, ".gitignore");
+		string ignore = Path.Join(folder, ".gitignore");
 		if (!File.Exists(ignore))
 		{
-			File.WriteAllText(ignore, "*\n");
+			try
+			{
+				File.WriteAllText(ignore, "*\n");
+			}
+			catch (IOException) when (File.Exists(ignore))
+			{
+				// Another command is writing the same text.
+			}
 		}
+
+		return folder;
 	}
 }

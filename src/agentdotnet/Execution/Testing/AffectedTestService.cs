@@ -51,9 +51,15 @@ public sealed class AffectedTestService
 	/// <returns>A <see cref="Task{TResult}"/> that returns the report.</returns>
 	/// <exception cref="ArgumentNullException">Thrown when <paramref name="request"/> is <see langword="null"/>.</exception>
 	/// <exception cref="OperationCanceledException">Thrown when <paramref name="cancellationToken"/> is cancelled.</exception>
-	public async Task<AffectedTestReport> RunAsync(AffectedTestRequest request, CancellationToken cancellationToken = default)
+	public Task<AffectedTestReport> RunAsync(AffectedTestRequest request, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(request);
+		return RunAsync(request, false, cancellationToken);
+	}
+
+	// A caller that holds the lock of the work tree says so, because the lock is not reentrant.
+	internal async Task<AffectedTestReport> RunAsync(AffectedTestRequest request, bool locked, CancellationToken cancellationToken)
+	{
 
 		GitChangeResult changes = await _changes.ReadAsync(request.Directory, request.BaseRef, cancellationToken).ConfigureAwait(false);
 		if (!changes.Succeeded)
@@ -65,6 +71,23 @@ public sealed class AffectedTestService
 		if (CheckService.FindSolution(request.Directory, request.SolutionPath, root, out string? problem) is not string solution)
 		{
 			return NotRun(problem!, root);
+		}
+
+		using WorkTreeLock gate = locked
+			? WorkTreeLock.None
+			: await WorkTreeLock.AcquireAsync(root, request.Settings, cancellationToken).ConfigureAwait(false);
+		if (gate.Failure is not null)
+		{
+			return NotRun(gate.Failure, root);
+		}
+
+		if (gate.Waited)
+		{
+			changes = await _changes.ReadAsync(request.Directory, request.BaseRef, cancellationToken).ConfigureAwait(false);
+			if (!changes.Succeeded)
+			{
+				return NotRun(changes.Failure, root);
+			}
 		}
 
 		string state = Path.Join(request.StateFolder ?? CheckService.DefaultStateFolder(solution, request.Settings.Configuration), "test");
@@ -137,15 +160,15 @@ public sealed class AffectedTestService
 
 		root = WorkspacePath.Resolve(Path.GetFullPath(root), Path.GetFullPath(root));
 		string state = Path.Join(request.StateFolder ?? CheckService.DefaultStateFolder(solution, request.Settings.Configuration), "map");
+		using WorkTreeLock gate = await WorkTreeLock.AcquireAsync(root, request.Settings, cancellationToken).ConfigureAwait(false);
+		if (gate.Failure is not null)
+		{
+			return NotRun(gate.Failure, root);
+		}
+
 		if (await RestoreAsync(request.Settings, solution, state, cancellationToken).ConfigureAwait(false) is string failure)
 		{
 			return NotRun(failure, root);
-		}
-
-		using IDisposable? held = new CoverageMapStore(root).Lock(exclusive: true);
-		if (held is null)
-		{
-			return NotRun("Tests of this workspace are running, or the lock below obj/agentdotnet cannot be made, so no map was built.", root);
 		}
 
 		ProjectMap map = ProjectMap.Load(Path.GetFullPath(solution, root), root, false, cancellationToken);
@@ -247,12 +270,6 @@ public sealed class AffectedTestService
 		if (request.ListOnly)
 		{
 			return report;
-		}
-
-		using IDisposable? held = new CoverageMapStore(report.WorkspaceRoot!).Lock(exclusive: false);
-		if (held is null)
-		{
-			return report with { Outcome = CheckOutcome.NotRun, Detail = "A coverage map is being built, which rewrites build outputs, or the lock below obj/agentdotnet cannot be made, so no test was run." };
 		}
 
 		if (await BuildAsync(request, solution, report.WorkspaceRoot!, state, selection, cancellationToken).ConfigureAwait(false) is CheckReport build)

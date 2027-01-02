@@ -30,6 +30,7 @@ internal sealed class VerifyCommand(VerifyService service, ApiCheck api, MutantC
 				CommandPrefix = settings.Prefix ?? [],
 				MaxParallelism = settings.MaxParallelism,
 				Configuration = settings.Configuration,
+				Notice = output.WriteError,
 			},
 		};
 		VerifyReport report = await service.RunAsync(request, cancellationToken).ConfigureAwait(false);

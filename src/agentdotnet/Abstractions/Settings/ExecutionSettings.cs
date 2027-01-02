@@ -46,6 +46,23 @@ public sealed record ExecutionSettings
 		}
 	}
 
+	/// <summary>Gets how long to wait while another command is working on the same work tree.</summary>
+	/// <value>The wait, zero or more; 30 minutes by default. A command that waited this long does not run.</value>
+	/// <exception cref="ArgumentOutOfRangeException">Thrown when the value is negative.</exception>
+	public TimeSpan LockWait
+	{
+		get;
+		init
+		{
+			ArgumentOutOfRangeException.ThrowIfLessThan(value, TimeSpan.Zero, nameof(value));
+			field = value;
+		}
+	} = TimeSpan.FromMinutes(30);
+
+	/// <summary>Gets what is told that a command waits for another one.</summary>
+	/// <value>The receiver of one line of text, or <see langword="null"/> to wait silently.</value>
+	public Action<string>? Notice { get; init; }
+
 	/// <summary>Gets the files that select no test when they change.</summary>
 	/// <value>
 	/// Globs relative to the workspace root. The default holds Markdown files, the <c>.github</c> and <c>.vscode</c>

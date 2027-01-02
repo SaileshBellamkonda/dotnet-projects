@@ -31,6 +31,8 @@ internal sealed class McpCommand : AsyncCommand<McpSettings>
 				MaxParallelism = settings.MaxParallelism,
 				Configuration = settings.Configuration,
 				ExcludedTraits = settings.ExcludedTraits ?? [],
+				// Standard output carries the protocol.
+				Notice = static message => Console.Error.WriteLine("agentdotnet: " + message),
 			},
 		};
 

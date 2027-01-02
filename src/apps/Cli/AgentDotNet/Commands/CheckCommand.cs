@@ -27,6 +27,7 @@ internal sealed class CheckCommand(CheckService service, CommandOutput output) :
 				CommandPrefix = settings.Prefix ?? [],
 				MaxParallelism = settings.MaxParallelism,
 				Configuration = settings.Configuration,
+				Notice = output.WriteError,
 			},
 		};
 		CheckReport report = await service.CheckAsync(request, cancellationToken).ConfigureAwait(false);

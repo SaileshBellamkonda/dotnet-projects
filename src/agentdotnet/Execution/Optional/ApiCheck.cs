@@ -5,6 +5,7 @@
 
 using System.Text.Json;
 
+using GoldBull.AgentDotNet.Execution.Build;
 using GoldBull.AgentDotNet.Execution.Changes;
 using GoldBull.AgentDotNet.Execution.Check;
 using GoldBull.AgentDotNet.Execution.Coverage;
@@ -65,6 +66,22 @@ public sealed class ApiCheck
 			return NotRun(request, problem!, root);
 		}
 
+		// The checkout of the baseline, its builds and their logs are shared with other commands.
+		using WorkTreeLock gate = await WorkTreeLock.AcquireAsync(root, request.Settings, cancellationToken).ConfigureAwait(false);
+		if (gate.Failure is not null)
+		{
+			return NotRun(request, gate.Failure, root);
+		}
+
+		if (gate.Waited)
+		{
+			changes = await _changes.ReadAsync(directory, request.BaselineRef, cancellationToken).ConfigureAwait(false);
+			if (!changes.Succeeded)
+			{
+				return NotRun(request, changes.Failure, root);
+			}
+		}
+
 		ProjectMap map = ProjectMap.Load(solution, root, cancellationToken);
 		AffectedProjects affected = map.Analyze(changes.Files);
 		bool everything = changes.Files.Any(static change => BuildWideFiles.Contains(change.Path));
@@ -103,14 +120,6 @@ public sealed class ApiCheck
 		if (checkout is null)
 		{
 			return NotRun(request, failure!, root);
-		}
-
-		// The build writes outputs that a mutation run or a coverage map must not rewrite meanwhile.
-		using IDisposable? held = new CoverageMapStore(root).Lock(exclusive: false);
-		if (held is null)
-		{
-			checkout.Dispose();
-			return NotRun(request, "A mutation run or a coverage map is rewriting build outputs, or the lock below obj/agentdotnet cannot be made, so no API was compared.", root);
 		}
 
 		using (checkout)

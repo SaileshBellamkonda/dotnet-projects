@@ -251,8 +251,7 @@ dotnet tool install Microsoft.DotNet.ApiCompat.Tool --version 10.0.405
 - The check costs a build of each changed library, and of what it references, twice: as it is and as it was. The baseline
   build starts from nothing and restores its packages.
 - A library that is no library any more, because it is now an executable or a test project, counts as a break.
-- A build that fails, or a tool that is not restored, is reported as not run, with the log. So is a comparison while a
-  mutation run or a coverage map is rewriting build outputs.
+- A build that fails, or a tool that is not restored, is reported as not run, with the log.
 
 ### Mutation check
 
@@ -391,6 +390,20 @@ Serves the [MCP server](mcp.md) until the client closes it. It takes `--director
 `--max-parallelism`, `-c`, `--max-diagnostics` and `--exclude-trait`, and refuses `--base` and `--json`. The exit code is
 0 when the client closed the connection.
 
+## One command at a time
+
+`check`, `test`, `verify`, `hook stop` and the MCP tools that build or test take one lock for each git work tree,
+`obj/agentdotnet/build.lock`, because they share build logs, build records and build outputs. A second command says on
+standard error that it waits, and starts when the first one ends. It then reads the changes again. `check` with nothing
+changed does not wait.
+
+A command waits for at most 30 minutes, and `hook stop` for 60 seconds, then it ends as not run. A command that the
+holder of the lock started itself, such as one called by a test, ends as not run at once. The operating system releases
+the lock of a process that crashed or was killed, so a leftover lock file blocks nothing.
+
+The lock covers this tool only. A `dotnet build` or an IDE that writes the same `obj` folders at the same time can still
+spoil a result.
+
 ## Output limits
 
 | What | Limit |
@@ -413,8 +426,7 @@ the output usually says how much. The [MCP server](mcp.md#limits) has its own li
 ## Logs and secrets
 
 Build records, logs and test results are kept in a folder per solution and configuration below your local application
-data folder, or in `--state-folder`. The output names the log when a result is not clean. Do not run two commands on the
-same work tree at the same time.
+data folder, or in `--state-folder`. The output names the log when a result is not clean.
 
 Secrets of known shapes are redacted from the output. This is a filter, not a guarantee, and the log files, reports and
 traces on disk hold what the build and the tests wrote.

@@ -170,6 +170,57 @@ public sealed class CheckServiceTests : IAsyncLifetime
 		Assert.Equal(CheckOutcome.NotRun, report.Diagnostics.Outcome);
 	}
 
+	[Fact]
+	public async Task CheckAsync_WorkTreeInUse_WaitsWithoutWritingAndThenChecksTheCurrentTree()
+	{
+		_repository.WriteFile("public static class LibType { } // changed\n", "Lib", "Code.cs");
+		TaskCompletionSource waiting = new(TaskCreationOptions.RunContinuationsAsynchronously);
+		CheckRequest request = new()
+		{
+			Directory = _repository.Root,
+			StateFolder = _fake.File("state"),
+			Settings = new ExecutionSettings
+			{
+				CommandPrefix = _fake.Write("exit 0", "exit /b 0"),
+				Notice = _ => waiting.TrySetResult(),
+			},
+		};
+		Task<CheckReport> check;
+		using (WorkTreeLock held = await WorkTreeLock.AcquireAsync(_repository.Root, new ExecutionSettings(), TestContext.Current.CancellationToken).ConfigureAwait(true))
+		{
+			Assert.Null(held.Failure);
+			check = new CheckService().CheckAsync(request, TestContext.Current.CancellationToken);
+
+			await waiting.Task.WaitAsync(TimeSpan.FromMinutes(1), TestContext.Current.CancellationToken);
+
+			Assert.False(check.IsCompleted);
+			Assert.False(Directory.Exists(_fake.File("state")));
+			_repository.WriteFile("public static class OtherType { } // changed\n", "Other", "Code.cs");
+		}
+
+		Assert.Equal(2, (await check.ConfigureAwait(true)).CheckedProjects);
+	}
+
+	[Fact]
+	public async Task CheckAsync_WorkTreeStillInUseAfterTheWait_IsNotRun()
+	{
+		_repository.WriteFile("public static class LibType { } // changed\n", "Lib", "Code.cs");
+		using WorkTreeLock held = await WorkTreeLock.AcquireAsync(_repository.Root, new ExecutionSettings(), TestContext.Current.CancellationToken);
+
+		CheckReport report = await new CheckService().CheckAsync(
+			new CheckRequest
+			{
+				Directory = _repository.Root,
+				StateFolder = _fake.File("state"),
+				Settings = new ExecutionSettings { LockWait = TimeSpan.Zero },
+			},
+			TestContext.Current.CancellationToken);
+
+		Assert.Equal(CheckOutcome.NotRun, report.Diagnostics.Outcome);
+		Assert.Contains("still working on this work tree", report.Diagnostics.Detail, StringComparison.Ordinal);
+		Assert.False(Directory.Exists(_fake.File("state")));
+	}
+
 	private Task<CheckReport> CheckAsync(IReadOnlyList<string>? prefix = null)
 	{
 		CheckRequest request = new()

@@ -57,7 +57,9 @@ uncommitted changes only: work that Claude committed is not seen.
 `--prefix`, `--max-parallelism`, `-c` and a solution given to `init` are written into the hook. The settings file is often
 committed, so avoid paths that exist on one machine only. Running `init` again with other options replaces the hook.
 
-A `check` that waits for a build queue or builds a large solution has to finish within the timeout.
+A `check` that waits for a build queue or builds a large solution has to finish within the timeout. While
+[another command works on the work tree](commands.md#one-command-at-a-time), the hook waits for at most 60 seconds, then
+says that the change was not checked and lets Claude stop.
 
 ## The Claude Code skill
 

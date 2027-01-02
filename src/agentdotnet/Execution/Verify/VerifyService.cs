@@ -5,6 +5,7 @@
 
 using System.Globalization;
 
+using GoldBull.AgentDotNet.Execution.Build;
 using GoldBull.AgentDotNet.Execution.Changes;
 using GoldBull.AgentDotNet.Execution.Check;
 using GoldBull.AgentDotNet.Execution.Coverage;
@@ -89,7 +90,20 @@ public sealed class VerifyService
 		}
 
 		string directory = Path.GetFullPath(request.Directory);
-		string root;
+		GitChangeResult changes = await _changes.ReadAsync(directory, request.BaseRef, cancellationToken).ConfigureAwait(false);
+		if (!changes.Succeeded)
+		{
+			return NotRun(changes.Failure);
+		}
+
+		string root = changes.WorkTreeRoot;
+		// Held over the selection too, which restores, and over every run of the tests.
+		using WorkTreeLock gate = await WorkTreeLock.AcquireAsync(root, request.Settings, cancellationToken).ConfigureAwait(false);
+		if (gate.Failure is not null)
+		{
+			return NotRun(gate.Failure, root);
+		}
+
 		IReadOnlyList<string> projects;
 		CheckOutcome outcome = CheckOutcome.Clean;
 		string? detail = null;
@@ -105,6 +119,7 @@ public sealed class VerifyService
 					StateFolder = request.StateFolder,
 					ListOnly = true,
 				},
+				true,
 				cancellationToken).ConfigureAwait(false);
 			if (selection.WorkspaceRoot is null || selection.Selected.Count == 0)
 			{
@@ -118,18 +133,10 @@ public sealed class VerifyService
 				detail = selection.Detail;
 			}
 
-			root = selection.WorkspaceRoot;
 			projects = [.. selection.Selected.Select(static project => project.ProjectPath)];
 		}
 		else
 		{
-			GitChangeResult changes = await _changes.ReadAsync(directory, request.BaseRef, cancellationToken).ConfigureAwait(false);
-			if (!changes.Succeeded)
-			{
-				return NotRun(changes.Failure);
-			}
-
-			root = changes.WorkTreeRoot;
 			if (FileWithin(root, request.ProjectPath, directory) is not string project)
 			{
 				return NotRun("The project is not a file inside the workspace.", root);
@@ -154,13 +161,6 @@ public sealed class VerifyService
 		}
 
 		string state = Path.Join(request.StateFolder ?? CheckService.DefaultStateFolder(root, request.Settings.Configuration), "verify");
-		// A mutation run or a coverage map rewrites the assemblies these tests load.
-		using IDisposable? held = new CoverageMapStore(root).Lock(exclusive: false);
-		if (held is null)
-		{
-			return NotRun("A mutation run or a coverage map is rewriting build outputs, or the lock below obj/agentdotnet cannot be made, so no test was run.", root);
-		}
-
 		List<VerifyProjectResult> results = [];
 		for (int index = 0; index < projects.Count; index++)
 		{

@@ -10,6 +10,8 @@ using System.Runtime.CompilerServices;
 using System.Text;
 using System.Threading.Channels;
 
+using GoldBull.AgentDotNet.Execution.Build;
+
 namespace GoldBull.AgentDotNet.Execution.Processes;
 
 /// <summary>
@@ -136,6 +138,11 @@ public sealed class ProcessRunner(ExecutionSettings settings)
 		if (settings.MaxParallelism is int cap)
 		{
 			start.Environment["DOTNET_PROCESSOR_COUNT"] = cap.ToString(CultureInfo.InvariantCulture);
+		}
+
+		if (WorkTreeLock.Inherit(Environment.GetEnvironmentVariable(WorkTreeLock.HELD_VARIABLE)) is string held)
+		{
+			start.Environment[WorkTreeLock.HELD_VARIABLE] = held;
 		}
 
 		foreach ((string name, string? value) in Variables ?? new Dictionary<string, string?>())

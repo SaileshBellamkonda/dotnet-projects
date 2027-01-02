@@ -31,6 +31,7 @@ internal sealed class TestCommand(AffectedTestService service, CommandOutput out
 				MaxParallelism = settings.MaxParallelism,
 				Configuration = settings.Configuration,
 				ExcludedTraits = settings.ExcludedTraits ?? [],
+				Notice = output.WriteError,
 			},
 		};
 		AffectedTestReport report = settings.BuildMap

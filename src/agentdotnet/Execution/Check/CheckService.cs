@@ -27,6 +27,10 @@ namespace GoldBull.AgentDotNet.Execution.Check;
 /// that the solution does not hold makes the check unknown.
 /// </para>
 /// <para>
+/// A check that builds first waits for other commands of this tool on the same work tree; see
+/// <see cref="ExecutionSettings.LockWait"/>.
+/// </para>
+/// <para>
 /// The application must have registered an MSBuild with <c>MSBuildLocator</c> before the first check.
 /// </para>
 /// </remarks>
@@ -58,6 +62,25 @@ public sealed class CheckService
 		if (FindSolution(request.Directory, request.SolutionPath, root, out string? problem) is not string solution)
 		{
 			return NotRun(request, problem!, root);
+		}
+
+		// A tree without a change builds nothing, so it does not wait for another command.
+		using WorkTreeLock gate = changes.Files.Count == 0
+			? WorkTreeLock.None
+			: await WorkTreeLock.AcquireAsync(root, request.Settings, cancellationToken).ConfigureAwait(false);
+		if (gate.Failure is not null)
+		{
+			return NotRun(request, gate.Failure, root);
+		}
+
+		// The tree may have changed during the wait, and the check must cover what is there now.
+		if (gate.Waited)
+		{
+			changes = await _changes.ReadAsync(request.Directory, request.BaseRef, cancellationToken).ConfigureAwait(false);
+			if (!changes.Succeeded)
+			{
+				return NotRun(request, changes.Failure, root);
+			}
 		}
 
 		bool gone = changes.Files
