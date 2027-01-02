@@ -43,7 +43,7 @@ internal sealed class Program
 	/// neither.
 	/// </param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
-	/// <returns>A task that returns the app. Disposing it removes the database container the demo started.</returns>
+	/// <returns>A <see cref="Task{TResult}"/> that returns the app. Disposing it removes the database container the demo started.</returns>
 	/// <exception cref="DemoStartupException">The demo cannot run with this environment, configuration or database.</exception>
 	internal static async Task<WebApplication> BuildApiAppAsync(string[] args, DemoDatabaseSeams? seams = null, CancellationToken cancellationToken = default)
 	{
@@ -228,9 +228,12 @@ internal sealed class Program
 	/// <summary>Builds the web app that serves the screens, without starting it.</summary>
 	/// <param name="args">The command line, which is a source of configuration.</param>
 	/// <param name="apiAddress">Where the API app listens.</param>
+	/// <param name="dashboardsDatabase">
+	/// The database the dashboards are kept in, with their schema applied; <see langword="null"/> for screens without dashboards.
+	/// </param>
 	/// <returns>The app.</returns>
 	/// <exception cref="DemoStartupException">The demo cannot run with this environment or configuration.</exception>
-	internal static WebApplication BuildUiApp(string[] args, Uri apiAddress)
+	internal static WebApplication BuildUiApp(string[] args, Uri apiAddress, string? dashboardsDatabase = null)
 	{
 		ArgumentNullException.ThrowIfNull(args);
 		ArgumentNullException.ThrowIfNull(apiAddress);
@@ -263,6 +266,20 @@ internal sealed class Program
 		builder.Services.AddWorkflowApprovalsUi();
 		#endregion
 
+		#region demo-dashboards
+		if (dashboardsDatabase is not null)
+		{
+			builder.Services.AddNpgsqlDataSource(dashboardsDatabase);
+			builder.AddDashboardsServer();
+			builder.Services.AddPostgreSqlDashboardStore(static options => options.Tenant = "demo");
+			builder.Services.AddDashboardsUi();
+			// The workflow data of the dashboards, read with the credential of the user like the workflow screens.
+			builder.Services.AddWorkflowDashboards();
+			// After the store's check of the schema, which is registered above.
+			builder.Services.AddHostedService<DemoDashboardSeeder>();
+		}
+		#endregion
+
 		WebApplication app = builder.Build();
 
 		#region workflow-ui
@@ -279,7 +296,7 @@ internal sealed class Program
 	/// <param name="args">The command line, which is a source of configuration.</param>
 	/// <param name="seams">What starts a database and what checks a given one, or <see langword="null"/> for PostgreSQL.</param>
 	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
-	/// <returns>A task that returns the running demo, which the caller disposes.</returns>
+	/// <returns>A <see cref="Task{TResult}"/> that returns the running demo, which the caller disposes.</returns>
 	/// <exception cref="DemoStartupException">The demo cannot run with this environment, configuration or database.</exception>
 	internal static async Task<RunningDemo> StartAsync(string[] args, DemoDatabaseSeams? seams = null, CancellationToken cancellationToken = default)
 	{
@@ -297,7 +314,9 @@ internal sealed class Program
 		WebApplication? ui = null;
 		try
 		{
-			ui = BuildUiApp(args, new Uri(api.Urls.First()));
+			// The demo applies the dashboards schema to the container it starts, and runs no script against a database it is given.
+			string? dashboards = api.Services.GetService<DemoDatabase>() is { IsContainer: true } database ? database.ConnectionString : null;
+			ui = BuildUiApp(args, new Uri(api.Urls.First()), dashboards);
 			await ui.StartAsync(cancellationToken).ConfigureAwait(false);
 		}
 		catch

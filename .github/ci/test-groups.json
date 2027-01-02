@@ -30,9 +30,23 @@
       "test/ssh/Server/TestKit/Ssh.Server.TestKit.csproj"
     ],
     "assetHosts": [
+      "src/dashboards/Ui/Dashboards.Ui.csproj",
       "src/foundation/Ui/Shell/Ui.Shell.csproj",
       "src/foundation/Ui/Ui.csproj",
+      "src/logmgmt/Ui/LogMgmt.Ui.csproj",
+      "src/opsrotaplus/Ui/OpsRotaPlus.Ui.csproj",
       "src/workflow/Ui/Workflow.Ui.csproj"
+    ],
+    "logmgmtHosts": [
+      "samples/LogMgmt/SearchPortal/LogMgmt.SearchPortal.csproj"
+    ],
+    "opsrotaplusHosts": [
+      "samples/OpsRotaPlus/ConsoleHost/OpsRotaPlus.ConsoleHost.csproj",
+      "samples/OpsRotaPlus/CustomNotifier/OpsRotaPlus.CustomNotifier.csproj",
+      "samples/OpsRotaPlus/Workflow/AlertSources/OpsRotaPlus.Workflow.AlertSources.csproj",
+      "samples/OpsRotaPlus/Workflow/EscalationHost/OpsRotaPlus.Workflow.EscalationHost.csproj",
+      "samples/OpsRotaPlus/Workflow/TicketSla/OpsRotaPlus.Workflow.TicketSla.csproj",
+      "src/apps/OpsRotaPlus/Server/Apps.OpsRotaPlus.Server.csproj"
     ],
     "workflowHosts": [
       "src/apps/Workflow/Server/Apps.Workflow.Server.csproj",
@@ -41,12 +55,16 @@
     ],
     "browserHosts": [
       "samples/Ui/CustomHost/Ui.CustomHost.csproj",
+      "samples/Ui/DashboardHost/Ui.DashboardHost.csproj",
+      "samples/Ui/DashboardHost.Client/Ui.DashboardHost.Client.csproj",
       "samples/Ui/ShellApp/Ui.ShellApp.csproj",
       "samples/Ui/ShellApp.Client/Ui.ShellApp.Client.csproj",
       "samples/Web/WorkflowApi/Web.WorkflowApi.csproj",
       "samples/Web/WorkflowWorker/Web.WorkflowWorker.csproj",
+      "src/apps/OpsRotaPlus/Server/Apps.OpsRotaPlus.Server.csproj",
       "src/apps/Workflow/Server/Apps.Workflow.Server.csproj",
       "src/apps/Workflow/Wasm/Apps.Workflow.Wasm.csproj",
+      "test/apps/OpsRotaPlus/Server/Apps.OpsRotaPlus.Server.Tests.csproj",
       "test/apps/Workflow/Server/Apps.Workflow.Server.Tests.csproj"
     ]
   },
@@ -64,7 +82,9 @@
       "assetHosts"
     ],
     "opsrotaplus": [
-      "testLibraries"
+      "testLibraries",
+      "opsrotaplusHosts",
+      "assetHosts"
     ],
     "ssh": [
       "testLibraries",
@@ -107,7 +127,9 @@
       "testLibraries"
     ],
     "dtfx-logmgmt-servicenow": [
-      "testLibraries"
+      "testLibraries",
+      "logmgmtHosts",
+      "assetHosts"
     ]
   },
   "groups": [
@@ -118,8 +140,8 @@
         "linux",
         "windows"
       ],
-      "timeout": 7,
-      "windowsJobTimeout": 8,
+      "timeout": 22,
+      "windowsJobTimeout": 23,
       "runs": [
         {
           "name": "architecture",
@@ -136,8 +158,8 @@
         "windows"
       ],
       "windowsRuntime": "wsl",
-      "timeout": 13,
-      "windowsJobTimeout": 18,
+      "timeout": 28,
+      "windowsJobTimeout": 33,
       "docker": true,
       "images": [],
       "ntcTemplates": true,
@@ -205,6 +227,11 @@
           "title": "Connections.Abstractions.Tests",
           "project": "test/foundation/Connections/Abstractions/Connections.Abstractions.Tests.csproj",
           "coverage": true
+        },
+        {
+          "name": "datasources-abstractions",
+          "title": "DataSources.Abstractions.Tests",
+          "project": "test/foundation/DataSources/Abstractions/DataSources.Abstractions.Tests.csproj"
         },
         {
           "name": "connections",
@@ -311,8 +338,8 @@
         "windows"
       ],
       "windowsRuntime": "wsl",
-      "timeout": 8,
-      "windowsJobTimeout": 13,
+      "timeout": 23,
+      "windowsJobTimeout": 28,
       "docker": true,
       "images": [
         "Postgres",
@@ -378,8 +405,8 @@
       ],
       "windowsRuntime": "wsl",
       "windowsBuild": true,
-      "timeout": 14,
-      "windowsJobTimeout": 18,
+      "timeout": 29,
+      "windowsJobTimeout": 33,
       "docker": true,
       "images": [
         "Postgres"
@@ -509,6 +536,12 @@
           "coverage": true
         },
         {
+          "name": "workflow-ui-dashboards",
+          "title": "Workflow.Ui.Dashboards.Tests",
+          "project": "test/workflow/Ui/Dashboards/Workflow.Ui.Dashboards.Tests.csproj",
+          "coverage": true
+        },
+        {
           "name": "workflow-ui",
           "title": "Workflow.Ui.Tests",
           "project": "test/workflow/Ui/Workflow.Ui.Tests.csproj",
@@ -563,8 +596,8 @@
       ],
       "windowsRuntime": "wsl",
       "windowsBuild": true,
-      "timeout": 17,
-      "windowsJobTimeout": 19,
+      "timeout": 32,
+      "windowsJobTimeout": 34,
       "docker": true,
       "images": [
         "Postgres"
@@ -626,8 +659,8 @@
         "windows"
       ],
       "windowsRuntime": "wsl",
-      "timeout": 17,
-      "windowsJobTimeout": 16,
+      "timeout": 32,
+      "windowsJobTimeout": 31,
       "docker": true,
       "images": [
         "Postgres"
@@ -650,8 +683,8 @@
         "windows"
       ],
       "windowsRuntime": "wsl",
-      "timeout": 12,
-      "windowsJobTimeout": 13,
+      "timeout": 27,
+      "windowsJobTimeout": 28,
       "docker": true,
       "images": [
         "Postgres"
@@ -668,18 +701,48 @@
     {
       "id": "dtfx-logmgmt-servicenow",
       "archive": "dtfx-logmgmt-servicenow",
+      "windowsBuild": true,
       "os": [
         "linux",
         "windows"
       ],
       "windowsRuntime": "wsl",
-      "timeout": 9,
-      "windowsJobTimeout": 11,
+      "timeout": 24,
+      "windowsJobTimeout": 26,
       "docker": true,
       "images": [
         "Postgres"
       ],
       "runs": [
+        {
+          "name": "dashboards-abstractions",
+          "title": "Dashboards.Abstractions.Tests",
+          "project": "test/dashboards/Abstractions/Dashboards.Abstractions.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "dashboards-engine",
+          "title": "Dashboards.Tests",
+          "project": "test/dashboards/Dashboards/Dashboards.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "dashboards-ui",
+          "title": "Dashboards.Ui.Tests",
+          "project": "test/dashboards/Ui/Dashboards.Ui.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "dashboards-ui-server",
+          "title": "Dashboards.Ui.Server.Tests",
+          "project": "test/dashboards/Ui/Server/Dashboards.Ui.Server.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "dashboards-postgresql",
+          "title": "Dashboards.PostgreSQL.Tests",
+          "project": "test/dashboards/PostgreSQL/Dashboards.PostgreSQL.Tests.csproj"
+        },
         {
           "name": "dtfx-core",
           "title": "DTFx.Core.Tests",
@@ -721,9 +784,27 @@
           "project": "test/samples/DTFx/Agents/Test/Agent.DTFx.Test.Tests.csproj"
         },
         {
+          "name": "logmgmt-api",
+          "title": "LogMgmt.Api.Tests",
+          "project": "test/logmgmt/Api/LogMgmt.Api.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "logmgmt-api-client",
+          "title": "LogMgmt.Api.Client.Tests",
+          "project": "test/logmgmt/Api/Client/LogMgmt.Api.Client.Tests.csproj",
+          "coverage": true
+        },
+        {
           "name": "logmgmt-grpc",
           "title": "LogMgmt.Grpc.Tests",
           "project": "test/logmgmt/Grpc/LogMgmt.Grpc.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "logmgmt-ui",
+          "title": "LogMgmt.Ui.Tests",
+          "project": "test/logmgmt/Ui/LogMgmt.Ui.Tests.csproj",
           "coverage": true
         },
         {
@@ -735,7 +816,48 @@
         {
           "name": "logmgmt-postgresql",
           "title": "LogMgmt.PostgreSQL.Tests",
-          "project": "test/logmgmt/PostgreSQL/LogMgmt.PostgreSQL.Tests.csproj"
+          "project": "test/logmgmt/PostgreSQL/LogMgmt.PostgreSQL.Tests.csproj",
+          "coverage": true
+        },
+        {
+          "name": "logmgmt-samples-database",
+          "title": "LogMgmt.Samples.Database.Tests",
+          "project": "test/samples/LogMgmt/Database/LogMgmt.Samples.Database.Tests.csproj"
+        },
+        {
+          "name": "logmgmt-samples-ingestservice",
+          "title": "LogMgmt.IngestService.Tests",
+          "project": "test/samples/LogMgmt/IngestService/LogMgmt.IngestService.Tests.csproj"
+        },
+        {
+          "name": "logmgmt-samples-serilogworker",
+          "title": "LogMgmt.SerilogWorker.Tests",
+          "project": "test/samples/LogMgmt/SerilogWorker/LogMgmt.SerilogWorker.Tests.csproj"
+        },
+        {
+          "name": "logmgmt-samples-searchportal",
+          "title": "LogMgmt.SearchPortal.Tests",
+          "project": "test/samples/LogMgmt/SearchPortal/LogMgmt.SearchPortal.Tests.csproj"
+        },
+        {
+          "name": "logmgmt-samples-exportforwarder",
+          "title": "LogMgmt.ExportForwarder.Tests",
+          "project": "test/samples/LogMgmt/ExportForwarder/LogMgmt.ExportForwarder.Tests.csproj"
+        },
+        {
+          "name": "logmgmt-samples-retentionandholds",
+          "title": "LogMgmt.RetentionAndHolds.Tests",
+          "project": "test/samples/LogMgmt/RetentionAndHolds/LogMgmt.RetentionAndHolds.Tests.csproj"
+        },
+        {
+          "name": "logmgmt-samples-tamperevidence",
+          "title": "LogMgmt.TamperEvidence.Tests",
+          "project": "test/samples/LogMgmt/TamperEvidence/LogMgmt.TamperEvidence.Tests.csproj"
+        },
+        {
+          "name": "logmgmt-samples-customstore",
+          "title": "LogMgmt.CustomStore.Tests",
+          "project": "test/samples/LogMgmt/CustomStore/LogMgmt.CustomStore.Tests.csproj"
         },
         {
           "name": "servicenow-api-client",
@@ -766,8 +888,8 @@
         "windows"
       ],
       "windowsRuntime": "wsl",
-      "timeout": 11,
-      "windowsJobTimeout": 15,
+      "timeout": 26,
+      "windowsJobTimeout": 30,
       "docker": true,
       "images": [
         "Postgres"
@@ -869,6 +991,12 @@
           "coverage": true
         },
         {
+          "name": "opsrotaplus-ui",
+          "title": "OpsRotaPlus.Ui.Tests",
+          "project": "test/opsrotaplus/Ui/OpsRotaPlus.Ui.Tests.csproj",
+          "coverage": true
+        },
+        {
           "name": "opsrotaplus-workflow-abstractions",
           "title": "OpsRotaPlus.Workflow.Abstractions.Tests",
           "project": "test/opsrotaplus/Workflow/Abstractions/OpsRotaPlus.Workflow.Abstractions.Tests.csproj"
@@ -877,6 +1005,51 @@
           "name": "opsrotaplus-postgresql",
           "title": "OpsRotaPlus.PostgreSQL.Tests",
           "project": "test/opsrotaplus/PostgreSQL/OpsRotaPlus.PostgreSQL.Tests.csproj"
+        },
+        {
+          "name": "opsrotaplus-samples-database",
+          "title": "OpsRotaPlus.Samples.Database.Tests",
+          "project": "test/samples/OpsRotaPlus/Database/OpsRotaPlus.Samples.Database.Tests.csproj"
+        },
+        {
+          "name": "opsrotaplus-samples-rotabasics",
+          "title": "OpsRotaPlus.RotaBasics.Tests",
+          "project": "test/samples/OpsRotaPlus/RotaBasics/OpsRotaPlus.RotaBasics.Tests.csproj"
+        },
+        {
+          "name": "opsrotaplus-samples-consolehost",
+          "title": "OpsRotaPlus.ConsoleHost.Tests",
+          "project": "test/samples/OpsRotaPlus/ConsoleHost/OpsRotaPlus.ConsoleHost.Tests.csproj"
+        },
+        {
+          "name": "opsrotaplus-samples-apiclientcli",
+          "title": "OpsRotaPlus.ApiClientCli.Tests",
+          "project": "test/samples/OpsRotaPlus/ApiClientCli/OpsRotaPlus.ApiClientCli.Tests.csproj"
+        },
+        {
+          "name": "opsrotaplus-samples-customnotifier",
+          "title": "OpsRotaPlus.CustomNotifier.Tests",
+          "project": "test/samples/OpsRotaPlus/CustomNotifier/OpsRotaPlus.CustomNotifier.Tests.csproj"
+        },
+        {
+          "name": "opsrotaplus-samples-escalationhost",
+          "title": "OpsRotaPlus.Workflow.EscalationHost.Tests",
+          "project": "test/samples/OpsRotaPlus/Workflow/EscalationHost/OpsRotaPlus.Workflow.EscalationHost.Tests.csproj"
+        },
+        {
+          "name": "opsrotaplus-samples-alertsources",
+          "title": "OpsRotaPlus.Workflow.AlertSources.Tests",
+          "project": "test/samples/OpsRotaPlus/Workflow/AlertSources/OpsRotaPlus.Workflow.AlertSources.Tests.csproj"
+        },
+        {
+          "name": "opsrotaplus-samples-ticketsla",
+          "title": "OpsRotaPlus.Workflow.TicketSla.Tests",
+          "project": "test/samples/OpsRotaPlus/Workflow/TicketSla/OpsRotaPlus.Workflow.TicketSla.Tests.csproj"
+        },
+        {
+          "name": "opsrotaplus-samples-customsteps",
+          "title": "OpsRotaPlus.Workflow.CustomSteps.Tests",
+          "project": "test/samples/OpsRotaPlus/Workflow/CustomSteps/OpsRotaPlus.Workflow.CustomSteps.Tests.csproj"
         }
       ]
     },
@@ -889,8 +1062,8 @@
       ],
       "windowsRuntime": "wsl",
       "windowsBuild": true,
-      "timeout": 13,
-      "windowsJobTimeout": 20,
+      "timeout": 28,
+      "windowsJobTimeout": 35,
       "docker": true,
       "images": [],
       "runs": [
@@ -1089,8 +1262,8 @@
         "windows"
       ],
       "windowsBuild": true,
-      "timeout": 15,
-      "windowsJobTimeout": 15,
+      "timeout": 30,
+      "windowsJobTimeout": 30,
       "runs": [
         {
           "name": "ssh-windows-system",
@@ -1111,8 +1284,8 @@
       ],
       "windowsRuntime": "wsl",
       "windowsBuild": true,
-      "timeout": 12,
-      "windowsJobTimeout": 30,
+      "timeout": 27,
+      "windowsJobTimeout": 45,
       "docker": true,
       "images": [
         "OpenSshInterop"
@@ -1139,8 +1312,8 @@
       ],
       "windowsRuntime": "wsl",
       "windowsBuild": true,
-      "timeout": 13,
-      "windowsJobTimeout": 18,
+      "timeout": 28,
+      "windowsJobTimeout": 33,
       "docker": true,
       "images": [],
       "runs": [
@@ -1239,7 +1412,7 @@
       "os": [
         "linux"
       ],
-      "timeout": 15,
+      "timeout": 30,
       "docker": true,
       "runs": [
         {
@@ -1257,8 +1430,8 @@
         "windows"
       ],
       "windowsRuntime": "wsl",
-      "timeout": 14,
-      "windowsJobTimeout": 18,
+      "timeout": 29,
+      "windowsJobTimeout": 33,
       "docker": true,
       "images": [
         "Postgres",
@@ -1302,8 +1475,8 @@
         "windows"
       ],
       "windowsRuntime": "wsl",
-      "timeout": 13,
-      "windowsJobTimeout": 16,
+      "timeout": 28,
+      "windowsJobTimeout": 31,
       "docker": true,
       "images": [
         "Postgres",
@@ -1438,8 +1611,8 @@
         "windows"
       ],
       "windowsRuntime": "wsl",
-      "timeout": 13,
-      "windowsJobTimeout": 14,
+      "timeout": 28,
+      "windowsJobTimeout": 29,
       "docker": true,
       "images": [
         "Postgres",
@@ -1522,8 +1695,8 @@
         "linux",
         "windows"
       ],
-      "timeout": 15,
-      "windowsJobTimeout": 14,
+      "timeout": 30,
+      "windowsJobTimeout": 29,
       "docker": true,
       "runs": [
         {
@@ -1574,8 +1747,8 @@
         "linux",
         "windows"
       ],
-      "timeout": 10,
-      "windowsJobTimeout": 11,
+      "timeout": 25,
+      "windowsJobTimeout": 26,
       "docker": true,
       "runs": [
         {
@@ -1661,8 +1834,8 @@
       ],
       "windowsRuntime": "wsl",
       "windowsBuild": true,
-      "timeout": 15,
-      "windowsJobTimeout": 19,
+      "timeout": 30,
+      "windowsJobTimeout": 34,
       "docker": true,
       "images": [
         "Postgres"
@@ -1678,6 +1851,23 @@
           "name": "ui-customhost-selenium",
           "title": "Ui.CustomHost.Selenium.Tests",
           "project": "test/samples/Ui/CustomHost/Ui.CustomHost.Selenium.Tests.csproj"
+        },
+        {
+          "name": "ui-dashboardhost-selenium",
+          "title": "Ui.DashboardHost.Selenium.Tests (hermetic)",
+          "project": "test/samples/Ui/DashboardHost/Ui.DashboardHost.Selenium.Tests.csproj",
+          "filter": "--filter-not-trait Category=Docker"
+        },
+        {
+          "name": "ui-dashboardhost-selenium-docker",
+          "title": "Ui.DashboardHost.Selenium.Tests (Docker)",
+          "project": "test/samples/Ui/DashboardHost/Ui.DashboardHost.Selenium.Tests.csproj",
+          "filter": "--filter-trait Category=Docker"
+        },
+        {
+          "name": "apps-opsrotaplus-server-selenium",
+          "title": "Apps.OpsRotaPlus.Server.Selenium.Tests",
+          "project": "test/apps/OpsRotaPlus/Server/Selenium/Apps.OpsRotaPlus.Server.Selenium.Tests.csproj"
         },
         {
           "name": "ui-shellapp-selenium",
@@ -1702,8 +1892,8 @@
       ],
       "windowsRuntime": "wsl",
       "windowsBuild": true,
-      "timeout": 13,
-      "windowsJobTimeout": 15,
+      "timeout": 28,
+      "windowsJobTimeout": 30,
       "docker": true,
       "images": [
         "Postgres"
@@ -1725,8 +1915,8 @@
         "windows"
       ],
       "windowsBuild": true,
-      "timeout": 9,
-      "windowsJobTimeout": 12,
+      "timeout": 24,
+      "windowsJobTimeout": 27,
       "docker": true,
       "publishedHosts": true,
       "runs": [
@@ -1746,8 +1936,8 @@
         "windows"
       ],
       "windowsBuild": true,
-      "timeout": 12,
-      "windowsJobTimeout": 15,
+      "timeout": 27,
+      "windowsJobTimeout": 30,
       "docker": true,
       "publishedHosts": true,
       "runs": [
@@ -1767,8 +1957,8 @@
         "windows"
       ],
       "windowsBuild": true,
-      "timeout": 14,
-      "windowsJobTimeout": 19,
+      "timeout": 29,
+      "windowsJobTimeout": 34,
       "docker": true,
       "publishedHosts": true,
       "runs": [
@@ -1789,8 +1979,8 @@
         "windows"
       ],
       "windowsRuntime": "wsl",
-      "timeout": 11,
-      "windowsJobTimeout": 15,
+      "timeout": 26,
+      "windowsJobTimeout": 30,
       "docker": true,
       "images": [
         "OpenSsh",
@@ -1818,8 +2008,8 @@
         "linux",
         "windows"
       ],
-      "timeout": 18,
-      "windowsJobTimeout": 18,
+      "timeout": 33,
+      "windowsJobTimeout": 33,
       "docker": true,
       "runs": [
         {
@@ -1845,8 +2035,8 @@
         "windows"
       ],
       "windowsRuntime": "wsl",
-      "timeout": 12,
-      "windowsJobTimeout": 14,
+      "timeout": 27,
+      "windowsJobTimeout": 29,
       "docker": true,
       "images": [
         "Postgres",
@@ -1869,7 +2059,7 @@
       "os": [
         "linux"
       ],
-      "timeout": 15,
+      "timeout": 30,
       "docker": true,
       "images": [
         "ClabHelper",
@@ -1897,7 +2087,7 @@
       "os": [
         "linux"
       ],
-      "timeout": 16,
+      "timeout": 31,
       "docker": true,
       "images": [
         "ClabHelper",
@@ -1927,7 +2117,7 @@
       "os": [
         "linux"
       ],
-      "timeout": 19,
+      "timeout": 34,
       "docker": true,
       "images": [
         "ClabHelper",
@@ -1957,7 +2147,7 @@
       "os": [
         "linux"
       ],
-      "timeout": 15,
+      "timeout": 30,
       "docker": true,
       "images": [
         "ClabHelper",
@@ -1983,7 +2173,7 @@
       "os": [
         "linux"
       ],
-      "timeout": 15,
+      "timeout": 30,
       "docker": true,
       "images": [
         "ClabHelper"
@@ -2010,7 +2200,7 @@
       "os": [
         "linux"
       ],
-      "timeout": 18,
+      "timeout": 33,
       "docker": true,
       "images": [
         "ClabHelper",
@@ -2038,8 +2228,8 @@
         "linux",
         "windows"
       ],
-      "timeout": 15,
-      "windowsJobTimeout": 16,
+      "timeout": 30,
+      "windowsJobTimeout": 31,
       "docker": true,
       "runs": [
         {
@@ -2064,8 +2254,8 @@
         "windows"
       ],
       "windowsRuntime": "wsl",
-      "timeout": 11,
-      "windowsJobTimeout": 16,
+      "timeout": 26,
+      "windowsJobTimeout": 31,
       "docker": true,
       "images": [
         "Postgres",
@@ -2088,7 +2278,7 @@
       "os": [
         "linux"
       ],
-      "timeout": 13,
+      "timeout": 28,
       "docker": true,
       "images": [
         "ClabHelper",
@@ -2116,7 +2306,7 @@
       "os": [
         "linux"
       ],
-      "timeout": 16,
+      "timeout": 31,
       "docker": true,
       "images": [
         "ClabHelper",
@@ -2146,7 +2336,7 @@
       "os": [
         "linux"
       ],
-      "timeout": 16,
+      "timeout": 31,
       "docker": true,
       "images": [
         "ClabHelper",
@@ -2176,7 +2366,7 @@
       "os": [
         "linux"
       ],
-      "timeout": 15,
+      "timeout": 30,
       "docker": true,
       "images": [
         "ClabHelper",
@@ -2202,7 +2392,7 @@
       "os": [
         "linux"
       ],
-      "timeout": 15,
+      "timeout": 30,
       "docker": true,
       "images": [
         "ClabHelper"
@@ -2229,7 +2419,7 @@
       "os": [
         "linux"
       ],
-      "timeout": 18,
+      "timeout": 33,
       "docker": true,
       "images": [
         "ClabHelper",
@@ -2256,7 +2446,7 @@
       "os": [
         "linux"
       ],
-      "timeout": 12,
+      "timeout": 27,
       "docker": true,
       "images": [
         "ClabHelper"
@@ -2283,7 +2473,7 @@
       "os": [
         "linux"
       ],
-      "timeout": 12,
+      "timeout": 27,
       "docker": true,
       "images": [
         "ClabHelper",
@@ -2312,7 +2502,7 @@
       "os": [
         "linux"
       ],
-      "timeout": 8,
+      "timeout": 23,
       "docker": true,
       "watchdogCheck": true,
       "runs": [
@@ -2338,7 +2528,7 @@
       "os": [
         "linux"
       ],
-      "timeout": 14,
+      "timeout": 29,
       "docker": true,
       "runs": [
         {
@@ -2479,7 +2669,7 @@
       "os": [
         "linux"
       ],
-      "timeout": 15,
+      "timeout": 30,
       "docker": true,
       "runs": [
         {
@@ -2568,7 +2758,7 @@
       "os": [
         "linux"
       ],
-      "timeout": 15,
+      "timeout": 30,
       "docker": true,
       "runs": [
         {
@@ -2749,7 +2939,7 @@
       "os": [
         "linux"
       ],
-      "timeout": 15,
+      "timeout": 30,
       "docker": true,
       "runs": [
         {
@@ -2886,14 +3076,14 @@
       "os": [
         "linux"
       ],
-      "timeout": 8,
+      "timeout": 23,
       "runtimes": {
         "nerdctl": {
           "require": [
             "nerdctl"
           ],
           "watchdogEngine": "sudo nerdctl",
-          "timeout": 8
+          "timeout": 23
         }
       },
       "runs": [
@@ -2911,14 +3101,14 @@
       "os": [
         "linux"
       ],
-      "timeout": 7,
+      "timeout": 22,
       "runtimes": {
         "nerdctl": {
           "require": [
             "nerdctl"
           ],
           "watchdogEngine": "sudo nerdctl",
-          "timeout": 7
+          "timeout": 22
         }
       },
       "runs": [
@@ -2943,13 +3133,13 @@
         "windows"
       ],
       "windowsBuild": true,
-      "timeout": 11,
+      "timeout": 26,
       "runtimes": {
         "wslc": {
           "require": [
             "wslc"
           ],
-          "timeout": 11
+          "timeout": 26
         }
       },
       "runs": [
@@ -2976,14 +3166,14 @@
         "windows"
       ],
       "windowsBuild": true,
-      "timeout": 20,
+      "timeout": 35,
       "runtimes": {
         "wsl": {
           "require": [
             "wsl"
           ],
           "checkCleanup": true,
-          "timeout": 20
+          "timeout": 35
         }
       },
       "runs": [
@@ -3003,7 +3193,7 @@
         "windows"
       ],
       "windowsBuild": true,
-      "timeout": 15,
+      "timeout": 30,
       "runtimes": {
         "wslc": {
           "require": [
@@ -3012,7 +3202,7 @@
           "deadline": 10,
           "total": 20,
           "prune": true,
-          "timeout": 12
+          "timeout": 27
         },
         "wsl": {
           "require": [
@@ -3022,7 +3212,7 @@
           "total": 21,
           "prune": true,
           "checkCleanup": true,
-          "timeout": 15
+          "timeout": 30
         }
       },
       "runs": [
@@ -3083,7 +3273,7 @@
         "windows"
       ],
       "windowsBuild": true,
-      "timeout": 14,
+      "timeout": 29,
       "runtimes": {
         "wslc": {
           "require": [
@@ -3092,7 +3282,7 @@
           "deadline": 10,
           "total": 20,
           "prune": true,
-          "timeout": 13
+          "timeout": 28
         },
         "wsl": {
           "require": [
@@ -3102,7 +3292,7 @@
           "total": 21,
           "prune": true,
           "checkCleanup": true,
-          "timeout": 14
+          "timeout": 29
         }
       },
       "runs": [
@@ -3139,7 +3329,7 @@
         "windows"
       ],
       "windowsBuild": true,
-      "timeout": 15,
+      "timeout": 30,
       "runtimes": {
         "wslc": {
           "require": [
@@ -3148,7 +3338,7 @@
           "deadline": 10,
           "total": 20,
           "prune": true,
-          "timeout": 12
+          "timeout": 27
         },
         "wsl": {
           "require": [
@@ -3158,7 +3348,7 @@
           "total": 21,
           "prune": true,
           "checkCleanup": true,
-          "timeout": 15
+          "timeout": 30
         }
       },
       "runs": [
@@ -3207,7 +3397,7 @@
         "windows"
       ],
       "windowsBuild": true,
-      "timeout": 18,
+      "timeout": 33,
       "runtimes": {
         "wslc": {
           "require": [
@@ -3216,7 +3406,7 @@
           "deadline": 10,
           "total": 20,
           "prune": true,
-          "timeout": 13
+          "timeout": 28
         },
         "wsl": {
           "require": [
@@ -3226,7 +3416,7 @@
           "total": 21,
           "prune": true,
           "checkCleanup": true,
-          "timeout": 18
+          "timeout": 33
         }
       },
       "runs": [
@@ -3263,7 +3453,7 @@
         "windows"
       ],
       "windowsBuild": true,
-      "timeout": 14,
+      "timeout": 29,
       "runtimes": {
         "wslc": {
           "require": [
@@ -3272,7 +3462,7 @@
           "deadline": 10,
           "total": 20,
           "prune": true,
-          "timeout": 14
+          "timeout": 29
         },
         "wsl": {
           "require": [
@@ -3282,7 +3472,7 @@
           "total": 21,
           "prune": true,
           "checkCleanup": true,
-          "timeout": 12
+          "timeout": 27
         }
       },
       "runs": [
@@ -3337,7 +3527,7 @@
         "windows"
       ],
       "windowsBuild": true,
-      "timeout": 16,
+      "timeout": 31,
       "runtimes": {
         "wslc": {
           "require": [
@@ -3346,7 +3536,7 @@
           "deadline": 10,
           "total": 20,
           "prune": true,
-          "timeout": 16
+          "timeout": 31
         },
         "wsl": {
           "require": [
@@ -3356,7 +3546,7 @@
           "total": 21,
           "prune": true,
           "checkCleanup": true,
-          "timeout": 16
+          "timeout": 31
         }
       },
       "runs": [
@@ -3423,7 +3613,7 @@
         "windows"
       ],
       "windowsBuild": true,
-      "timeout": 18,
+      "timeout": 33,
       "runtimes": {
         "wslc": {
           "require": [
@@ -3432,7 +3622,7 @@
           "deadline": 10,
           "total": 20,
           "prune": true,
-          "timeout": 15
+          "timeout": 30
         },
         "wsl": {
           "require": [
@@ -3442,7 +3632,7 @@
           "total": 21,
           "prune": true,
           "checkCleanup": true,
-          "timeout": 18
+          "timeout": 33
         }
       },
       "runs": [
@@ -3515,7 +3705,7 @@
         "windows"
       ],
       "windowsBuild": true,
-      "timeout": 20,
+      "timeout": 35,
       "runtimes": {
         "wslc": {
           "require": [
@@ -3524,7 +3714,7 @@
           "deadline": 10,
           "total": 20,
           "prune": true,
-          "timeout": 16
+          "timeout": 31
         },
         "wsl": {
           "require": [
@@ -3534,7 +3724,7 @@
           "total": 21,
           "prune": true,
           "checkCleanup": true,
-          "timeout": 20
+          "timeout": 35
         }
       },
       "runs": [
@@ -3589,7 +3779,7 @@
         "windows"
       ],
       "windowsBuild": true,
-      "timeout": 14,
+      "timeout": 29,
       "runtimes": {
         "wslc": {
           "require": [
@@ -3598,7 +3788,7 @@
           "deadline": 10,
           "total": 20,
           "prune": true,
-          "timeout": 12
+          "timeout": 27
         },
         "wsl": {
           "require": [
@@ -3608,7 +3798,7 @@
           "total": 21,
           "prune": true,
           "checkCleanup": true,
-          "timeout": 14
+          "timeout": 29
         }
       },
       "runs": [
@@ -3645,7 +3835,7 @@
         "windows"
       ],
       "windowsBuild": true,
-      "timeout": 8,
+      "timeout": 23,
       "runtimes": {
         "wslc": {
           "require": [
@@ -3654,7 +3844,7 @@
             "windows-engine"
           ],
           "select": false,
-          "timeout": 8
+          "timeout": 23
         }
       },
       "runs": [
@@ -3674,7 +3864,7 @@
         "windows"
       ],
       "windowsBuild": true,
-      "timeout": 15,
+      "timeout": 30,
       "runtimes": {
         "wslc": {
           "require": [
@@ -3684,7 +3874,7 @@
             "firewall-log"
           ],
           "select": false,
-          "timeout": 15
+          "timeout": 30
         }
       },
       "runs": [
@@ -3720,7 +3910,7 @@
         "windows"
       ],
       "windowsBuild": true,
-      "timeout": 15,
+      "timeout": 30,
       "runtimes": {
         "wsl": {
           "require": [
@@ -3729,7 +3919,7 @@
             "firewall-log"
           ],
           "select": false,
-          "timeout": 15
+          "timeout": 30
         }
       },
       "runs": [
@@ -3757,14 +3947,14 @@
         "windows"
       ],
       "windowsBuild": true,
-      "timeout": 11,
+      "timeout": 26,
       "runtimes": {
         "windows": {
           "require": [
             "windows-engine",
             "windows-containers"
           ],
-          "timeout": 11
+          "timeout": 26
         }
       },
       "runs": [
@@ -3784,8 +3974,8 @@
         "windows"
       ],
       "windowsBuild": true,
-      "timeout": 6,
-      "windowsJobTimeout": 6,
+      "timeout": 21,
+      "windowsJobTimeout": 21,
       "runs": [
         {
           "name": "winnative",

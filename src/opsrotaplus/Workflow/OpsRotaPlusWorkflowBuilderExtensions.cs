@@ -5,6 +5,7 @@
 
 using GoldBull.Connections;
 using GoldBull.OpsRotaPlus.Workflow.Escalation;
+using GoldBull.OpsRotaPlus.Workflow.HandOver;
 using GoldBull.OpsRotaPlus.Workflow.Intake;
 using GoldBull.OpsRotaPlus.Workflow.Internal;
 using GoldBull.Workflow;
@@ -70,7 +71,7 @@ public static class OpsRotaPlusWorkflowBuilderExtensions
 	}
 
 	/// <summary>
-	/// Adds the escalation workflow and its steps.
+	/// Adds the escalation workflow and the workflow that tells people about an override, with their steps.
 	/// </summary>
 	/// <param name="builder">The worker builder.</param>
 	/// <returns>The <paramref name="builder"/>.</returns>
@@ -79,6 +80,7 @@ public static class OpsRotaPlusWorkflowBuilderExtensions
 	/// The options are those of <see cref="AddOpsRotaPlusSteps"/>, or what the host configures. The host registers
 	/// <see cref="IOpsRotaPlusDataOperations"/>, <see cref="IOpsRotaPlusAlertStore"/>, <see cref="IOpsRotaPlusSlaStore"/> and
 	/// the notification services as for that method. An <see cref="IOpsRotaPlusAlertDeadlineSource"/> is optional.
+	/// The notice of an override also needs <see cref="IOpsRotaPlusOverrideStore"/>.
 	/// </para>
 	/// <para>
 	/// The host fails to start without a fallback group and fallback channel, unless
@@ -95,10 +97,13 @@ public static class OpsRotaPlusWorkflowBuilderExtensions
 		services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<OpsRotaPlusStepsOptions>, OpsRotaPlusEscalationOptionsValidator>());
 		services.TryAddSingleton<EscalationSender>();
 		services.TryAddTransient<IOpsRotaPlusEscalationSteps, OpsRotaPlusEscalationSteps>();
+		services.TryAddTransient<IOpsRotaPlusHandOverSteps, OpsRotaPlusHandOverSteps>();
 
 		return builder
 			.AddAnnotatedStepsFromInterface<IOpsRotaPlusEscalationSteps>()
-			.AddAnnotatedWorkflowsFrom(typeof(EscalationWorkflow));
+			.AddAnnotatedStepsFromInterface<IOpsRotaPlusHandOverSteps>()
+			.AddAnnotatedWorkflowsFrom(typeof(EscalationWorkflow))
+			.AddAnnotatedWorkflowsFrom(typeof(HandOverWorkflow));
 	}
 
 	/// <summary>
@@ -118,6 +123,7 @@ public static class OpsRotaPlusWorkflowBuilderExtensions
 
 		services.AddSharedServices(configure);
 		services.TryAddTransient<IOpsRotaPlusAlertService, OpsRotaPlusAlertService>();
+		services.TryAddTransient<IOpsRotaPlusHandOverNotifier, OpsRotaPlusHandOverNotifier>();
 		return services;
 	}
 

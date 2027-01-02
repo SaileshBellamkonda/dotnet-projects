@@ -1,0 +1,62 @@
+@inherits GoldBull.OpsRotaPlus.Ui.Pages.OpsEditScreen
+
+<section class="ops-screen">
+	<h2>Assignment groups</h2>
+
+	@if (Notice is not null)
+	{
+		<p role="status" data-testid="notice">@Notice</p>
+	}
+
+	@if (_failed)
+	{
+		<StateView Kind="ApiCall.StateOf(_status)" Message="@ApiCall.Describe(_status)" OnRetry="LoadAsync" />
+	}
+	else if (_groups is null)
+	{
+		<StateView Kind="ViewStateKind.Loading" />
+	}
+	else
+	{
+		<ul class="ops-cards">
+			@foreach (AssignmentGroupResponse group in _groups)
+			{
+				<li class="ops-card" data-testid="assignment-row" @key="group.Id">
+					<h3>@group.GroupName</h3>
+					<p>@group.GroupId</p>
+					@if (group.Description is { } description)
+					{
+						<p>@description</p>
+					}
+					@if (_canManage)
+					{
+						<div class="ops-row">
+							<Button Variant="Button.ButtonVariant.Outline" OnClick="() => Edit(group)" data-testid="assignment-edit">Edit</Button>
+							<AskFirstButton Text="Switch off" ConfirmText="Switch the assignment group off" TestId="assignment-deactivate" Disabled="Busy" OnConfirmed="() => DeactivateAsync(group)" />
+							<AskFirstButton Text="Delete" ConfirmText="Delete the assignment group for good" TestId="assignment-delete" Disabled="Busy" OnConfirmed="() => DeleteAsync(group.Id)" />
+						</div>
+					}
+				</li>
+			}
+		</ul>
+
+		@if (_canManage)
+		{
+			<div class="ops-card">
+				<h3>@(_editing is null ? "Add an assignment group" : "Change the assignment group")</h3>
+				<div class="ops-filters">
+					<label>Identifier <input class="ops-field" @bind="_identifier" data-testid="assignment-identifier" /></label>
+					<label>Name <input class="ops-field" @bind="_name" data-testid="assignment-name" /></label>
+					<label>Description <input class="ops-field" @bind="_description" data-testid="assignment-description" /></label>
+				</div>
+				<div class="ops-row">
+					<Button OnClick="SaveAsync" Disabled="Busy" data-testid="assignment-save">Save</Button>
+					@if (_editing is not null)
+					{
+						<Button Variant="Button.ButtonVariant.Ghost" OnClick="Clear">Stop changing</Button>
+					}
+				</div>
+			</div>
+		}
+	}
+</section>

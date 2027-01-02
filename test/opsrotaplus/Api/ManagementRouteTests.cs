@@ -196,18 +196,27 @@ public sealed class ManagementRouteTests
 	}
 
 	[Fact]
-	public async Task OnCall_ListsTheShiftsThatCoverTheTime_HighestPriorityFirst()
+	public async Task OnCall_ListsWhoTheStoreNames_WithTheShiftThatPutsThemThere()
 	{
 		_data.Returns(nameof(IOpsRotaPlusDataOperations.GetActiveAssignmentGroupsAsync), new[] { Samples.AssignmentGroup() });
 		_data.Returns(nameof(IOpsRotaPlusDataOperations.GetShiftRostersByAssignmentGroupAsync),
 			new[] { Samples.Shift(Samples.OtherId, 1), Samples.Shift(Samples.Id, 5) });
-		using ApiHost host = await StartAsync().ConfigureAwait(true);
+		Fake<IOpsRotaPlusOverrideStore> overrides = Fake<IOpsRotaPlusOverrideStore>.New()
+			.Returns(nameof(IOpsRotaPlusOverrideStore.GetOnCallAsync), new[] { Samples.Id });
+		using ApiHost host = await ApiHost.StartAsync(configureBuilder: builder => builder.Services
+			.AddSingleton(_data.Instance)
+			.AddSingleton(overrides.Instance)).ConfigureAwait(true);
 		using HttpClient client = host.Client("alice", READ);
 
 		ListResponse<OnCallResponse>? onCall = await client
 			.GetFromJsonAsync<ListResponse<OnCallResponse>>("/opsrotaplus/v1/oncall?at=2026-03-01T10:00:00%2B02:00", TestContext.Current.CancellationToken).ConfigureAwait(true);
 
-		Assert.Equal([Samples.Id, Samples.OtherId], onCall!.Items.Select(static entry => entry.UserId));
+		OnCallResponse entry = Assert.Single(onCall!.Items);
+		Assert.Equal(Samples.Id, entry.UserId);
+		Assert.Equal(Samples.Id, entry.ShiftId);
+		Assert.Equal(5, entry.Priority);
+		Assert.Null(entry.OverrideId);
+		Assert.Equal(new DateTime(2026, 3, 1, 8, 0, 0, DateTimeKind.Utc), overrides.Calls.Single(static call => call.Name == nameof(IOpsRotaPlusOverrideStore.GetOnCallAsync)).Arguments[1]);
 		FakeCall shifts = _data.Calls.Single(static call => call.Name == nameof(IOpsRotaPlusDataOperations.GetShiftRostersByAssignmentGroupAsync));
 
 		// The window the store is asked for holds only the instant: a shift that starts exactly then is on call.

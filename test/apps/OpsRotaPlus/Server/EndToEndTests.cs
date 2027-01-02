@@ -53,9 +53,14 @@ public sealed partial class EndToEndTests(DatabaseFixture database)
 
 		Assert.Equal(AlertStatus.Open, Assert.Single(await host.AlertsAsync()).Status);
 
+		// The address of a calendar feed is a secret too; this one is invented and also mistyped.
+		string calendarToken = new string('c', 42) + "A";
+
 		// Ways a link reaches the host that no route matches, or that are answered before any route: none may write the token.
 		foreach (Uri other in (Uri[])
 			[
+				new($"/opsrotaplus/v1/calendar/{calendarToken}.ics", UriKind.Relative),
+				new($"/opsrotaplus/v1/calendar/{calendarToken}.ics/more", UriKind.Relative),
 				new(link.PathAndQuery + "/more", UriKind.Relative),
 				new(link.PathAndQuery.ToUpperInvariant().Replace(token.ToUpperInvariant(), token, StringComparison.Ordinal), UriKind.Relative),
 				new("http://localhost" + link.PathAndQuery),
@@ -89,6 +94,7 @@ public sealed partial class EndToEndTests(DatabaseFixture database)
 		Assert.Contains(telemetry.Lines, static line => line.Contains("OpsRotaPlus", StringComparison.Ordinal));
 		Assert.Contains(telemetry.Lines, static line => line.StartsWith("activity Microsoft.AspNetCore", StringComparison.Ordinal));
 		Assert.DoesNotContain(telemetry.Lines, line => line.Contains(token, StringComparison.OrdinalIgnoreCase));
+		Assert.DoesNotContain(telemetry.Lines, line => line.Contains(calendarToken, StringComparison.OrdinalIgnoreCase));
 	}
 
 	[Fact]

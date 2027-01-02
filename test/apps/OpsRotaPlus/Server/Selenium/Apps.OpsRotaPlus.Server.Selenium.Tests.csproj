@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Apps.OpsRotaPlus.Server.Selenium.Tests
+	Drives a real Chrome at phone width against the on-call service listening on a real port, with PostgreSQL in a
+	container and a local identity provider. Reuses the host and database fixtures of the server tests.
+-->
+<Project Sdk="Microsoft.NET.Sdk.Web">
+	<ItemGroup>
+		<PackageReference Include="Selenium.WebDriver" />
+		<PackageReference Include="Selenium.Support" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\Apps.OpsRotaPlus.Server.Tests.csproj" />
+	</ItemGroup>
+
+	<ItemGroup Label="Package Usings">
+		<Using Include="OpenQA.Selenium" />
+		<Using Include="OpenQA.Selenium.Support.UI" />
+	</ItemGroup>
+
+	<ItemGroup Label="Project Usings">
+		<!-- The component kit of the screens has an Alert of its own. -->
+		<Using Remove="Lumeo" />
+		<Using Include="GoldBull.Apps.OpsRotaPlus.Server" />
+	</ItemGroup>
+</Project>

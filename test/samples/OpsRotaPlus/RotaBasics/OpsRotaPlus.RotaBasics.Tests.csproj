@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	OpsRotaPlus.RotaBasics.Tests
+	The rota sample, run against a PostgreSQL container. Category=Docker: it skips without a container engine.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\..\samples\OpsRotaPlus\RotaBasics\OpsRotaPlus.RotaBasics.csproj" />
+		<!-- DockerEngineProbe: the test skips where no engine answers. -->
+		<ProjectReference Include="..\..\..\foundation\ContainerLab\Testing\ContainerLab.Testing.csproj" />
+	</ItemGroup>
+
+	<ItemGroup Label="Project Usings">
+		<Using Include="GoldBull.ContainerLab.Testing" />
+	</ItemGroup>
+</Project>

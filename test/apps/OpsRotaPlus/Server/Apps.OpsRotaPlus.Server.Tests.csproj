@@ -5,6 +5,15 @@
 	deliveries, and the path from a signed delivery to an acknowledged alert against PostgreSQL in a container.
 -->
 <Project Sdk="Microsoft.NET.Sdk.Web">
+	<!-- Selenium/ is a project of its own, so it is removed from every default item glob of this one. -->
+	<ItemGroup>
+		<Compile Remove="Selenium\**\*" />
+		<Content Remove="Selenium\**\*" />
+		<EmbeddedResource Remove="Selenium\**\*" />
+		<None Remove="Selenium\**\*" />
+		<Resource Remove="Selenium\**\*" />
+	</ItemGroup>
+
 	<ItemGroup>
 		<PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
 		<ProjectReference Include="..\..\..\..\src\berth\Modules\PostgreSql\Berth.Modules.PostgreSql.csproj" />
@@ -13,8 +22,13 @@
 	<ItemGroup>
 		<ProjectReference Include="..\..\..\..\src\apps\OpsRotaPlus\Server\Apps.OpsRotaPlus.Server.csproj" />
 		<ProjectReference Include="..\..\..\..\src\workflow\Store\InMemory\Workflow.Store.InMemory.csproj" />
+		<ProjectReference Include="..\..\..\foundation\Ui\TestIdentityProvider\Ui.TestIdentityProvider.csproj" />
 		<!-- DockerEngineProbe: the container tests skip where no engine answers. -->
 		<ProjectReference Include="..\..\..\foundation\ContainerLab\Testing\ContainerLab.Testing.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Apps.OpsRotaPlus.Server.Selenium.Tests$(AssemblyNameSuffix)" />
 	</ItemGroup>
 
 	<ItemGroup Label="Package Usings">
@@ -23,6 +37,8 @@
 	</ItemGroup>
 
 	<ItemGroup Label="Project Usings">
+		<!-- The component kit of the screens has an Alert of its own. -->
+		<Using Remove="Lumeo" />
 		<Using Include="GoldBull.ContainerLab.Testing" />
 	</ItemGroup>
 </Project>

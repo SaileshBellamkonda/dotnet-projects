@@ -32,6 +32,25 @@ public sealed class StartupTests
 	[InlineData("Authentication:Audience", "  ")]
 	public void WithoutAuthentication_DoesNotStart(string key, string value) => AssertRefused(key, value, key);
 
+	// Screens that cannot sign a user in, or cannot reach the API, would answer every visitor with an error.
+	[Theory]
+	[InlineData("Authentication:Mode", "", "Authentication:Mode")]
+	[InlineData("Authentication:Mode", "Development", "Development")]
+	[InlineData("Authentication:Oidc:ClientId", "", "Authentication:Oidc:ClientId")]
+	[InlineData("Authentication:Oidc:Authority", "", "Authentication:Oidc:Authority")]
+	[InlineData("OpsRotaPlusApi:BaseAddress", "", "OpsRotaPlusApi:BaseAddress")]
+	[InlineData("Ui:RenderMode", "WebAssembly", "Ui:RenderMode")]
+	[InlineData("OpsRotaPlus:Screens:Enabled", "perhaps", "OpsRotaPlus:Screens:Enabled")]
+	public void WithScreensThatCannotWork_DoesNotStart(string key, string value, string expected) => AssertRefused(key, value, expected);
+
+	[Fact]
+	public void AClientSecretWrittenOut_DoesNotStart()
+	{
+		Exception failure = AssertRefused("Authentication:Oidc:ClientSecret", "invented-literal-client-secret", "secret:");
+
+		Assert.DoesNotContain("invented-literal-client-secret", failure.ToString(), StringComparison.Ordinal);
+	}
+
 	[Fact]
 	public void WithoutANotificationAdapter_DoesNotStart()
 	{

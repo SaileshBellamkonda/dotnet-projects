@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Dashboards.Ui.Server
+	The server half of the dashboard screens: the principal from the sign-in, the catalog in process and the endpoints a
+	browser calls with the sign-in cookie. It takes the ASP.NET Core shared framework and no shell.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>Server hosting of the dashboard screens: the catalog for the signed-in user and the endpoints of the browser mode.</Description>
+		<!-- A server-only package: trimming and NativeAOT compatibility are not goals of it. -->
+		<IsAotCompatible>false</IsAotCompatible>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<FrameworkReference Include="Microsoft.AspNetCore.App" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\Abstractions\Dashboards.Abstractions.csproj" />
+		<ProjectReference Include="..\..\Dashboards\Dashboards.csproj" />
+		<ProjectReference Include="..\..\..\foundation\Ui\Abstractions\Ui.Abstractions.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Dashboards.Ui.Server.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+</Project>

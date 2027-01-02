@@ -65,7 +65,7 @@ $containerBound = @(
 );
 
 # Projects that drive a browser (Chrome) and run dotnet themselves: in neither tier.
-$browser = @('Apps.Workflow.Server.Selenium.Tests', 'Apps.Workflow.Wasm.Selenium.Tests', 'Ui.CustomHost.Selenium.Tests', 'Ui.ShellApp.Selenium.Tests');
+$browser = @('Apps.Workflow.Server.Selenium.Tests', 'Apps.Workflow.Wasm.Selenium.Tests', 'Ui.CustomHost.Selenium.Tests', 'Ui.DashboardHost.Selenium.Tests', 'Ui.ShellApp.Selenium.Tests');
 
 # The trait filters of the CI steps: repeated --filter-trait options are alternatives, each --filter-not-trait excludes.
 $unitFilter = '--filter-not-trait', 'Category=Docker', '--filter-not-trait', 'Category=ContainerLab';

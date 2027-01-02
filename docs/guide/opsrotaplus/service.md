@@ -1,7 +1,7 @@
 # OpsRotaPlus on-call service
 
 The on-call service is a runnable ASP.NET Core application. It takes alerts from monitoring systems, pages the people on
-call with single use acknowledge links and serves an authorized REST API. You build and run it from the repository, from
+call with single use acknowledge links, serves an authorized REST API and the [screens](console.md) of the rota. You build and run it from the repository, from
 `src/apps/OpsRotaPlus/Server`; it is not a package.
 
 [Alert sources and API](alert-sources.md) shows how to connect a sender and how to call the API. The paging itself is the
@@ -9,12 +9,12 @@ call with single use acknowledge links and serves an authorized REST API. You bu
 
 ## What it is not
 
-- There is no phone app and there are no screens.
+- There is no phone app. The [screens](console.md) are web pages.
 - There is no guarantee that a page arrives. Providers, networks and devices can lose it, and a message that a provider
   accepted was not necessarily seen.
 - It is not a status page.
 - Nobody can answer by SMS or voice, and it takes no alerts by e-mail.
-- It has no schedule overrides, calendar export or shift hand-over, and no rights per team.
+- It has no recurring rotations or swap requests, and no rights per team.
 - It has no API keys, no SCIM, no reports and no maintenance windows.
 - It connects to no ticket system. SLA deadlines come from [SLA targets](alert-sources.md#sla-targets).
 - It ships no automation workflows.
@@ -29,7 +29,8 @@ rely on it.
   for both stores ([Database setup](../database-setup.md)). The host does not start without reaching the database.
 - An OpenID Connect issuer, over HTTPS, that issues JWT access tokens with the [scopes](#access) below.
 - At least one [notification adapter](#notification-adapters).
-- A public HTTPS address for the senders and the acknowledge links.
+- A public HTTPS address for the senders, the acknowledge links and the screens.
+- For the screens, a client of the issuer for this service.
 
 ## Settings
 
@@ -46,7 +47,9 @@ configuration with invented values.
 | `OpsRotaPlus:Escalation` | The [escalation options](escalation.md#options), with `FallbackGroupId` and `FallbackChannels`. |
 | `OpsRotaPlus:Intake` | `FailureAssignmentGroupId` and the [sources](alert-sources.md#source-settings), one for each hook. |
 | `OpsRotaPlus:AcknowledgeLinks` | `PublicBaseAddress` (required, `https`), `AcknowledgeLinkChannels`, `MaxSmsBodyLength` (480). |
-| `OpsRotaPlus:Api` | `UserClaimType` (`sub`), `AcknowledgeRequestsPerAddressPerMinute` (30), `AcknowledgeRequestsPerMinute` (6000). |
+| `OpsRotaPlus:Api` | `UserClaimType` (`sub`), `AcknowledgeRequestsPerAddressPerMinute` (30), `AcknowledgeRequestsPerMinute` (6000), `PublicBaseAddress` (`https`, for [calendar feeds](console.md#calendar-feeds); without it none can be created), `CalendarRequestsPerAddressPerMinute` (60), `CalendarRequestsPerMinute` (6000). |
+| `OpsRotaPlus:Screens:Enabled` | Whether the service serves the [screens](#screens). `true` by default. |
+| `Authentication:Mode`, `Authentication:Oidc`, `OpsRotaPlusApi` | The [sign-in of the screens](#screens). Required while they are on. |
 | `OpsRotaPlus:WebhookRequestsPerAddressPerMinute` | Deliveries a minute from one address, 600 by default; above it `503`, so that senders retry. |
 | `OpsRotaPlus:ForwardedHeaders` | `KnownProxies` and `KnownNetworks`, see [Behind a proxy](#behind-a-proxy). |
 | `WorkflowApi:Webhooks` | The [hooks](alert-sources.md#hooks). At least one. |
@@ -80,6 +83,34 @@ names listed there.
 
 Configure at most one e-mail adapter and one SMS and voice adapter.
 
+## Screens
+
+The service serves the [screens](console.md) unless `OpsRotaPlus:Screens:Enabled` is `false`. **They are on by default**,
+so a service that serves only the API has to switch them off, or the sign-in below has to be configured.
+
+Register a client at your issuer for the authorization code flow with PKCE and refresh tokens, with
+`https://<host>/signin-oidc` as its redirect address and `https://<host>/signout-callback-oidc` as its address after a
+sign-out.
+
+| Setting | Meaning |
+|---|---|
+| `Authentication:Mode` | `Oidc`. The other mode of the [UI shell](../ui/shell-sign-in-modules-and-theming.md#5-sign-in-and-api-calls), `Development`, gives the screens no token, so the API refuses them. |
+| `Authentication:Oidc:Authority`, `Authentication:Oidc:ClientId` | The issuer and the client. |
+| `Authentication:Oidc:ClientSecret` | A `secret:` reference. Leave it out for a client without a secret. |
+| `OpsRotaPlusApi:BaseAddress` | The public `https` address of this service: the screens call its API with the user's token. |
+| `OpsRotaPlusApi:Scopes` | What the sign-in asks for, separated by spaces: the [scopes](#access) you give out, and `offline_access` to keep a sign-in going. |
+
+`Ui:RenderMode` must be `Server`, which it is by default.
+
+The API accepts bearer tokens only. The sign-in cookie of the screens opens no route of it.
+
+**What the screens offer** follows the scopes of the token response of the sign-in, or those asked for where the issuer
+leaves them out. A scope named after its API, such as `api://rota/opsrotaplus.read`, counts as `opsrotaplus.read`. The
+screens only decide what to show: the API checks every request.
+
+**Sign-ins are kept in the memory of the service.** A restart signs everybody out, and with more than one instance your
+proxy has to send a user to the same one every time.
+
 ### When the host does not start
 
 Besides a missing required setting, the host refuses to start when:
@@ -91,6 +122,7 @@ Besides a missing required setting, the host refuses to start when:
 - there is no hook, a hook does not start the intake, has no source of its name, or sets `Input` or `Filter`;
 - a hook needs a [deduplication window](alert-sources.md#the-deduplication-window) and has none;
 - a hook sets `AllowInsecureTransport` outside the `Development` environment;
+- the screens are on and the sign-in or `OpsRotaPlusApi:BaseAddress` is missing, or `Ui:RenderMode` is not `Server`;
 - an option is invalid, such as a source with neither a default group nor a rule;
 - the `opsrotaplus` or `workflow` schema is older than the store needs. The message names the schema and the version.
 
@@ -173,9 +205,22 @@ The link holds its token in the URL path. The host writes no request log, holds 
 at `Warning` or higher whatever your settings say, and replaces the path in the tags of the request activity. That does
 not cover:
 
-- access logs of a proxy, load balancer or firewall: leave the path `/opsrotaplus/v1/ack/` out of them;
+- access logs of a proxy, load balancer or firewall: leave the paths `/opsrotaplus/v1/ack/` and
+  [`/opsrotaplus/v1/calendar/`](#the-feed-address-is-a-secret) out of them;
 - the `Microsoft-AspNetCore-Hosting` event source;
 - an exporter of your own that reads the path before the application's middleware runs.
+
+## The feed address is a secret
+
+A [calendar feed](console.md#calendar-feeds) is fetched without a sign-in, with its token in the path of
+`/opsrotaplus/v1/calendar/{token}.ics`. The service keeps only a hash of the token and keeps the path out of its logs and
+request traces. A proxy, load balancer or firewall in front of it does not: **leave that path out of their access logs**,
+as for the acknowledge link. A feed route allows 60 requests a minute for each address and 6000 in total.
+
+A feed has no expiry date. Its creator or a manager [revokes](console.md#calendar-feeds) it, on the Calendar feeds screen
+or with `DELETE /opsrotaplus/v1/calendar-feeds/{id}`. It stops by itself only when its creator, or the person it is
+about, is switched off. **It keeps working after its creator loses their rights**, so revoke a person's feeds when you
+take their rights away.
 
 ## Behind a proxy
 
@@ -184,6 +229,8 @@ not cover:
 - Only what you name is trusted, loopback included. For a proxy on the same machine, name the address it connects from,
   `127.0.0.1` or `::1`.
 - One hop is read. With two proxies in a row, everybody behind the outer one shares one address.
+- For the screens, keep the `Host` header of the request and set `X-Forwarded-Proto`: the sign-in builds its redirect
+  address from them. `X-Forwarded-Host` is not read.
 - **Restrict `/health`.** It needs no sign-in, has no rate limit and queries the database on each call.
 
 ## What to monitor
@@ -211,10 +258,13 @@ their history are not removed either.
 
 ## Database and upgrade
 
-The service needs `opsrotaplus` version 3. Before or with an upgrade, run the
+The service needs `opsrotaplus` version 4. Before or with an upgrade, run the
 [scripts](../database-setup.md#upgrading) above the version your database reports and grant again;
-`opsrotaplus/00003-acknowledge.pgsql` adds a table that has no earlier
-[grant](../database-setup.md#routine-privileges).
+`opsrotaplus/00003-acknowledge.pgsql` and `opsrotaplus/00004-console.pgsql` add
+tables that have no earlier [grant](../database-setup.md#routine-privileges).
+
+The screens are on by default. An upgrade from a version without them has to configure their [sign-in](#screens) or set
+`OpsRotaPlus:Screens:Enabled` to `false`, or the service does not start.
 
 ## Known limits
 

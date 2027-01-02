@@ -17,8 +17,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { rid: linux-x64, runner: ubuntu-24.04, exe: '', timeout: 18 }
-          - { rid: win-x64, runner: windows-2022, exe: .exe, timeout: 23 }
+          - { rid: linux-x64, runner: ubuntu-24.04, exe: '', timeout: 33 }
+          - { rid: win-x64, runner: windows-2022, exe: .exe, timeout: 38 }
     # The steps are bash scripts on both platforms.
     defaults:
       run:

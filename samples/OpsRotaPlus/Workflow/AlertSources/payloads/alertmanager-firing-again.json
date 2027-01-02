@@ -1,0 +1,30 @@
+{
+	"version": "4",
+	"groupKey": "{}:{alertname=\"DiskFull\"}",
+	"status": "firing",
+	"receiver": "oncall",
+	"groupLabels": { "alertname": "DiskFull" },
+	"commonLabels": { "alertname": "DiskFull", "team": "db", "severity": "critical" },
+	"commonAnnotations": { "summary": "Disk almost full" },
+	"externalURL": "http://alertmanager.example.invalid",
+	"alerts": [
+		{
+			"status": "firing",
+			"labels": { "alertname": "DiskFull", "team": "db", "severity": "critical", "host": "db01" },
+			"annotations": { "summary": "Disk almost full" },
+			"startsAt": "2030-01-15T08:00:00Z",
+			"endsAt": "0001-01-01T00:00:00Z",
+			"generatorURL": "http://prometheus.example.invalid/graph",
+			"fingerprint": "0a1b2c3d4e5f6701"
+		},
+		{
+			"status": "firing",
+			"labels": { "alertname": "DiskFull", "team": "db", "severity": "critical", "host": "db02" },
+			"annotations": { "summary": "Disk almost full" },
+			"startsAt": "2030-01-15T08:01:00Z",
+			"endsAt": "0001-01-01T00:00:00Z",
+			"generatorURL": "http://prometheus.example.invalid/graph",
+			"fingerprint": "0a1b2c3d4e5f6702"
+		}
+	]
+}

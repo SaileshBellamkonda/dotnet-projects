@@ -102,6 +102,7 @@
     <Project Path="src/foundation/WinNative/WinNative.csproj" />
     <Project Path="src/foundation/CodeTools/CodeTools.csproj" />
     <Project Path="src/foundation/Compliance/Abstractions/Compliance.Abstractions.csproj" />
+    <Project Path="src/foundation/DataSources/Abstractions/DataSources.Abstractions.csproj" />
     <Project Path="src/foundation/Connections/Abstractions/Connections.Abstractions.csproj" />
     <Project Path="src/foundation/Connections/Connections.csproj" />
     <Project Path="src/foundation/Connections/PostgreSQL/Connections.PostgreSQL.csproj" />
@@ -163,6 +164,14 @@
   <Folder Name="/src/workflow/Ui/">
     <Project Path="src/workflow/Ui/Workflow.Ui.csproj" />
     <Project Path="src/workflow/Ui/Approvals/Workflow.Ui.Approvals.csproj" />
+    <Project Path="src/workflow/Ui/Dashboards/Workflow.Ui.Dashboards.csproj" />
+  </Folder>
+  <Folder Name="/src/dashboards/">
+    <Project Path="src/dashboards/Abstractions/Dashboards.Abstractions.csproj" />
+    <Project Path="src/dashboards/Dashboards/Dashboards.csproj" />
+    <Project Path="src/dashboards/PostgreSQL/Dashboards.PostgreSQL.csproj" />
+    <Project Path="src/dashboards/Ui/Dashboards.Ui.csproj" />
+    <Project Path="src/dashboards/Ui/Server/Dashboards.Ui.Server.csproj" />
   </Folder>
   <Folder Name="/src/dtfx/">
     <Project Path="src/dtfx/Core/DTFx.Core.csproj" />
@@ -272,9 +281,12 @@
   </Folder>
   <Folder Name="/src/logmgmt/">
     <Project Path="src/logmgmt/Abstractions/LogMgmt.Abstractions.csproj" />
+    <Project Path="src/logmgmt/Api/Client/LogMgmt.Api.Client.csproj" />
+    <Project Path="src/logmgmt/Api/LogMgmt.Api.csproj" />
     <Project Path="src/logmgmt/Grpc/LogMgmt.Grpc.csproj" />
     <Project Path="src/logmgmt/PostgreSQL/LogMgmt.PostgreSQL.csproj" />
     <Project Path="src/logmgmt/Serilog/LogMgmt.Serilog.csproj" />
+    <Project Path="src/logmgmt/Ui/LogMgmt.Ui.csproj" />
   </Folder>
   <Folder Name="/src/opsrotaplus/">
     <Project Path="src/opsrotaplus/Abstractions/OpsRotaPlus.Abstractions.csproj" />
@@ -282,6 +294,9 @@
     <Project Path="src/opsrotaplus/Api/OpsRotaPlus.Api.csproj" />
     <Project Path="src/opsrotaplus/Api/Client/OpsRotaPlus.Api.Client.csproj" />
     <Project Path="src/opsrotaplus/PostgreSQL/OpsRotaPlus.PostgreSQL.csproj" />
+  </Folder>
+  <Folder Name="/src/opsrotaplus/Ui/">
+    <Project Path="src/opsrotaplus/Ui/OpsRotaPlus.Ui.csproj" />
   </Folder>
   <Folder Name="/src/opsrotaplus/Workflow/">
     <Project Path="src/opsrotaplus/Workflow/OpsRotaPlus.Workflow.csproj" />
@@ -416,6 +431,29 @@
     <Project Path="samples/NetTiller/Workflow/ThirdPartyExtension/Abstractions/NetTiller.Sample.Workflow.Abstractions.csproj" />
     <Project Path="samples/NetTiller/Workflow/ThirdPartyExtension/Steps/NetTiller.Sample.Workflow.Steps.csproj" />
   </Folder>
+  <Folder Name="/samples/LogMgmt/">
+    <Project Path="samples/LogMgmt/Database/LogMgmt.Samples.Database.csproj" />
+    <Project Path="samples/LogMgmt/IngestService/LogMgmt.IngestService.csproj" />
+    <Project Path="samples/LogMgmt/SerilogWorker/LogMgmt.SerilogWorker.csproj" />
+    <Project Path="samples/LogMgmt/SearchPortal/LogMgmt.SearchPortal.csproj" />
+    <Project Path="samples/LogMgmt/ExportForwarder/LogMgmt.ExportForwarder.csproj" />
+    <Project Path="samples/LogMgmt/RetentionAndHolds/LogMgmt.RetentionAndHolds.csproj" />
+    <Project Path="samples/LogMgmt/TamperEvidence/LogMgmt.TamperEvidence.csproj" />
+    <Project Path="samples/LogMgmt/CustomStore/LogMgmt.CustomStore.csproj" />
+  </Folder>
+  <Folder Name="/samples/OpsRotaPlus/">
+    <Project Path="samples/OpsRotaPlus/Database/OpsRotaPlus.Samples.Database.csproj" />
+    <Project Path="samples/OpsRotaPlus/RotaBasics/OpsRotaPlus.RotaBasics.csproj" />
+    <Project Path="samples/OpsRotaPlus/ConsoleHost/OpsRotaPlus.ConsoleHost.csproj" />
+    <Project Path="samples/OpsRotaPlus/ApiClientCli/OpsRotaPlus.ApiClientCli.csproj" />
+    <Project Path="samples/OpsRotaPlus/CustomNotifier/OpsRotaPlus.CustomNotifier.csproj" />
+  </Folder>
+  <Folder Name="/samples/OpsRotaPlus/Workflow/">
+    <Project Path="samples/OpsRotaPlus/Workflow/AlertSources/OpsRotaPlus.Workflow.AlertSources.csproj" />
+    <Project Path="samples/OpsRotaPlus/Workflow/EscalationHost/OpsRotaPlus.Workflow.EscalationHost.csproj" />
+    <Project Path="samples/OpsRotaPlus/Workflow/TicketSla/OpsRotaPlus.Workflow.TicketSla.csproj" />
+    <Project Path="samples/OpsRotaPlus/Workflow/CustomSteps/OpsRotaPlus.Workflow.CustomSteps.csproj" />
+  </Folder>
   <Folder Name="/samples/Ssh/">
     <Project Path="samples/Ssh/AuditAndRecording/Ssh.AuditAndRecording.csproj" />
     <Project Path="samples/Ssh/BouncyCastleAlgorithms/Ssh.BouncyCastleAlgorithms.csproj" />
@@ -428,6 +466,8 @@
   </Folder>
   <Folder Name="/samples/Ui/">
     <Project Path="samples/Ui/CustomHost/Ui.CustomHost.csproj" />
+    <Project Path="samples/Ui/DashboardHost/Ui.DashboardHost.csproj" />
+    <Project Path="samples/Ui/DashboardHost.Client/Ui.DashboardHost.Client.csproj" />
     <Project Path="samples/Ui/ShellApp/Ui.ShellApp.csproj" />
     <Project Path="samples/Ui/ShellApp.Client/Ui.ShellApp.Client.csproj" />
   </Folder>
@@ -451,6 +491,7 @@
   </Folder>
   <Folder Name="/test/apps/OpsRotaPlus/">
     <Project Path="test/apps/OpsRotaPlus/Server/Apps.OpsRotaPlus.Server.Tests.csproj" />
+    <Project Path="test/apps/OpsRotaPlus/Server/Selenium/Apps.OpsRotaPlus.Server.Selenium.Tests.csproj" />
   </Folder>
   <Folder Name="/test/apps/Workflow/">
     <Project Path="test/apps/Workflow/Server/Apps.Workflow.Server.Tests.csproj" />
@@ -530,6 +571,13 @@
     <Project Path="test/berth/Modules/WebDriver/Berth.Modules.WebDriver.Tests.csproj" />
     <Project Path="test/berth/XunitV3/Berth.XunitV3.Tests.csproj" />
   </Folder>
+  <Folder Name="/test/dashboards/">
+    <Project Path="test/dashboards/Abstractions/Dashboards.Abstractions.Tests.csproj" />
+    <Project Path="test/dashboards/Dashboards/Dashboards.Tests.csproj" />
+    <Project Path="test/dashboards/PostgreSQL/Dashboards.PostgreSQL.Tests.csproj" />
+    <Project Path="test/dashboards/Ui/Dashboards.Ui.Tests.csproj" />
+    <Project Path="test/dashboards/Ui/Server/Dashboards.Ui.Server.Tests.csproj" />
+  </Folder>
   <Folder Name="/test/dtfx/">
     <Project Path="test/dtfx/Core/DTFx.Core.Tests.csproj" />
     <Project Path="test/dtfx/Testing/DTFx.Testing.csproj" />
@@ -545,6 +593,7 @@
     <Project Path="test/foundation/CodeTools/CodeTools.Tests.csproj" />
     <Project Path="test/foundation/Compliance/Abstractions/Compliance.Abstractions.Tests.csproj" />
     <Project Path="test/foundation/ContainerRuntimes/ContainerRuntimes.Tests.csproj" />
+    <Project Path="test/foundation/DataSources/Abstractions/DataSources.Abstractions.Tests.csproj" />
     <Project Path="test/foundation/Connections/Abstractions/Connections.Abstractions.Tests.csproj" />
     <Project Path="test/foundation/Connections/Connections.Tests.csproj" />
     <Project Path="test/foundation/Connections/PostgreSQL/Connections.PostgreSQL.Tests.csproj" />
@@ -580,9 +629,12 @@
     <Project Path="test/foundation/Ui/TestIdentityProvider/Ui.TestIdentityProvider.csproj" />
   </Folder>
   <Folder Name="/test/logmgmt/">
+    <Project Path="test/logmgmt/Api/Client/LogMgmt.Api.Client.Tests.csproj" />
+    <Project Path="test/logmgmt/Api/LogMgmt.Api.Tests.csproj" />
     <Project Path="test/logmgmt/Grpc/LogMgmt.Grpc.Tests.csproj" />
     <Project Path="test/logmgmt/PostgreSQL/LogMgmt.PostgreSQL.Tests.csproj" />
     <Project Path="test/logmgmt/Serilog/LogMgmt.Serilog.Tests.csproj" />
+    <Project Path="test/logmgmt/Ui/LogMgmt.Ui.Tests.csproj" />
   </Folder>
   <Folder Name="/test/nettiller/">
     <Project Path="test/nettiller/Core/NetTiller.Core.Tests.csproj" />
@@ -689,6 +741,9 @@
     <Project Path="test/opsrotaplus/Notifications/Vonage/OpsRotaPlus.Notifications.Vonage.Tests.csproj" />
     <Project Path="test/opsrotaplus/Notifications/Webhook/OpsRotaPlus.Notifications.Webhook.Tests.csproj" />
   </Folder>
+  <Folder Name="/test/opsrotaplus/Ui/">
+    <Project Path="test/opsrotaplus/Ui/OpsRotaPlus.Ui.Tests.csproj" />
+  </Folder>
   <Folder Name="/test/opsrotaplus/Workflow/">
     <Project Path="test/opsrotaplus/Workflow/OpsRotaPlus.Workflow.Tests.csproj" />
     <Project Path="test/opsrotaplus/Workflow/Abstractions/OpsRotaPlus.Workflow.Abstractions.Tests.csproj" />
@@ -702,8 +757,32 @@
     <Project Path="test/samples/DTFx/Agents/General/Agent.DTFx.General.Tests.csproj" />
     <Project Path="test/samples/DTFx/Agents/Test/Agent.DTFx.Test.Tests.csproj" />
   </Folder>
+  <Folder Name="/test/samples/LogMgmt/">
+    <Project Path="test/samples/LogMgmt/Database/LogMgmt.Samples.Database.Tests.csproj" />
+    <Project Path="test/samples/LogMgmt/IngestService/LogMgmt.IngestService.Tests.csproj" />
+    <Project Path="test/samples/LogMgmt/SerilogWorker/LogMgmt.SerilogWorker.Tests.csproj" />
+    <Project Path="test/samples/LogMgmt/SearchPortal/LogMgmt.SearchPortal.Tests.csproj" />
+    <Project Path="test/samples/LogMgmt/ExportForwarder/LogMgmt.ExportForwarder.Tests.csproj" />
+    <Project Path="test/samples/LogMgmt/RetentionAndHolds/LogMgmt.RetentionAndHolds.Tests.csproj" />
+    <Project Path="test/samples/LogMgmt/TamperEvidence/LogMgmt.TamperEvidence.Tests.csproj" />
+    <Project Path="test/samples/LogMgmt/CustomStore/LogMgmt.CustomStore.Tests.csproj" />
+  </Folder>
+  <Folder Name="/test/samples/OpsRotaPlus/">
+    <Project Path="test/samples/OpsRotaPlus/Database/OpsRotaPlus.Samples.Database.Tests.csproj" />
+    <Project Path="test/samples/OpsRotaPlus/RotaBasics/OpsRotaPlus.RotaBasics.Tests.csproj" />
+    <Project Path="test/samples/OpsRotaPlus/ConsoleHost/OpsRotaPlus.ConsoleHost.Tests.csproj" />
+    <Project Path="test/samples/OpsRotaPlus/ApiClientCli/OpsRotaPlus.ApiClientCli.Tests.csproj" />
+    <Project Path="test/samples/OpsRotaPlus/CustomNotifier/OpsRotaPlus.CustomNotifier.Tests.csproj" />
+  </Folder>
+  <Folder Name="/test/samples/OpsRotaPlus/Workflow/">
+    <Project Path="test/samples/OpsRotaPlus/Workflow/AlertSources/OpsRotaPlus.Workflow.AlertSources.Tests.csproj" />
+    <Project Path="test/samples/OpsRotaPlus/Workflow/EscalationHost/OpsRotaPlus.Workflow.EscalationHost.Tests.csproj" />
+    <Project Path="test/samples/OpsRotaPlus/Workflow/TicketSla/OpsRotaPlus.Workflow.TicketSla.Tests.csproj" />
+    <Project Path="test/samples/OpsRotaPlus/Workflow/CustomSteps/OpsRotaPlus.Workflow.CustomSteps.Tests.csproj" />
+  </Folder>
   <Folder Name="/test/samples/Ui/">
     <Project Path="test/samples/Ui/CustomHost/Ui.CustomHost.Selenium.Tests.csproj" />
+    <Project Path="test/samples/Ui/DashboardHost/Ui.DashboardHost.Selenium.Tests.csproj" />
     <Project Path="test/samples/Ui/ShellApp/Ui.ShellApp.Selenium.Tests.csproj" />
   </Folder>
   <Folder Name="/test/samples/Web/">
@@ -833,6 +912,7 @@
   <Folder Name="/test/workflow/Ui/">
     <Project Path="test/workflow/Ui/Workflow.Ui.Tests.csproj" />
     <Project Path="test/workflow/Ui/Approvals/Workflow.Ui.Approvals.Tests.csproj" />
+    <Project Path="test/workflow/Ui/Dashboards/Workflow.Ui.Dashboards.Tests.csproj" />
   </Folder>
   <Folder Name="/_/">
     <File Path=".editorconfig" />

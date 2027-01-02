@@ -26,7 +26,38 @@
 			"project": "src/logmgmt/PostgreSQL/LogMgmt.PostgreSQL.csproj",
 			"files": [
 				"database/postgresql/core/00001-baseline.pgsql",
-				"database/postgresql/logging/00001-baseline.pgsql"
+				"database/postgresql/logging/00001-baseline.pgsql",
+				"database/postgresql/logging/00002-search.pgsql",
+				"database/postgresql/logging/00003-query-audit-truncate.pgsql",
+				"database/postgresql/logging/00004-retention.pgsql",
+				"database/postgresql/logging/00005-checkpoints.pgsql"
+			]
+		},
+		"GoldBull.LogMgmt.Ui": {
+			"project": "src/logmgmt/Ui/LogMgmt.Ui.csproj",
+			"files": [
+				"build/GoldBull.LogMgmt.Ui.props",
+				"build/Microsoft.AspNetCore.StaticWebAssetEndpoints.props",
+				"build/Microsoft.AspNetCore.StaticWebAssets.props",
+				"buildTransitive/GoldBull.LogMgmt.Ui.props",
+				"staticwebassets/logmgmt-ui.css"
+			]
+		},
+		"GoldBull.Dashboards.PostgreSQL": {
+			"project": "src/dashboards/PostgreSQL/Dashboards.PostgreSQL.csproj",
+			"files": [
+				"database/postgresql/core/00001-baseline.pgsql",
+				"database/postgresql/dashboards/00001-baseline.pgsql"
+			]
+		},
+		"GoldBull.Dashboards.Ui": {
+			"project": "src/dashboards/Ui/Dashboards.Ui.csproj",
+			"files": [
+				"build/GoldBull.Dashboards.Ui.props",
+				"build/Microsoft.AspNetCore.StaticWebAssetEndpoints.props",
+				"build/Microsoft.AspNetCore.StaticWebAssets.props",
+				"buildTransitive/GoldBull.Dashboards.Ui.props",
+				"staticwebassets/dashboards-ui.css"
 			]
 		},
 		"GoldBull.Connections.PostgreSQL": {
@@ -58,7 +89,8 @@
 				"database/postgresql/core/00001-baseline.pgsql",
 				"database/postgresql/opsrotaplus/00001-baseline.pgsql",
 				"database/postgresql/opsrotaplus/00002-alerts.pgsql",
-				"database/postgresql/opsrotaplus/00003-acknowledge.pgsql"
+				"database/postgresql/opsrotaplus/00003-acknowledge.pgsql",
+				"database/postgresql/opsrotaplus/00004-console.pgsql"
 			]
 		},
 		"GoldBull.Ui": {
@@ -142,6 +174,17 @@
 			"files": [
 				"analyzers/dotnet/cs/GoldBull.Workflow.Analyzers.dll",
 				"analyzers/dotnet/cs/GoldBull.Workflow.Analyzers.pdb"
+			]
+		},
+		"GoldBull.OpsRotaPlus.Ui": {
+			"project": "src/opsrotaplus/Ui/OpsRotaPlus.Ui.csproj",
+			"readme": "README.md",
+			"files": [
+				"build/GoldBull.OpsRotaPlus.Ui.props",
+				"build/Microsoft.AspNetCore.StaticWebAssetEndpoints.props",
+				"build/Microsoft.AspNetCore.StaticWebAssets.props",
+				"buildTransitive/GoldBull.OpsRotaPlus.Ui.props",
+				"staticwebassets/opsrotaplus-ui.css"
 			]
 		},
 		"GoldBull.Workflow.Ui": {

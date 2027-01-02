@@ -88,9 +88,10 @@ On an empty database `status` prints:
 schema       installed  available
 core                 0          1
 connections          0          1
-logging              0          1
+dashboards           0          1
+logging              0          5
 nettiller            0          2
-opsrotaplus          0          3
+opsrotaplus          0          4
 workflow             0          9
 ```
 
@@ -99,12 +100,18 @@ and `plan` prints:
 ```text
 core/00001-baseline.pgsql
 connections/00001-baseline.pgsql
+dashboards/00001-baseline.pgsql
 logging/00001-baseline.pgsql
+logging/00002-search.pgsql
+logging/00003-query-audit-truncate.pgsql
+logging/00004-retention.pgsql
+logging/00005-checkpoints.pgsql
 nettiller/00001-baseline.pgsql
 nettiller/00002-config-archive.pgsql
 opsrotaplus/00001-baseline.pgsql
 opsrotaplus/00002-alerts.pgsql
 opsrotaplus/00003-acknowledge.pgsql
+opsrotaplus/00004-console.pgsql
 workflow/00001-baseline.pgsql
 workflow/00002-signals-after-commit.pgsql
 workflow/00003-workflow-name-filters.pgsql
@@ -263,10 +270,11 @@ folders need only `core/`, so they can run in any order. This is the order that 
 ```
 1. core/        → No dependencies (extensions, audit function, USERS, GROUPS, APPLICATIONS)
 2. connections/ → Requires: core/
-3. logging/     → Requires: core/
-4. nettiller/   → Requires: core/
-5. opsrotaplus/ → Requires: core/
-6. workflow/    → Requires: core/
+3. dashboards/  → Requires: core/
+4. logging/     → Requires: core/
+5. nettiller/   → Requires: core/
+6. opsrotaplus/ → Requires: core/
+7. workflow/    → Requires: core/
 ```
 
 A script is named `nnnnn-<slug>.pgsql`: `00001-baseline.pgsql` creates the schema, and a later change is the next number.
@@ -304,12 +312,18 @@ A schema that you add [after a break](#adding-a-schema-after-a-break) goes the s
 ```bash
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/core/00001-baseline.pgsql
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/connections/00001-baseline.pgsql
+psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/dashboards/00001-baseline.pgsql
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/logging/00001-baseline.pgsql
+psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/logging/00002-search.pgsql
+psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/logging/00003-query-audit-truncate.pgsql
+psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/logging/00004-retention.pgsql
+psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/logging/00005-checkpoints.pgsql
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/nettiller/00001-baseline.pgsql
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/nettiller/00002-config-archive.pgsql
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/opsrotaplus/00001-baseline.pgsql
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/opsrotaplus/00002-alerts.pgsql
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/opsrotaplus/00003-acknowledge.pgsql
+psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/opsrotaplus/00004-console.pgsql
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/workflow/00001-baseline.pgsql
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/workflow/00002-signals-after-commit.pgsql
 psql -X -v ON_ERROR_STOP=1 --single-transaction -f database/postgresql/workflow/00003-workflow-name-filters.pgsql
@@ -336,6 +350,7 @@ Each schema has a function that returns the highest script number recorded for i
 ```sql
 SELECT core.get_version();
 SELECT connections.get_version();
+SELECT dashboards.get_version();
 SELECT logging.get_version();
 SELECT opsrotaplus.get_version();
 SELECT workflow.get_version();
@@ -502,6 +517,126 @@ It changes no existing row. While it builds the indexes, writes to `alerts` wait
 after it: `ack_tokens` has no earlier grant, and the store now also reads `alert_events`. A store of an older version
 keeps working on the upgraded schema.
 
+### Logging script 00002: search
+
+`logging/00002-search.pgsql` takes the logging schema to version 2 and requires version 1; it needs only `core` at
+version 1. Run it before you use the log search: `AddLogManagementPostgreSqlQuery` refuses to start on version 1
+([Startup check](#startup-check)). Writers of an earlier version keep working on the upgraded schema and need no new
+grant.
+
+The script adds the table `logging.query_audit` and two full-text indexes of `logging.logs`, one on the message and one
+on the exception. Each indexes the first 100000 characters; words beyond them are not found by a search. A partition
+created after the script gets both indexes with it.
+
+A script cannot build an index concurrently. It therefore builds the indexes only where that is quick: on every partition
+when all partitions together are smaller than 32 MB, otherwise on the empty ones. The other partitions are built by
+`goldbull-db index-logs`, while entries are written. Until then a text search reads those partitions row by row and can
+run into the statement timeout.
+
+Upgrade a large table in these steps:
+
+1. Check the free disk space. In the measurement below the two indexes took 45% of the size of the table data, and a
+   build needs some room beside them.
+2. Apply the script, with [`goldbull-db apply`](#deploying-with-goldbull-db) or with `psql` and the options of
+   [Script Execution Order](#script-execution-order). It waits at most 5 seconds for the writes that are running and
+   otherwise fails without a change, so run it again.
+3. List the work, with a login that is a member of `goldbull_owner` and owns `logging.logs` through it:
+
+   ```bash
+   goldbull-db index-logs --dry-run
+   ```
+
+4. Build the indexes. Choose any time: entries are written meanwhile. The command builds one partition at a time and can
+   be stopped and run again; a run that stops can leave an invalid index, which the next run drops and builds again. Two
+   runs at the same time are refused.
+
+   ```bash
+   goldbull-db index-logs
+   ```
+
+5. Check the result. The command ends with exit code 0 when no index is left invalid, and this returns no row:
+
+   ```sql
+   SELECT indexrelid::regclass FROM pg_index WHERE indrelid = 'logging.logs'::regclass AND NOT indisvalid;
+   ```
+
+Without the tool, run these statements for each partition that holds rows, here `logs_2026_12`. `psql` must be in its
+default autocommit mode, because `CONCURRENTLY` cannot run in a transaction. A statement that was stopped leaves an
+invalid index of that name: remove it with `DROP INDEX CONCURRENTLY` before you create it again.
+
+```sql
+CREATE INDEX CONCURRENTLY logs_2026_12_message_search ON logging.logs_2026_12
+    USING gin (to_tsvector('simple', left(message, 100000)));
+CREATE INDEX CONCURRENTLY logs_2026_12_exception_search ON logging.logs_2026_12
+    USING gin (to_tsvector('simple', left(exception, 100000))) WHERE exception IS NOT NULL;
+
+SET lock_timeout = '2s';
+ALTER INDEX logging.idx_logging_logs_message_search ATTACH PARTITION logging.logs_2026_12_message_search;
+ALTER INDEX logging.idx_logging_logs_exception_search ATTACH PARTITION logging.logs_2026_12_exception_search;
+```
+
+An `ALTER INDEX` that runs into the lock timeout changed nothing; run it again.
+
+The cost, measured once on PostgreSQL 16 with default settings on a 32-core machine, with 3 million entries in two
+monthly partitions (messages of about 200 characters, an exception of about 2 KB on one entry in twenty, 1.2 GB of table
+data). Your numbers depend on the text and the hardware:
+
+| What | Measured |
+|---|---|
+| Script on this table | under 0.1 s, no rows read |
+| Script on a table just under 32 MB, which it indexes itself | 2.3 s, during which writes wait |
+| `goldbull-db index-logs` | about 90 s |
+| Single entries written during the build | slowest 24 ms |
+| Size of the message index / exception index | 512 MB / 5 MB |
+| `COPY` of 200000 entries, without / with the two indexes | 2.9 s / 9.2 s, so about a third of the insert rate |
+| Reading and matching 5000 entries without the index | 55 to 75 ms |
+
+The last row is the work of one request of a caller whose text is matched against redacted messages, without the
+redaction itself.
+
+`logging.query_audit` has no retention and grows with use.
+
+### Logging script 00003: query audit truncation
+
+`logging/00003-query-audit-truncate.pgsql` takes the logging schema to version 3. It adds a trigger that rejects
+`TRUNCATE` of `logging.query_audit`; the triggers of script 00002 already reject `UPDATE` and `DELETE`. The owner of the
+table and a superuser can still disable or drop them. No store requires version 3.
+
+### Logging script 00004: retention
+
+`logging/00004-retention.pgsql` takes the logging schema to version 4. It adds the legal holds, the partition history and
+their functions, and reads and changes no log entry. It removes nothing: see
+[retention and legal holds](logmgmt/retention.md) for the service, its second login and the grants. The retention
+registrations require version 4.
+
+### Logging script 00005: checkpoints
+
+`logging/00005-checkpoints.pgsql` takes the logging schema to version 5. It adds `logging.checkpoints` and
+`logging.exports`, both append-only, and an index of `logging.logs` on arrival time. On a large table it leaves that
+index to `goldbull-db index-logs`, like the search indexes, and nothing is sealed or exported until it is built. Only the
+checkpoint and [export](logmgmt/export.md) registrations require version 5. The login of the service needs:
+
+```sql
+GRANT USAGE ON SCHEMA logging TO app_checkpoints;
+GRANT SELECT ON logging.logs TO app_checkpoints;
+GRANT SELECT, INSERT ON logging.checkpoints TO app_checkpoints;
+```
+
+See [signed checkpoints](logmgmt/checkpoints.md) for the service, the verifier and what they prove.
+
+### OpsRotaPlus script 00004: overrides and calendar feeds
+
+`opsrotaplus/00004-console.pgsql` takes the opsrotaplus schema to version 4 and requires version 3; it needs only `core`
+at version 1. Run it before or with the package upgrade: a store of this version refuses to start on an older version
+([Startup check](#startup-check)).
+
+The script adds the tables `overrides` and `calendar_feeds`, and replaces `fn_on_call_candidates` with the same
+arguments, so its grants stay. Who is on call changes only where an override exists. No existing row changes.
+
+[Grant again](#routine-privileges) together with the script. The replaced function reads `overrides` with the rights of
+its caller, so until the grant exists a role without it gets `permission denied` when it asks for the next person on
+call, also from a process of an older version.
+
 ## Startup check
 
 Each PostgreSQL store in this table checks the version of its schema when the host starts, before any hosted service
@@ -511,8 +646,12 @@ starts. The NetTiller lease store is not one of them: it [checks on first use](#
 |---|---|
 | `AddPostgreSqlWorkflowStore`, `AddPostgreSqlApiKeyStore` | `workflow` |
 | `AddLogManagementPostgreSqlInfrastructure` | `logging` |
+| `AddLogManagementPostgreSqlQuery` | `logging` |
+| `AddLogManagementPostgreSqlRetention`, `AddLogManagementPostgreSqlRetentionService` | `logging` |
+| `AddLogManagementPostgreSqlCheckpoints`, `AddLogManagementPostgreSqlExport` | `logging` |
 | `AddOpsRotaPlusPostgreSQL` | `opsrotaplus` |
 | `AddPostgreSqlOAuth2TokenStore` | `connections` |
+| `AddPostgreSqlDashboardStore` | `dashboards` |
 
 The check reads `<schema>.get_version()` through the data source of the registration. The start fails when the schema or
 that function does not exist, which counts as version 0, or when the version is older than the store needs:
@@ -521,9 +660,10 @@ that function does not exist, which counts as version 0, or when the version is 
 The 'workflow' schema of the PostgreSQL database is at version 0; the workflow store requires version 9. Run the scripts ...
 ```
 
-The rota store requires `opsrotaplus` version 3
+The rota store requires `opsrotaplus` version 4
 ([alerts script](#opsrotaplus-script-00002-alerts-and-sla-targets),
-[acknowledge script](#opsrotaplus-script-00003-acknowledge-tokens)).
+[acknowledge script](#opsrotaplus-script-00003-acknowledge-tokens),
+[override and feed script](#opsrotaplus-script-00004-overrides-and-calendar-feeds)).
 
 A workflow schema at version 1 to 8 is refused the same way, with that version in the message: the store needs the
 [signals script](#workflow-script-00002-signals-after-commit), the
@@ -601,6 +741,7 @@ When the database cannot be asked, the result has no `version`.
 |---|---|
 | `GoldBull.Workflow.Store.PostgreSQL` | `core/`, `workflow/` |
 | `GoldBull.Connections.PostgreSQL` | `core/`, `connections/` |
+| `GoldBull.Dashboards.PostgreSQL` | `core/`, `dashboards/` |
 | `GoldBull.LogMgmt.PostgreSQL` | `core/`, `logging/` |
 | `GoldBull.OpsRotaPlus.PostgreSQL` | `core/`, `opsrotaplus/` |
 | `GoldBull.NetTiller.Leasing.PostgreSQL` | `core/`, `nettiller/` |
@@ -634,7 +775,7 @@ automation rules return at most 100,000 rows, and throw `InvalidOperationExcepti
 
 PostgreSQL makes a routine executable by every role (`PUBLIC`) when it is created, and a `SECURITY DEFINER` routine runs
 with the rights of its owner. The scripts therefore revoke `EXECUTE` from `PUBLIC` on every `SECURITY DEFINER` routine
-of their schema, the `get_version()` functions included, and grant it to no one. The objects of all six schemas belong to
+of their schema, the `get_version()` functions included, and grant it to no one. The objects of all seven schemas belong to
 `goldbull_owner`, and so do the monthly partitions the `workflow` and `logging` routines create. Any other role, the
 application's own role included, needs an explicit grant:
 
@@ -670,6 +811,16 @@ GRANT INSERT, SELECT ON logging.logs TO app_role;
 GRANT EXECUTE ON PROCEDURE logging.sp_ensure_partitions(INTEGER, INTEGER) TO app_role;
 ```
 
+A role that searches logs needs these. It reads every entry and records its reads; it cannot read, change or remove
+those records:
+
+```sql
+GRANT USAGE ON SCHEMA core, logging TO app_role;
+GRANT EXECUTE ON FUNCTION core.get_version(), logging.get_version() TO app_role;
+GRANT SELECT ON logging.logs TO app_role;
+GRANT INSERT ON logging.query_audit TO app_role;
+```
+
 A role that uses the OpsRotaPlus store needs these privileges in the `core` and `opsrotaplus` schemas:
 
 ```sql
@@ -683,6 +834,7 @@ GRANT SELECT, INSERT, UPDATE ON opsrotaplus.alerts, opsrotaplus.notifications TO
 GRANT SELECT, INSERT ON opsrotaplus.alert_automations TO app_role;
 GRANT SELECT, INSERT ON opsrotaplus.alert_events TO app_role;
 GRANT SELECT, INSERT, UPDATE ON opsrotaplus.ack_tokens TO app_role;
+GRANT SELECT, INSERT, UPDATE ON opsrotaplus.overrides, opsrotaplus.calendar_feeds TO app_role;
 GRANT SELECT, INSERT, UPDATE, DELETE ON opsrotaplus.sla_targets TO app_role;
 GRANT EXECUTE ON PROCEDURE opsrotaplus.sp_assign_alert(UUID, UUID, INTEGER, UUID) TO app_role;
 ```
@@ -690,7 +842,8 @@ GRANT EXECUTE ON PROCEDURE opsrotaplus.sp_assign_alert(UUID, UUID, INTEGER, UUID
 The trigger that checks the target of an escalation runs as the writing role, which is why `SELECT` on `core.groups` and
 `opsrotaplus.assignment_groups` is part of this set even for a role that only writes escalation matrices.
 
-The store only adds to `alert_events` and reads it for the history of an alert. It never deletes a token.
+The store only adds to `alert_events` and reads it for the history of an alert. It never deletes a token, an override or a calendar
+feed.
 
 A role that uses the OAuth2 token store needs these grants and no right on its table:
 
@@ -698,6 +851,18 @@ A role that uses the OAuth2 token store needs these grants and no right on its t
 GRANT USAGE ON SCHEMA connections TO app_role;
 GRANT EXECUTE ON ALL ROUTINES IN SCHEMA connections TO app_role;
 ```
+
+### Dashboard store role
+
+A role that uses the dashboard store needs these grants and no right on the tables. The routines check which user may
+do what from the values the application passes, so this role is as trusted as the application:
+
+```sql
+GRANT USAGE ON SCHEMA dashboards TO app_role;
+GRANT EXECUTE ON ALL ROUTINES IN SCHEMA dashboards TO app_role;
+```
+
+### Other store roles
 
 A role that uses the NetTiller lease store needs `USAGE` on the `nettiller` schema and `EXECUTE` on the four routines the
 store calls. It needs no right on the table, and none on `core`:
@@ -815,8 +980,10 @@ exist (the LogMgmt PostgreSQL writer also calls it once after a write finds no p
 CALL logging.sp_ensure_partitions(1, 3);
 ```
 
-An entry of a month without a partition is rejected. A stored entry cannot be updated or deleted. To remove old entries,
-run these two statements for each month, outside a transaction block, as a role that owns the table:
+An entry of a month without a partition is rejected. A stored entry cannot be updated or deleted, so old entries are
+removed a month at a time. The [retention service](logmgmt/retention.md) does that on a schedule and respects legal
+holds. By hand, which ignores holds, run these two statements for each month, outside a transaction block, as a role that
+owns the table:
 
 ```sql
 ALTER TABLE logging.logs DETACH PARTITION logging.logs_yyyy_mm CONCURRENTLY;

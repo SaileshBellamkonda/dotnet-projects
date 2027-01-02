@@ -28,6 +28,8 @@
   items:
   - name: UI shell
     href: ui/
+  - name: Dashboards
+    href: dashboards/
   - name: LogMgmt
     href: logmgmt/
   - name: OpsRotaPlus

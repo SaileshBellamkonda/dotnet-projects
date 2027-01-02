@@ -1,0 +1,157 @@
+@page "/opsrotaplus/escalation-levels"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Policy = OpsRotaPlusApiPolicyNames.READ)]
+@inherits OpsEditScreen
+
+<div class="ops-screen">
+	<PageHeader Title="Escalation levels" Description="Who is told, or who takes over, when an alert is not acknowledged." />
+
+	@if (Notice is not null)
+	{
+		<p role="status" data-testid="notice">@Notice</p>
+	}
+
+	@if (_groups is { Count: > 0 })
+	{
+		<div class="ops-filters">
+			<label>
+				Assignment group
+				<select class="ops-field" @onchange="ChooseGroupAsync" data-testid="level-assignment-group">
+					@foreach (AssignmentGroupResponse group in _groups)
+					{
+						<option value="@group.Id" selected="@(group.Id == _group)">@group.GroupName</option>
+					}
+				</select>
+			</label>
+		</div>
+	}
+
+	@if (_failed)
+	{
+		<StateView Kind="ApiCall.StateOf(_status)" Message="@ApiCall.Describe(_status)" OnRetry="LoadAsync" />
+	}
+	else if (_groups is { Count: 0 })
+	{
+		<StateView Kind="ViewStateKind.Empty" Message="There is no active assignment group." />
+	}
+	else if (_levels is null)
+	{
+		<StateView Kind="ViewStateKind.Loading" />
+	}
+	else
+	{
+		@if (_levels.Count == 0)
+		{
+			<p class="ui-text-muted">This group has no level, so nobody is told about an alert that is not acknowledged.</p>
+		}
+		<ul class="ops-cards">
+			@foreach (EscalationLevelResponse level in _levels)
+			{
+				<li class="ops-card" data-testid="level-row" @key="level.Id">
+					<h2>Level @level.Level</h2>
+					<p>@level.Action @Target(level) after @level.DelaySeconds seconds@(level.NotificationType is { } channel ? $", by {channel}" : null)</p>
+					@if (!level.IsActive)
+					{
+						<p class="ui-text-muted">Switched off</p>
+					}
+					@if (_canManage)
+					{
+						<div class="ops-row">
+							<Button Variant="Button.ButtonVariant.Outline" OnClick="() => Edit(level)" data-testid="level-edit">Edit</Button>
+							<AskFirstButton Text="Remove" ConfirmText="Remove the level" TestId="level-remove" Disabled="Busy" OnConfirmed="() => RemoveAsync(level.Id)" />
+						</div>
+					}
+				</li>
+			}
+		</ul>
+
+		@if (_canManage)
+		{
+			<section class="ops-card">
+				<h2>@(_editing is null ? "Add a level" : "Change the level")</h2>
+				<div class="ops-filters">
+					<label>Level <input type="number" min="1" class="ops-field" @bind="_number" data-testid="level-number" /></label>
+					<label>Delay in seconds <input type="number" min="1" class="ops-field" @bind="_delay" data-testid="level-delay" /></label>
+					<label>
+						Action
+						<select class="ops-field" value="@_action" @onchange="ChooseAction" data-testid="level-action">
+							<option value="Notify">Notify</option>
+							<option value="Reassign">Reassign</option>
+						</select>
+					</label>
+					<label>
+						Target
+						<select class="ops-field" @bind="_kind" data-testid="level-target">
+							@if (_action == NOTIFY)
+							{
+								<option value="user">A person</option>
+							}
+							<option value="group">A group</option>
+							@if (_action == NOTIFY)
+							{
+								<option value="oncall">Whoever is on call</option>
+							}
+						</select>
+					</label>
+					@if (_kind == USER)
+					{
+						<label>
+							Person
+							<select class="ops-field" @bind="_user" data-testid="level-user">
+								<option value="">Choose a person</option>
+								@foreach ((Guid id, string name) in _people)
+								{
+									<option value="@id">@name</option>
+								}
+							</select>
+						</label>
+					}
+					else if (_kind == GROUP)
+					{
+						<label>
+							@(_action == NOTIFY ? "Group of people" : "Assignment group to take over")
+							<select class="ops-field" @bind="_targetGroup" data-testid="level-group">
+								<option value="">Choose a group</option>
+								@if (_action == NOTIFY)
+								{
+									@foreach (GroupResponse group in _peopleGroups)
+									{
+										<option value="@group.Id">@group.Name</option>
+									}
+								}
+								else
+								{
+									@foreach (AssignmentGroupResponse group in _groups!)
+									{
+										<option value="@group.Id">@group.GroupName</option>
+									}
+								}
+							</select>
+						</label>
+					}
+					@if (_action == NOTIFY)
+					{
+						<label>
+							Channel
+							<select class="ops-field" @bind="_channel" data-testid="level-channel">
+								<option value="">Choose a channel</option>
+								@foreach (string channel in _channels)
+								{
+									<option value="@channel">@channel</option>
+								}
+							</select>
+						</label>
+					}
+					<label>Condition as JSON (optional) <textarea class="ops-field" rows="3" @bind="_conditions" data-testid="level-conditions"></textarea></label>
+					<label><input type="checkbox" @bind="_active" data-testid="level-active" /> Active</label>
+				</div>
+				<div class="ops-row">
+					<Button OnClick="SaveAsync" Disabled="Busy" data-testid="level-save">Save</Button>
+					@if (_editing is not null)
+					{
+						<Button Variant="Button.ButtonVariant.Ghost" OnClick="Clear" data-testid="level-new">Stop changing</Button>
+					}
+				</div>
+			</section>
+		}
+	}
+</div>

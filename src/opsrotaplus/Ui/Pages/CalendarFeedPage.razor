@@ -1,0 +1,111 @@
+@page "/opsrotaplus/calendar-feeds"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Policy = OpsRotaPlusApiPolicyNames.READ)]
+@inherits OpsEditScreen
+
+<div class="ops-screen">
+	<PageHeader Title="Calendar feeds" Description="The schedule in a calendar program." />
+
+	<div data-testid="feed-about">
+		<p>The address of a feed is shown once, when the feed is created.</p>
+		<p>Anyone who has the address can read the schedule it gives, without signing in.</p>
+		<p>Calendar programs refresh slowly, so a change may take hours to appear there.</p>
+	</div>
+
+	@if (Notice is not null)
+	{
+		<p role="status" data-testid="notice">@Notice</p>
+	}
+
+	@if (Address is not null)
+	{
+		<section class="ops-card">
+			<h2>Address of the new feed</h2>
+			<p>Copy it now; it cannot be shown again.</p>
+			<div class="ops-row">
+				<input class="ops-field ops-address" readonly value="@Address" aria-label="Address of the new feed" data-testid="feed-address" />
+				<CopyButton Value="@Address" Label="Copy the address" />
+				<Button Variant="Button.ButtonVariant.Ghost" OnClick="() => Address = null" data-testid="feed-hide">Hide</Button>
+			</div>
+		</section>
+	}
+
+	@if (_failed)
+	{
+		<StateView Kind="ApiCall.StateOf(_status)" Message="@ApiCall.Describe(_status)" OnRetry="LoadAsync" />
+	}
+	else if (_feeds is null)
+	{
+		<StateView Kind="ViewStateKind.Loading" />
+	}
+	else
+	{
+		<section class="ops-card">
+			<h2>New feed</h2>
+			@if (_me is null)
+			{
+				<p>Your account is not a user of the rota, so you cannot create a feed.</p>
+			}
+			else
+			{
+				<div class="ops-filters">
+					@if (_canManage)
+					{
+						<label>
+							Shifts of
+							<select class="ops-field" value="@_kind" @onchange="ChooseKind" data-testid="feed-kind">
+								<option value="user">A person</option>
+								<option value="group">An assignment group</option>
+							</select>
+						</label>
+						<label>
+							Whose
+							<select class="ops-field" @bind="_subject" data-testid="feed-subject">
+								@if (_kind == USER)
+								{
+									@foreach ((Guid id, string name) in _people)
+									{
+										<option value="@id">@name</option>
+									}
+								}
+								else
+								{
+									@foreach (AssignmentGroupResponse group in _groups.Where(group => group.IsActive))
+									{
+										<option value="@group.Id">@group.GroupName</option>
+									}
+								}
+							</select>
+						</label>
+					}
+					else
+					{
+						<p>A feed of your own shifts.</p>
+					}
+					<Button OnClick="CreateAsync" Disabled="Busy" data-testid="feed-create">Create the feed</Button>
+				</div>
+			}
+		</section>
+
+		@if (_feeds.Count == 0)
+		{
+			<p class="ui-text-muted">There is no feed.</p>
+		}
+		<ul class="ops-cards">
+			@foreach (CalendarFeedResponse feed in _feeds)
+			{
+				<li class="ops-card" data-testid="feed-row" @key="feed.Id">
+					<h2>@Subject(feed)</h2>
+					<p>Created <LocalTime Value="AlertContent.Instant(feed.CreatedAt)" Format="@TIME_FORMAT" /> by @feed.CreatedBy</p>
+					@if (feed.RevokedAt is { } revoked)
+					{
+						<p>Revoked <LocalTime Value="AlertContent.Instant(revoked)" Format="@TIME_FORMAT" /></p>
+					}
+					else
+					{
+						<AskFirstButton Text="Revoke" ConfirmText="Revoke the feed" TestId="feed-revoke" Disabled="Busy" OnConfirmed="() => RevokeAsync(feed.Id)" />
+					}
+				</li>
+			}
+		</ul>
+	}
+</div>

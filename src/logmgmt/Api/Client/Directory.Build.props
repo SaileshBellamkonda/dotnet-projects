@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	src/logmgmt/Api/Client/Directory.Build.props
+	Its own namespace, apart from the server's, so that the types of the two do not collide.
+-->
+<Project>
+	<Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+	<PropertyGroup>
+		<MSBuildProjectNameForNamespace>LogMgmt.Api.Client</MSBuildProjectNameForNamespace>
+	</PropertyGroup>
+</Project>

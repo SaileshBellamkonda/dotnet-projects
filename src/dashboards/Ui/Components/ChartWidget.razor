@@ -1,0 +1,131 @@
+@using System.Text.Json.Nodes
+@inject TimeProvider Clock
+
+@* A chart drawn by script, with the same values as a table. Only an option document is given to the chart, built here: no
+	formatter, so that no name or value is ever read as markup. *@
+
+<div class="dash-chart">
+	<Chart OptionJson="@_option" AriaLabel="@_label" AccessibilityLayer="false" Height="@ChartHeight" EChartsSource="@ECHARTS_SOURCE" />
+</div>
+
+<details class="dash-table-view">
+	<summary>Show as a table</summary>
+	<div class="dash-scroll">
+		<table aria-label="@($"{Widget.Title} values")">
+			<thead>
+				<tr>
+					<th scope="col">@_data.AxisTitle</th>
+					@foreach (ChartSeries series in _series)
+					{
+						<th scope="col">@series.Name</th>
+					}
+				</tr>
+			</thead>
+			<tbody>
+				@for (int row = 0; row < _data.Categories.Count; row++)
+				{
+					int index = row;
+					<tr>
+						<th scope="row">
+							@if (_data.Categories[index].Type == DataValueType.Instant)
+							{
+								<LocalTime Value="_data.Categories[index].GetInstant()" />
+							}
+							else
+							{
+								@CellText.Of(_data.Categories[index])
+							}
+						</th>
+						@foreach (ChartSeries series in _series)
+						{
+							<td>@(series.Values[index]?.ToString("#,0.##", CultureInfo.InvariantCulture))</td>
+						}
+					</tr>
+				}
+			</tbody>
+		</table>
+	</div>
+</details>
+
+@code {
+	// The copy the component kit ships: named here, so that a host without the kit's document never fetches it elsewhere.
+	private const string ECHARTS_SOURCE = "_content/GoldBull.Ui/vendor/echarts/echarts.min.js";
+
+	private readonly ChartColours _colours = new();
+	private ChartData _data = new(string.Empty, false, [], []);
+	private IReadOnlyList<ChartSeries> _series = [];
+	private string _option = "{}";
+	private string _label = string.Empty;
+
+	/// <summary>Gets or sets the widget.</summary>
+	/// <value>The widget.</value>
+	[Parameter]
+	[EditorRequired]
+	public required DashboardWidget Widget { get; set; }
+
+	/// <summary>Gets or sets the values to draw.</summary>
+	/// <value>The values to draw.</value>
+	[Parameter]
+	[EditorRequired]
+	public required DataResult Result { get; set; }
+
+	[CascadingParameter(Name = BrowserTimeZone.CASCADE_NAME)]
+	private TimeZoneInfo? BrowserZone { get; set; }
+
+	private string ChartHeight => Widget.Height switch
+	{
+		"small" => "10rem",
+		"large" => "24rem",
+		_ => "16rem",
+	};
+
+	/// <inheritdoc/>
+	protected override void OnParametersSet()
+	{
+		_data = ChartData.From(Widget.Kind, Result);
+		(_series, IReadOnlyList<string> colours) = _colours.Assign(_data.Series);
+		_option = Option(colours);
+		_label = $"{Widget.Title}: {string.Join(", ", _series.Select(static series => series.Name))} over {_data.Categories.Count.ToString(CultureInfo.InvariantCulture)} values of {_data.AxisTitle}. The table below lists them.";
+	}
+
+	private string Option(IReadOnlyList<string> colours)
+	{
+		string type = Widget.Kind == DashboardWidgetKinds.TIME_SERIES ? "line" : "bar";
+
+		// Bars over statuses are told apart by their axis labels and take the colour of their status.
+		bool byCategory = _data.IsStatusAxis && _series.Count == 1;
+
+		return new JsonObject
+		{
+			["animation"] = false,
+			["color"] = new JsonArray([.. colours.Select(static colour => (JsonNode?)JsonValue.Create(colour))]),
+			["grid"] = new JsonObject { ["left"] = 8, ["right"] = 8, ["top"] = 32, ["bottom"] = 8, ["containLabel"] = true },
+			["legend"] = new JsonObject { ["show"] = _series.Count > 1 },
+			["tooltip"] = new JsonObject { ["trigger"] = "axis", ["confine"] = true },
+			["xAxis"] = new JsonObject
+			{
+				["type"] = "category",
+				["data"] = new JsonArray([.. _data.Categories.Select(category => (JsonNode?)JsonValue.Create(AxisLabel(category)))]),
+			},
+			["yAxis"] = new JsonObject { ["type"] = "value" },
+			["series"] = new JsonArray([.. _series.Select(series => (JsonNode?)new JsonObject
+			{
+				["type"] = type,
+				["name"] = series.Name,
+				// The theme smooths lines, which draws values that are not there, and hides a value between two gaps.
+				["smooth"] = false,
+				["showSymbol"] = true,
+				["symbolSize"] = 6,
+				["data"] = new JsonArray([.. series.Values.Select((value, index) => Point(value, byCategory ? ChartColours.OfStatus(CellText.Of(_data.Categories[index])) : null))]),
+			})]),
+		}.ToJsonString();
+	}
+
+	private static JsonNode? Point(double? value, string? colour) => value is not { } number ? null
+		: colour is null ? JsonValue.Create(number)
+		: new JsonObject { ["value"] = number, ["itemStyle"] = new JsonObject { ["color"] = colour } };
+
+	private string AxisLabel(DataValue category) => category.Type == DataValueType.Instant
+		? TimeZoneInfo.ConvertTime(category.GetInstant(), BrowserZone ?? Clock.LocalTimeZone).ToString("MM-dd HH:mm", CultureInfo.InvariantCulture)
+		: CellText.Of(category);
+}

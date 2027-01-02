@@ -3,6 +3,7 @@
 @using GoldBull.Workflow.Ui.Options
 @using Microsoft.Extensions.Options
 @inject WorkflowUiUrls Urls
+@inject IEnumerable<UiModule> Modules
 @inject IOptions<WorkflowUiOptions> Options
 @inject IUiSignInActions SignInActions
 
@@ -24,6 +25,10 @@
 				<NavLink href="@Hub.Instances">Instances</NavLink>
 				<NavLink href="@Hub.Start">Start</NavLink>
 				<NavLink href="@Hub.Entities">Entities</NavLink>
+				@if (Modules.Any(static module => module.Id == LogMgmtUiModule.ID))
+				{
+					<NavLink href="logs">Logs</NavLink>
+				}
 			</nav>
 			<WorkflowHubSwitcher />
 			<AuthorizeView>

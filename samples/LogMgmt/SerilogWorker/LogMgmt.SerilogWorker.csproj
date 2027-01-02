@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	LogMgmt.SerilogWorker
+	A worker that sends structured logs to a log service, with classified values masked where they are logged. Without an
+	address of a log service it starts the ingest service sample in the same process.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<UseLogging>true</UseLogging>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Microsoft.Extensions.Compliance.Redaction" />
+		<PackageReference Include="Serilog.Extensions.Hosting" />
+		<PackageReference Include="Serilog.Sinks.Console" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<FrameworkReference Include="Microsoft.AspNetCore.App" />
+		<ProjectReference Include="..\..\..\src\foundation\Compliance\Abstractions\Compliance.Abstractions.csproj" />
+		<ProjectReference Include="..\..\..\src\logmgmt\Serilog\LogMgmt.Serilog.csproj" />
+		<ProjectReference Include="..\IngestService\LogMgmt.IngestService.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)LogMgmt.SerilogWorker.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+</Project>

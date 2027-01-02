@@ -1,0 +1,52 @@
+@page "/dashboards/{Id:guid}"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+
+<PageTitle>@(_dashboard?.Definition.Title ?? "Dashboard")</PageTitle>
+
+@* Outside the condition: the shell moves focus to this heading after a navigation, before the dashboard has arrived. *@
+<PageHeader Title="@(_dashboard?.Definition.Title ?? "Dashboard")" Description="@_dashboard?.Definition.Description" BackHref="dashboards" BackText="Dashboards">
+	<Actions>
+		@if (_dashboard is not null)
+		{
+			<DashboardCommands @key="_dashboard.Summary.Id" Summary="_dashboard.Summary" Dashboard="_dashboard" IsReadOnly="_dashboard.IsReadOnly" />
+		}
+	</Actions>
+</PageHeader>
+
+@if (_dashboard is null)
+{
+	<StateView Kind="@Kind" OnRetry="@(Kind == ViewStateKind.Error ? EventCallback.Factory.Create(this, LoadAsync) : default)" />
+}
+else
+{
+	@if (_dashboard.IsReadOnly)
+	{
+		<p class="dash-notice" role="status">This dashboard was saved by a newer version. It is shown read-only.</p>
+	}
+
+	<DashboardToolbar TimeRange="@_range" TimeRangeChanged="ChangeRange" Scopes="_scopes" Scope="@_scope" ScopeChanged="ChangeScope"
+		RefreshSeconds="_refreshSeconds" RefreshSecondsChanged="ChangeRefresh" MinimumRefresh="_floor" LastUpdated="_lastUpdated" OnRefresh="RefreshNow" />
+
+	<DashboardGrid Widgets="_dashboard.Definition.Widgets">
+		<ChildContent Context="widget">
+			@if (widget.Kind == DashboardWidgetKinds.TEXT)
+			{
+				<WidgetFrame Widget="widget">
+					<Body><TextWidget Widget="widget" /></Body>
+				</WidgetFrame>
+			}
+			else if (widget.Kind is not (DashboardWidgetKinds.STAT or DashboardWidgetKinds.TIME_SERIES or DashboardWidgetKinds.BAR or DashboardWidgetKinds.TABLE))
+			{
+				<WidgetFrame Widget="widget" Problem="This version cannot show this kind of widget." />
+			}
+			else
+			{
+				<WidgetFrame Widget="widget" Result="_results.GetValueOrDefault(widget.Id)" Problem="@_problems.GetValueOrDefault(widget.Id)" OnRetry="RefreshNow">
+					<ChildContent Context="result">
+						<WidgetContent Widget="widget" Result="result" />
+					</ChildContent>
+				</WidgetFrame>
+			}
+		</ChildContent>
+	</DashboardGrid>
+}

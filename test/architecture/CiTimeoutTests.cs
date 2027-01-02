@@ -54,7 +54,7 @@ public class CiTimeoutTests
 
 	[Theory]
 	[InlineData("clab-vyos", "timeout", "0", "clab-vyos: the timeout '0'")]
-	[InlineData("clab-dtfx-other", "timeout", "31", "clab-dtfx-other: the timeout '31'")]
+	[InlineData("clab-dtfx-other", "timeout", "46", "clab-dtfx-other: the timeout '46'")]
 	[InlineData("opsrotaplus", "timeout", null, "opsrotaplus: the timeout ''")]
 	[InlineData("live-other", "id", "live-more", "live-other: the group is missing")]
 	[InlineData("live-other", "id", "live-more", "live-more: selects the lab tier but is not one of the lab groups")]

@@ -24,12 +24,15 @@ internal static class DeployArgumentsParser
 	/// <summary>
 	/// The one line form of the command line.
 	/// </summary>
-	internal const string SYNOPSIS = "goldbull-db (status|plan|apply) [--schema <name>]... [--path <folder>] [--connection <string>] [--replay]";
+	internal const string SYNOPSIS = "goldbull-db (status|plan|apply) [--schema <name>]... [--path <folder>] [--connection <string>] [--replay] | goldbull-db index-logs [--connection <string>] [--dry-run] | goldbull-db verify-logs --public-key <file>... [--published <file>] [--connection <string>]";
 
 	private const string SCHEMA_OPTION = "--schema";
 	private const string PATH_OPTION = "--path";
 	private const string CONNECTION_OPTION = "--connection";
 	private const string REPLAY_OPTION = "--replay";
+	private const string DRY_RUN_OPTION = "--dry-run";
+	private const string PUBLIC_KEY_OPTION = "--public-key";
+	private const string PUBLISHED_OPTION = "--published";
 	private const string OPTION_MARK = "--";
 
 	/// <summary>
@@ -63,6 +66,8 @@ internal static class DeployArgumentsParser
 			"status" => DeployCommand.Status,
 			"plan" => DeployCommand.Plan,
 			"apply" => DeployCommand.Apply,
+			"index-logs" => DeployCommand.IndexLogs,
+			"verify-logs" => DeployCommand.VerifyLogs,
 			_ => null,
 		};
 		if (command is null)
@@ -72,12 +77,32 @@ internal static class DeployArgumentsParser
 		}
 
 		bool replay = false;
+		bool dryRun = false;
 		List<string> schemas = [];
+		List<string> publicKeys = [];
 		Dictionary<string, string> values = new(StringComparer.Ordinal);
 		for (int i = 1; i < args.Count; i++)
 		{
 			string argument = args[i];
-			if (argument is SCHEMA_OPTION or PATH_OPTION or CONNECTION_OPTION)
+			if (command == DeployCommand.IndexLogs && argument is SCHEMA_OPTION or PATH_OPTION or REPLAY_OPTION)
+			{
+				error = "option '" + argument + "' does not belong to index-logs";
+				return false;
+			}
+
+			if (command == DeployCommand.VerifyLogs && argument is SCHEMA_OPTION or PATH_OPTION or REPLAY_OPTION)
+			{
+				error = "option '" + argument + "' does not belong to verify-logs";
+				return false;
+			}
+
+			if (argument is PUBLIC_KEY_OPTION or PUBLISHED_OPTION && command != DeployCommand.VerifyLogs)
+			{
+				error = "option '" + argument + "' belongs to verify-logs";
+				return false;
+			}
+
+			if (argument is SCHEMA_OPTION or PATH_OPTION or CONNECTION_OPTION or PUBLIC_KEY_OPTION or PUBLISHED_OPTION)
 			{
 				if ((i + 1) >= args.Count || args[i + 1].StartsWith(OPTION_MARK, StringComparison.Ordinal))
 				{
@@ -89,6 +114,10 @@ internal static class DeployArgumentsParser
 				if (argument == SCHEMA_OPTION)
 				{
 					schemas.Add(value);
+				}
+				else if (argument == PUBLIC_KEY_OPTION)
+				{
+					publicKeys.Add(value);
 				}
 				else if (!values.TryAdd(argument, value))
 				{
@@ -106,6 +135,16 @@ internal static class DeployArgumentsParser
 
 				replay = true;
 			}
+			else if (argument == DRY_RUN_OPTION)
+			{
+				if (command != DeployCommand.IndexLogs)
+				{
+					error = "option '" + DRY_RUN_OPTION + "' belongs to index-logs";
+					return false;
+				}
+
+				dryRun = true;
+			}
 			else if (argument.StartsWith('-'))
 			{
 				// Only the name of the option, without a value that is joined to it.
@@ -120,11 +159,20 @@ internal static class DeployArgumentsParser
 			}
 		}
 
+		if (command == DeployCommand.VerifyLogs && publicKeys.Count == 0)
+		{
+			error = "verify-logs needs " + PUBLIC_KEY_OPTION + " <file>";
+			return false;
+		}
+
 		arguments = new DeployArguments
 		{
 			Command = command.Value,
+			PublicKeys = publicKeys,
+			Published = values.GetValueOrDefault(PUBLISHED_OPTION),
 			Schemas = schemas,
 			Replay = replay,
+			DryRun = dryRun,
 			ScriptFolder = values.GetValueOrDefault(PATH_OPTION),
 			ConnectionString = values.GetValueOrDefault(CONNECTION_OPTION),
 		};

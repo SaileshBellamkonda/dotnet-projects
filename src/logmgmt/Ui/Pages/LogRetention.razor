@@ -1,0 +1,134 @@
+@page "/logs/retention"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+
+<PageHeader Title="Holds and partitions" Description="Days and months are UTC. A hold keeps every month it overlaps, for all applications of that month." />
+
+@if (_failure is { } failure)
+{
+	<StateView Kind="failure" Message="@_failureMessage" OnRetry="@(failure == ViewStateKind.Error ? EventCallback.Factory.Create(this, LoadAsync) : default)" />
+}
+else if (_holds is null || _partitions is null)
+{
+	<StateView Kind="ViewStateKind.Loading" Message="Loading…" />
+}
+else
+{
+	<h2>Place a hold</h2>
+	<form class="lm-hold-form" @onsubmit="PlaceAsync">
+		<div class="lm-field">
+			<Label For="lm-hold-from">First day</Label>
+			<Input id="lm-hold-from" type="date" Value="@_from" ValueChanged="@(value => _from = value ?? string.Empty)" data-testid="lm-hold-from" />
+		</div>
+		<div class="lm-field">
+			<Label For="lm-hold-to">Last day</Label>
+			<Input id="lm-hold-to" type="date" Value="@_to" ValueChanged="@(value => _to = value ?? string.Empty)" data-testid="lm-hold-to" />
+		</div>
+		<div class="lm-field">
+			<Label For="lm-hold-application">Application id (empty for all)</Label>
+			<Input id="lm-hold-application" Value="@_application" ValueChanged="@(value => _application = value ?? string.Empty)" data-testid="lm-hold-application" />
+		</div>
+		<div class="lm-field">
+			<Label For="lm-hold-reason">Reason</Label>
+			<Input id="lm-hold-reason" maxlength="1000" Value="@_reason" ValueChanged="@(value => _reason = value ?? string.Empty)" data-testid="lm-hold-reason" />
+		</div>
+		<button type="submit" class="lm-submit" disabled="@_busy">Place hold</button>
+	</form>
+
+	@if (_invalid is not null)
+	{
+		<p class="lm-invalid" role="alert" data-testid="lm-invalid">@_invalid</p>
+	}
+
+	@if (_placed is not null)
+	{
+		<p role="status" data-testid="lm-placed">@_placed</p>
+	}
+
+	<h2>Holds</h2>
+	@if (_holds.Count == 0)
+	{
+		<StateView Kind="ViewStateKind.Empty" Message="No hold is in force." />
+	}
+	else
+	{
+		<table class="lm-table" data-testid="lm-holds">
+			<thead>
+				<tr><th>From</th><th>Until</th><th>Application</th><th>Reason</th><th>Placed by</th><th><span class="sr-only">Actions</span></th></tr>
+			</thead>
+			<tbody>
+				@foreach (LogHoldResponse hold in _holds)
+				{
+					<tr @key="hold.Id">
+						<td>@Time(hold.From)</td>
+						<td>@Time(hold.To)</td>
+						<td>@(hold.ApplicationId?.ToString() ?? "All")</td>
+						<td>@hold.Reason</td>
+						<td>@hold.PlacedBy</td>
+						<td><Button Variant="Button.ButtonVariant.Outline" Disabled="_busy" OnClick="() => AskRelease(hold)" data-testid="lm-release">Release</Button></td>
+					</tr>
+				}
+			</tbody>
+		</table>
+	}
+
+	@if (_releasing is not null)
+	{
+		<div class="lm-confirm" role="alertdialog" aria-labelledby="lm-release-title">
+			<p id="lm-release-title">Release the hold "@_releasing.Reason"? Retention can then drop its months, and a dropped month cannot be brought back.</p>
+			<Label For="lm-release-reason">Why the hold ends</Label>
+			<Input id="lm-release-reason" maxlength="1000" Value="@_releaseReason" ValueChanged="@(value => _releaseReason = value ?? string.Empty)" data-testid="lm-release-reason" />
+			<Button Variant="Button.ButtonVariant.Ghost" OnClick="CancelRelease" data-testid="lm-release-cancel">Cancel</Button>
+			<Button Variant="Button.ButtonVariant.Destructive" Disabled="@(_busy || string.IsNullOrWhiteSpace(_releaseReason))" OnClick="ReleaseAsync" data-testid="lm-release-confirm">Release</Button>
+		</div>
+	}
+
+	<h2>Partitions</h2>
+	@if (_partitionsForbidden)
+	{
+		<p data-testid="lm-no-partitions">The partition list needs access to all applications.</p>
+	}
+	else
+	{
+		@if (_partitions.Any(NeedsIndex))
+		{
+			<p data-testid="lm-index-command">
+				Some months have no search index, so a text search reads them row by row. Build it with
+				<code>goldbull-db index-logs --connection &lt;connection string&gt;</code>
+			</p>
+		}
+
+		<table class="lm-table">
+			<thead>
+				<tr><th>Partition</th><th>Month</th><th>Size</th><th>State</th></tr>
+			</thead>
+			<tbody>
+				@foreach (LogPartitionResponse partition in _partitions)
+				{
+					<tr @key="partition.Name" data-testid="lm-partition">
+						<td>@partition.Name</td>
+						<td>@Month(partition.From)</td>
+						<td>@Size(partition.SizeBytes)</td>
+						<td>
+							@if (partition.Held)
+							{
+								<span class="lm-tag">Held</span>
+							}
+							@if (partition.DetachPending)
+							{
+								<span class="lm-tag">Detach pending</span>
+							}
+							else if (partition.Detached)
+							{
+								<span class="lm-tag">Detached</span>
+							}
+							@if (NeedsIndex(partition))
+							{
+								<span class="lm-tag">Not indexed</span>
+							}
+						</td>
+					</tr>
+				}
+			</tbody>
+		</table>
+	}
+}

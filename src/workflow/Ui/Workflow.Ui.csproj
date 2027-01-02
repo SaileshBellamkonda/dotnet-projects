@@ -19,7 +19,8 @@
 	</ItemGroup>
 
 	<!--
-		Approvals/ is a separate project (Workflow.Ui.Approvals), the opt-in inbox, nested under this one. Without these
+		Approvals/ (Workflow.Ui.Approvals, the opt-in inbox) and Dashboards/ (Workflow.Ui.Dashboards, the workflow data
+		source) are separate projects nested under this one. Without these
 		exclusions, this project's own default SDK item globs would sweep up its files (and its obj/ generated
 		AssemblyInfo/GlobalUsings) as if they were this project's own.
 	-->
@@ -29,6 +30,11 @@
 		<EmbeddedResource Remove="Approvals\**\*" />
 		<None Remove="Approvals\**\*" />
 		<Resource Remove="Approvals\**\*" />
+		<Compile Remove="Dashboards\**\*" />
+		<Content Remove="Dashboards\**\*" />
+		<EmbeddedResource Remove="Dashboards\**\*" />
+		<None Remove="Dashboards\**\*" />
+		<Resource Remove="Dashboards\**\*" />
 	</ItemGroup>
 
 	<ItemGroup>

@@ -29,4 +29,14 @@ internal enum DeployCommand
 	/// Run the pending scripts.
 	/// </summary>
 	Apply,
+
+	/// <summary>
+	/// Build the indexes that the log table still misses on its partitions.
+	/// </summary>
+	IndexLogs,
+
+	/// <summary>
+	/// Compare the log entries with their signed checkpoints.
+	/// </summary>
+	VerifyLogs,
 }

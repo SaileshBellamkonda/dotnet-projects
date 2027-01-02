@@ -5,7 +5,11 @@ write your own log store, or to call the log service from your own client code.
 
 It holds:
 
-- `LogEntry` and `ILogRepository` (namespace `GoldBull.LogMgmt`): one entry, and the write-only contract a store implements.
+- `LogEntry` and `ILogRepository` (namespace `GoldBull.LogMgmt`): one entry, and the contract of a store that writes.
+- `ILogQueryRepository` and `ILogQueryAuditStore` (namespace `GoldBull.LogMgmt.Query`): searching and reading entries,
+  and recording who did.
+- `ILogQueryAuthorizer` and `ILogRedactor` (namespace `GoldBull.LogMgmt.Security`): who may read which application, and
+  what is hidden.
 - The protobuf messages and the client and server stubs of the gRPC `Log` service (namespace `GoldBull.Core.Logging`),
   with a `Write` call for one entry and a `Stream` call for many.
 

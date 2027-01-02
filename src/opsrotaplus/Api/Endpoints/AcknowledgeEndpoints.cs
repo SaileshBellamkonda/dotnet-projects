@@ -54,7 +54,7 @@ internal static partial class AcknowledgeEndpoints
 		headers.XContentTypeOptions = "nosniff";
 		headers.ContentSecurityPolicy = "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'";
 
-		using System.Threading.RateLimiting.RateLimitLease lease = http.RequestServices.GetRequiredService<AcknowledgeRateLimiter>().Acquire(http);
+		using System.Threading.RateLimiting.RateLimitLease lease = http.RequestServices.GetRequiredKeyedService<AnonymousRateLimiter>(AnonymousRateLimiter.ACKNOWLEDGE).Acquire(http);
 
 		if (!lease.IsAcquired)
 		{

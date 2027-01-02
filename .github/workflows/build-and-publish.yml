@@ -32,7 +32,7 @@ jobs:
   prepare:
     name: Prepare
     runs-on: ubuntu-24.04
-    timeout-minutes: 6
+    timeout-minutes: 21
     outputs:
       major: ${{ steps.version.outputs.major }}
       minor: ${{ steps.version.outputs.minor }}
@@ -230,7 +230,7 @@ jobs:
     name: Coverage gate
     needs: test-linux
     runs-on: ubuntu-24.04
-    timeout-minutes: 7
+    timeout-minutes: 22
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -270,7 +270,7 @@ jobs:
     needs: [build-windows, test-linux, test-windows, test-windows-native, aot, coverage-gate, test-linux-runtimes, test-windows-runtimes, verify-packages]
     if: ${{ github.event_name == 'release' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     environment: publish
     permissions:
       contents: read

@@ -1,0 +1,55 @@
+@* One number of an answer: the sum of its counts, or else the first value. *@
+
+<StatTile Label="@_label" Value="@_value" Href="@(Result.Rows.Count == 1 ? Result.Rows[0].Link : null)" />
+
+@code {
+	private string _label = string.Empty;
+	private string _value = string.Empty;
+
+	/// <summary>Gets or sets the widget.</summary>
+	/// <value>The widget.</value>
+	[Parameter]
+	[EditorRequired]
+	public required DashboardWidget Widget { get; set; }
+
+	/// <summary>Gets or sets the answer to show.</summary>
+	/// <value>The answer to show.</value>
+	[Parameter]
+	[EditorRequired]
+	public required DataResult Result { get; set; }
+
+	// An answer without rows counts zero where the value is a count; an average of nothing is not zero.
+	internal static bool CountsNothing(DataResult result)
+		=> result.Rows.Count == 0 && IndexOf(result) is var index && index >= 0 && result.Columns[index].Type == DataValueType.Integer;
+
+	/// <inheritdoc/>
+	protected override void OnParametersSet()
+	{
+		int index = IndexOf(Result);
+
+		if (index < 0)
+		{
+			(_label, _value) = (Widget.Title, string.Empty);
+			return;
+		}
+
+		DataField column = Result.Columns[index];
+		_label = column.Title;
+		_value = column.Type == DataValueType.Integer && Result.Rows.Count != 1
+			? CellText.Of(DataValue.FromInteger(Result.Rows.Sum(row => row.Values[index].Type == DataValueType.Integer ? row.Values[index].GetInteger() : 0)))
+			: Result.Rows.Count > 0 ? CellText.Of(Result.Rows[0].Values[index]) : string.Empty;
+	}
+
+	private static int IndexOf(DataResult result)
+	{
+		for (int index = 0; index < result.Columns.Count; index++)
+		{
+			if (result.Columns[index].Role == DataFieldRole.Measure)
+			{
+				return index;
+			}
+		}
+
+		return result.Columns.Count > 0 ? 0 : -1;
+	}
+}

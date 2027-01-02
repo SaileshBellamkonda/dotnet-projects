@@ -1,0 +1,71 @@
+@page "/dashboards/{Id:guid}/edit"
+@page "/dashboards/new"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@using Microsoft.AspNetCore.Components.Routing
+
+<PageTitle>@(IsNew ? "New dashboard" : "Edit dashboard")</PageTitle>
+
+@* Outside the condition: the shell moves focus to this heading after a navigation, before the dashboard has arrived. *@
+<PageHeader Title="@(IsNew ? "New dashboard" : "Edit dashboard")" />
+
+@if (_draft is null)
+{
+	<StateView Kind="@Kind" OnRetry="@(Kind == ViewStateKind.Error ? EventCallback.Factory.Create(this, LoadAsync) : default)" />
+}
+else
+{
+	<NavigationLock OnBeforeInternalNavigation="ConfirmLeaveAsync" ConfirmExternalNavigation="@(!_leaving && _draft.IsDirty)" />
+
+	<SaveBar Dirty="@(IsNew || _draft.IsDirty)" Busy="_saving" Conflict="_conflict" Problems="_problems"
+		OnSave="SaveAsync" OnDiscard="DiscardAsync" OnReload="LoadAsync" OnSaveCopy="SaveCopyAsync" />
+
+	<div class="dash-toolbar">
+		<label>
+			<span>Title</span>
+			<input type="text" data-testid="dash-title" maxlength="200" value="@_draft.Definition.Title"
+				@onchange="args => _draft.Describe((string?)args.Value ?? string.Empty, _draft.Definition.Description)" />
+		</label>
+		<label>
+			<span>Description</span>
+			<input type="text" data-testid="dash-description" maxlength="2000" value="@_draft.Definition.Description"
+				@onchange="args => _draft.Describe(_draft.Definition.Title, (string?)args.Value ?? string.Empty)" />
+		</label>
+		<label>
+			<span>Time range</span>
+			<select data-testid="dash-default-range" @onchange="args => _draft.SetDefaults((string)args.Value!, _draft.Definition.RefreshSeconds)">
+				@foreach (string range in Ranges)
+				{
+					<option value="@range" selected="@(range == _draft.Definition.TimeRange.Last)">@DashboardToolbar.NameOf(range)</option>
+				}
+			</select>
+		</label>
+		<label>
+			<span>Refresh</span>
+			<select data-testid="dash-default-refresh" @onchange="args => _draft.SetDefaults(_draft.Definition.TimeRange.Last, int.Parse((string)args.Value!, CultureInfo.InvariantCulture))">
+				@foreach (int seconds in Intervals)
+				{
+					<option value="@seconds.ToString(CultureInfo.InvariantCulture)" selected="@(seconds == _draft.Definition.RefreshSeconds)">@DashboardToolbar.IntervalName(seconds)</option>
+				}
+			</select>
+		</label>
+		<button type="button" class="dash-command" data-testid="dash-add-widget" disabled="@(!_draft.CanAdd)" @onclick="AddWidget" @ref="_addButton">Add widget</button>
+	</div>
+
+	<EditAnnouncer Message="@_announcement" />
+
+	@if (_editing is not null)
+	{
+		<WidgetEditor @key="_editing" Widget="_editing" Definition="_draft.Definition" OnApply="Apply" OnCancel="CancelWidget" />
+	}
+
+	<DashboardGrid Widgets="_draft.Definition.Widgets">
+		<ChildContent Context="widget">
+			<section class="dash-widget">
+				<h2 class="dash-widget-title">@NameOf(widget)</h2>
+				<p class="ui-text-muted">@Summary(widget)</p>
+				<WidgetActions @ref="_actions[widget.Id]" Widget="widget" Name="@NameOf(widget)" Index="IndexOf(widget)"
+					Count="_draft.Definition.Widgets.Count" CanAdd="_draft.CanAdd" OnAction="action => ActAsync(widget, action)" />
+			</section>
+		</ChildContent>
+	</DashboardGrid>
+}

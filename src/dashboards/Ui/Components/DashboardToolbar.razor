@@ -1,0 +1,160 @@
+@using System.Xml
+@* What the viewer picks for every widget at once. A refresh interval below what the datasets allow is not offered. *@
+
+<div class="dash-toolbar" role="group" aria-label="What the dashboard shows">
+	<label>
+		<span>Time range</span>
+		<select data-testid="dash-range" @onchange="args => TimeRangeChanged.InvokeAsync((string)args.Value!)">
+			@foreach (string range in Ranges)
+			{
+				<option value="@range" selected="@(range == TimeRange)">@NameOf(range)</option>
+			}
+		</select>
+	</label>
+
+	@if (Scopes.Count > 1)
+	{
+		<label>
+			<span>Scope</span>
+			<select data-testid="dash-scope" @onchange="args => ScopeChanged.InvokeAsync(args.Value is string { Length: > 0 } scope ? scope : null)">
+				<option value="" selected="@(Scope is null)">Default</option>
+				@foreach (DataScope scope in Scopes)
+				{
+					<option value="@scope.Id" selected="@(scope.Id == Scope)">@scope.DisplayName</option>
+				}
+			</select>
+		</label>
+	}
+
+	<label>
+		<span>Refresh</span>
+		<select data-testid="dash-refresh" @onchange="args => RefreshSecondsChanged.InvokeAsync(int.Parse((string)args.Value!, CultureInfo.InvariantCulture))">
+			@foreach (int seconds in Intervals)
+			{
+				<option value="@seconds.ToString(CultureInfo.InvariantCulture)" selected="@(seconds == Chosen)">@IntervalName(seconds)</option>
+			}
+		</select>
+	</label>
+
+	<Button Variant="Button.ButtonVariant.Outline" OnClick="() => OnRefresh.InvokeAsync()" data-testid="dash-refresh-now">
+		<LeftIcon><Lumeo.Icon Svg="@UiIcons.Find(UiIcons.REFRESH)" /></LeftIcon>
+		<ChildContent>Refresh now</ChildContent>
+	</Button>
+
+	@if (LastUpdated is not null)
+	{
+		<span class="dash-updated ui-text-muted">Last updated <LocalTime Value="LastUpdated" /></span>
+	}
+</div>
+
+@code {
+	private static readonly string[] _ranges = ["PT1H", "PT24H", "P7D", "P30D", "P90D"];
+	private static readonly int[] _intervals = [30, 60, 300, 900];
+
+	/// <summary>Gets or sets the chosen time range as an ISO 8601 duration.</summary>
+	/// <value>The chosen time range as an ISO 8601 duration.</value>
+	[Parameter]
+	[EditorRequired]
+	public string TimeRange { get; set; } = "PT24H";
+
+	/// <summary>Gets or sets what is told when another time range is chosen.</summary>
+	/// <value>What is told when another time range is chosen.</value>
+	[Parameter]
+	public EventCallback<string> TimeRangeChanged { get; set; }
+
+	/// <summary>Gets or sets the scopes that can be picked.</summary>
+	/// <value>The scopes that can be picked.</value>
+	[Parameter]
+	public IReadOnlyList<DataScope> Scopes { get; set; } = [];
+
+	/// <summary>Gets or sets the picked scope; <see langword="null"/> leaves it to the data source.</summary>
+	/// <value>The picked scope; <see langword="null"/> leaves it to the data source.</value>
+	[Parameter]
+	public string? Scope { get; set; }
+
+	/// <summary>Gets or sets what is told when another scope is picked.</summary>
+	/// <value>What is told when another scope is picked.</value>
+	[Parameter]
+	public EventCallback<string?> ScopeChanged { get; set; }
+
+	/// <summary>Gets or sets the chosen refresh interval in seconds; zero is off.</summary>
+	/// <value>The chosen refresh interval in seconds; zero is off.</value>
+	[Parameter]
+	public int RefreshSeconds { get; set; }
+
+	/// <summary>Gets or sets what is told when another interval is chosen.</summary>
+	/// <value>What is told when another interval is chosen.</value>
+	[Parameter]
+	public EventCallback<int> RefreshSecondsChanged { get; set; }
+
+	/// <summary>Gets or sets the shortest interval the datasets of the dashboard allow.</summary>
+	/// <value>The shortest interval the datasets of the dashboard allow.</value>
+	[Parameter]
+	public TimeSpan MinimumRefresh { get; set; }
+
+	/// <summary>Gets or sets when the newest answer was made.</summary>
+	/// <value>When the newest answer was made.</value>
+	[Parameter]
+	public DateTimeOffset? LastUpdated { get; set; }
+
+	/// <summary>Gets or sets what the refresh button does.</summary>
+	/// <value>What the refresh button does.</value>
+	[Parameter]
+	public EventCallback OnRefresh { get; set; }
+
+	private IEnumerable<string> Ranges => _ranges.Contains(TimeRange) ? _ranges : [.. _ranges, TimeRange];
+
+	private int Chosen => RefreshSeconds <= 0 ? 0 : Math.Max(RefreshSeconds, (int)Math.Ceiling(MinimumRefresh.TotalSeconds));
+
+	private IEnumerable<int> Intervals => _intervals
+		.Where(seconds => seconds >= MinimumRefresh.TotalSeconds)
+		.Append(Chosen)
+		.Append(0)
+		.Distinct()
+		.Order();
+
+	internal static string NameOf(string range) => range switch
+	{
+		"PT1H" => "Last hour",
+		"PT24H" => "Last 24 hours",
+		"P7D" => "Last 7 days",
+		"P30D" => "Last 30 days",
+		"P90D" => "Last 90 days",
+		_ => DefinitionRangeName(range),
+	};
+
+	// A definition may hold any duration; one that does not come out even keeps its own text.
+	private static string DefinitionRangeName(string range)
+	{
+		TimeSpan span;
+
+		try
+		{
+			span = XmlConvert.ToTimeSpan(range);
+		}
+		catch (FormatException)
+		{
+			return range;
+		}
+
+		(double count, string unit) = span.Ticks % TimeSpan.TicksPerDay == 0 ? (span.TotalDays, "day")
+			: span.Ticks % TimeSpan.TicksPerHour == 0 ? (span.TotalHours, "hour")
+			: (span.TotalMinutes, "minute");
+
+		return count switch
+		{
+			1 => $"Last {unit}",
+			> 1 when double.IsInteger(count) => $"Last {count.ToString(CultureInfo.InvariantCulture)} {unit}s",
+			_ => range,
+		};
+	}
+
+	internal static string IntervalName(int seconds) => seconds switch
+	{
+		0 => "Off",
+		< 60 => $"{seconds} seconds",
+		60 => "1 minute",
+		_ when seconds % 60 == 0 => $"{seconds / 60} minutes",
+		_ => $"{seconds} seconds",
+	};
+}

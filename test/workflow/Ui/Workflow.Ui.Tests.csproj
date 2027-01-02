@@ -16,6 +16,11 @@
 		<EmbeddedResource Remove="Approvals\**\*" />
 		<None Remove="Approvals\**\*" />
 		<Resource Remove="Approvals\**\*" />
+		<Compile Remove="Dashboards\**\*" />
+		<Content Remove="Dashboards\**\*" />
+		<EmbeddedResource Remove="Dashboards\**\*" />
+		<None Remove="Dashboards\**\*" />
+		<Resource Remove="Dashboards\**\*" />
 	</ItemGroup>
 
 	<ItemGroup>

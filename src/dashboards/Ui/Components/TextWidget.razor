@@ -1,0 +1,13 @@
+<p class="dash-text">@Content</p>
+
+@code {
+	/// <summary>Gets or sets the widget; its text is in the option <c>text</c>.</summary>
+	/// <value>The widget; its text is in the option <c>text</c>.</value>
+	[Parameter]
+	[EditorRequired]
+	public required DashboardWidget Widget { get; set; }
+
+	private string Content => Widget.Options.TryGetValue("text", out System.Text.Json.JsonElement text) && text.ValueKind == System.Text.Json.JsonValueKind.String
+		? text.GetString()!
+		: string.Empty;
+}

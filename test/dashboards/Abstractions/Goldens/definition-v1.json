@@ -1,0 +1,131 @@
+{
+  "schemaVersion": 1,
+  "title": "Order processing",
+  "description": "Every widget kind",
+  "timeRange": {
+    "last": "PT24H"
+  },
+  "refreshSeconds": 60,
+  "widgets": [
+    {
+      "id": "w1",
+      "kind": "stat",
+      "title": "Failed",
+      "width": 3,
+      "height": "small",
+      "data": {
+        "source": "workflow",
+        "dataset": "instances.byStatus",
+        "scope": null,
+        "filters": [
+          {
+            "field": "status",
+            "operator": "in",
+            "values": [
+              "Failed"
+            ]
+          }
+        ]
+      },
+      "options": {}
+    },
+    {
+      "id": "w2",
+      "kind": "timeSeries",
+      "title": "Trend",
+      "width": 9,
+      "height": "medium",
+      "data": {
+        "source": "workflow",
+        "dataset": "instances.trend",
+        "scope": "orders",
+        "filters": [],
+        "measures": [
+          "created",
+          "completed"
+        ],
+        "bucket": "PT1H"
+      },
+      "options": {}
+    },
+    {
+      "id": "w3",
+      "kind": "bar",
+      "title": "By status",
+      "width": 6,
+      "height": "medium",
+      "data": {
+        "source": "workflow",
+        "dataset": "instances.byStatus",
+        "scope": null,
+        "filters": [],
+        "groupBy": [
+          "status"
+        ]
+      },
+      "options": {}
+    },
+    {
+      "id": "w4",
+      "kind": "table",
+      "title": "Recent",
+      "width": 12,
+      "height": "large",
+      "data": {
+        "source": "workflow",
+        "dataset": "instances.list",
+        "scope": null,
+        "filters": [],
+        "sort": {
+          "field": "created",
+          "descending": true
+        },
+        "limit": 20,
+        "futureData": true
+      },
+      "options": {}
+    },
+    {
+      "id": "w5",
+      "kind": "text",
+      "title": "Notes",
+      "width": 6,
+      "height": "small",
+      "options": {
+        "text": "Plain text only"
+      }
+    },
+    {
+      "id": "w6",
+      "kind": "heatmap",
+      "title": "From a later version",
+      "width": 6,
+      "height": "small",
+      "data": {
+        "source": "workflow",
+        "dataset": "instances.byStatus",
+        "scope": null,
+        "filters": [
+          {
+            "field": "tag",
+            "operator": "matches",
+            "values": [],
+            "futureFilter": "x"
+          }
+        ]
+      },
+      "options": {
+        "palette": {
+          "steps": 5
+        }
+      },
+      "futureWidget": [
+        1,
+        2.50
+      ]
+    }
+  ],
+  "futureDashboard": {
+    "theme": null
+  }
+}

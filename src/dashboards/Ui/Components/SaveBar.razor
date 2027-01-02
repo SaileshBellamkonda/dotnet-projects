@@ -1,0 +1,73 @@
+@* Saving and discarding, and what stands in the way of a save. *@
+
+<div class="dash-savebar">
+	<button type="button" class="dash-command" data-testid="dash-save" disabled="@(!CanSave)" @onclick="() => CanSave ? OnSave.InvokeAsync() : Task.CompletedTask">Save</button>
+	<button type="button" class="dash-command" data-testid="dash-discard" disabled="@Busy" @onclick="() => OnDiscard.InvokeAsync()">Discard</button>
+	@if (Dirty)
+	{
+		<span class="ui-text-muted">Unsaved changes</span>
+	}
+</div>
+
+@if (Conflict)
+{
+	<div class="dash-notice" role="alert">
+		<p>Someone else saved this dashboard after you opened it. Nothing was overwritten.</p>
+		<button type="button" class="dash-command" data-testid="dash-reload" disabled="@Busy" @onclick="() => OnReload.InvokeAsync()">Reload and lose my changes</button>
+		<button type="button" class="dash-command" data-testid="dash-save-copy" disabled="@Busy" @onclick="() => OnSaveCopy.InvokeAsync()">Save as a copy</button>
+	</div>
+}
+
+@if (Problems.Count > 0)
+{
+	<ul class="dash-problems" role="alert" data-testid="dash-problems">
+		@foreach (string problem in Problems)
+		{
+			<li>@problem</li>
+		}
+	</ul>
+}
+
+@code {
+	/// <summary>Gets or sets whether there is anything to save.</summary>
+	/// <value><see langword="true"/> when there is anything to save.</value>
+	[Parameter]
+	public bool Dirty { get; set; }
+
+	/// <summary>Gets or sets whether a save is under way.</summary>
+	/// <value><see langword="true"/> when a save is under way.</value>
+	[Parameter]
+	public bool Busy { get; set; }
+
+	/// <summary>Gets or sets whether the last save met a later one.</summary>
+	/// <value><see langword="true"/> when the last save met a later one.</value>
+	[Parameter]
+	public bool Conflict { get; set; }
+
+	/// <summary>Gets or sets why the last save was refused.</summary>
+	/// <value>Why the last save was refused.</value>
+	[Parameter]
+	public IReadOnlyList<string> Problems { get; set; } = [];
+
+	/// <summary>Gets or sets what saves.</summary>
+	/// <value>What saves.</value>
+	[Parameter]
+	public EventCallback OnSave { get; set; }
+
+	/// <summary>Gets or sets what leaves without saving.</summary>
+	/// <value>What leaves without saving.</value>
+	[Parameter]
+	public EventCallback OnDiscard { get; set; }
+
+	/// <summary>Gets or sets what reads the stored dashboard again.</summary>
+	/// <value>What reads the stored dashboard again.</value>
+	[Parameter]
+	public EventCallback OnReload { get; set; }
+
+	/// <summary>Gets or sets what stores the draft as another dashboard.</summary>
+	/// <value>What stores the draft as another dashboard.</value>
+	[Parameter]
+	public EventCallback OnSaveCopy { get; set; }
+
+	private bool CanSave => Dirty && !Busy;
+}

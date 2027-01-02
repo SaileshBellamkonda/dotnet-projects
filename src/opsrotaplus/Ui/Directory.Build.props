@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	src/opsrotaplus/Ui/Directory.Build.props
+	Project-level MSBuild configuration.
+
+	Purpose: sets the name the root namespace is derived from; the product folder above pins every project to OpsRotaPlus.
+	Import Logic: imports the parent Directory.Build.props chain first.
+-->
+<Project>
+	<Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+	<PropertyGroup>
+		<MSBuildProjectNameForNamespace>OpsRotaPlus.Ui</MSBuildProjectNameForNamespace>
+	</PropertyGroup>
+</Project>

@@ -91,6 +91,8 @@ public sealed class StepContractSignatureTests
 			"ApplyAlertRequestV1 request"),
 		["OpsRotaPlus/ReportIntakeFailure"] = Signature("IOpsRotaPlusIntakeSteps", "Task ReportIntakeFailureAsync",
 			"ReportIntakeFailureRequestV1 request"),
+		["OpsRotaPlus/NotifyHandOver"] = Signature("IOpsRotaPlusHandOverSteps", "Task<Boolean> NotifyHandOverAsync",
+			"NotifyHandOverRequestV1 request"),
 	};
 
 	private static IEnumerable<(Type Interface, MethodInfo Method)> StepMethods() => typeof(IOpsRotaPlusCoreSteps).Assembly

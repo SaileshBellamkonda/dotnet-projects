@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	OpsRotaPlus.Samples.Database.Tests
+	The database of the OpsRotaPlus samples. The tests of Category=Docker need a container engine and skip without one.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<PackageReference Include="Npgsql" />
+		<ProjectReference Include="..\..\..\..\samples\OpsRotaPlus\Database\OpsRotaPlus.Samples.Database.csproj" />
+		<!-- DockerEngineProbe: the container tests skip where no engine answers. -->
+		<ProjectReference Include="..\..\..\foundation\ContainerLab\Testing\ContainerLab.Testing.csproj" />
+	</ItemGroup>
+
+	<ItemGroup Label="Project Usings">
+		<Using Include="GoldBull.ContainerLab.Testing" />
+	</ItemGroup>
+</Project>

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Dashboards.Ui
+	The dashboard screens as a UI module. It takes no shell, no theme, colour or font and no server framework, and knows no
+	data source, so it runs on the server and in the browser. What the server needs goes in a project of its own under Server.
+-->
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+	<PropertyGroup>
+		<Description>Dashboards for Blazor as a UI module: the list, view and edit screens with stat, table, text and chart widgets over any registered data source.</Description>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<Compile Remove="Server\**\*" />
+		<Content Remove="Server\**\*" />
+		<EmbeddedResource Remove="Server\**\*" />
+		<None Remove="Server\**\*" />
+		<RazorComponent Remove="Server\**\*" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Dashboards.Ui.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Lumeo" />
+		<PackageReference Include="Lumeo.Charts" />
+		<PackageReference Include="Microsoft.AspNetCore.Components.Authorization" />
+		<PackageReference Include="Microsoft.AspNetCore.Components.Web" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\Abstractions\Dashboards.Abstractions.csproj" />
+		<ProjectReference Include="..\Dashboards\Dashboards.csproj" />
+		<ProjectReference Include="..\..\foundation\DataSources\Abstractions\DataSources.Abstractions.csproj" />
+		<ProjectReference Include="..\..\foundation\Ui\Abstractions\Ui.Abstractions.csproj" />
+		<ProjectReference Include="..\..\foundation\Ui\Ui.csproj" />
+	</ItemGroup>
+</Project>

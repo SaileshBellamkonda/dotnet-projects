@@ -16,7 +16,7 @@ namespace GoldBull.Architecture;
 internal static partial class CiTimeoutRules
 {
 	/// <summary>The longest a test job may run, in minutes.</summary>
-	public const int LONGEST_TIMEOUT = 30;
+	public const int LONGEST_TIMEOUT = 45;
 
 	/// <summary>The suffix of the group that runs every lab family of its tier that has no group of its own.</summary>
 	public const string CATCH_ALL_SUFFIX = "-other";

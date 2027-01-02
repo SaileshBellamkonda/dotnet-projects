@@ -1,0 +1,159 @@
+@page "/opsrotaplus/alerts/{Id:guid}"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Policy = OpsRotaPlusApiPolicyNames.READ)]
+@inherits OpsScreen
+
+<div class="ops-screen">
+	@if (_details is not { Alert: { } alert })
+	{
+		<PageHeader Title="Alert" BackHref="@OpsRotaPlusUiModule.ALERTS_PATH" BackText="Alerts" />
+		@if (_failed)
+		{
+			<StateView Kind="ApiCall.StateOf(_status)" Message="@ApiCall.Describe(_status)" OnRetry="LoadAsync" />
+		}
+		else
+		{
+			<StateView Kind="ViewStateKind.Loading" />
+		}
+	}
+	else
+	{
+		<PageHeader Title="@AlertContent.Title(alert)" BackHref="@OpsRotaPlusUiModule.ALERTS_PATH" BackText="Alerts" />
+
+		@if (_notice is not null)
+		{
+			<p role="status" data-testid="alert-notice">@_notice</p>
+		}
+
+		<section class="ops-card">
+			<div class="ops-row">
+				<span data-testid="alert-severity"><StatusChip Label="@alert.Severity" Tone="AlertContent.SeverityTone(alert.Severity)" /></span>
+				<span data-testid="alert-status"><StatusChip Label="@alert.Status" Tone="AlertContent.StatusTone(alert.Status)" /></span>
+			</div>
+			<p data-testid="alert-deadline">
+				@if (alert.Deadline.ResolveBy is null)
+				{
+					<span class="ui-text-muted">No deadline</span>
+				}
+				else
+				{
+					<span>Resolve by <LocalTime Value="AlertContent.Instant(alert.Deadline.ResolveBy)" Format="@TIME_FORMAT" /></span>
+				}
+			</p>
+			@if (alert.Deadline.Origin is { } origin)
+			{
+				<p class="ui-text-muted" data-testid="alert-deadline-origin">@(origin == "Ticket" ? "Deadline from the linked ticket" : "Deadline from the SLA target")</p>
+			}
+			@if (alert.Deadline.OnHoldSince is { } since)
+			{
+				<p data-testid="alert-on-hold">On hold since <LocalTime Value="AlertContent.Instant(since)" Format="@TIME_FORMAT" /></p>
+			}
+			<p>Opened <LocalTime Value="AlertContent.Instant(alert.OpenedAt)" Format="@TIME_FORMAT" /></p>
+			@if (_groupNames.TryGetValue(alert.AssignmentGroupId, out string? owner))
+			{
+				<p>Assignment group: @owner</p>
+			}
+			@if (alert.TicketReference is { } ticket)
+			{
+				<p data-testid="alert-ticket">
+					Ticket:
+					@if (AlertContent.IsWebLink(ticket))
+					{
+						<a href="@ticket" target="_blank" rel="noopener noreferrer">@ticket</a>
+					}
+					else
+					{
+						@ticket
+					}
+				</p>
+			}
+		</section>
+
+		@if (alert.Status != AlertContent.RESOLVED && (_canRespond || _canManage))
+		{
+			<section class="ops-card">
+				<h2>Actions</h2>
+				@if (_canRespond)
+				{
+					<div class="ops-row">
+						@if (alert.Status != AlertContent.ACKNOWLEDGED)
+						{
+							<Button OnClick="AcknowledgeAsync" Disabled="_busy" data-testid="action-acknowledge">Acknowledge</Button>
+						}
+						<Button Variant="Button.ButtonVariant.Outline" OnClick="ResolveAsync" Disabled="_busy" data-testid="action-resolve">Resolve</Button>
+						<Button Variant="Button.ButtonVariant.Outline" OnClick="RefreshDeadlineAsync" Disabled="_busy" data-testid="action-refresh-deadline">Refresh deadline</Button>
+					</div>
+					<div class="ops-row">
+						<label>
+							Move to group
+							<select class="ops-field" @bind="_target" disabled="@_busy" data-testid="reassign-group">
+								<option value="">Choose a group</option>
+								@foreach ((Guid id, string name) in _targets)
+								{
+									@if (id != alert.AssignmentGroupId)
+									{
+										<option value="@id">@name</option>
+									}
+								}
+							</select>
+						</label>
+						<Button Variant="Button.ButtonVariant.Outline" OnClick="ReassignAsync" Disabled="_busy" data-testid="action-reassign">Reassign</Button>
+					</div>
+				}
+				@if (_canManage)
+				{
+					<div class="ops-row">
+						<label>
+							Ticket reference
+							<input class="ops-field" maxlength="255" @bind="_ticket" disabled="@_busy" data-testid="ticket-input" />
+						</label>
+						<Button Variant="Button.ButtonVariant.Outline" OnClick="LinkTicketAsync" Disabled="_busy" data-testid="action-link-ticket">Link ticket</Button>
+					</div>
+				}
+			</section>
+		}
+
+		@if (alert.Data is System.Text.Json.Nodes.JsonObject data)
+		{
+			<section class="ops-card">
+				<h2>Annotations</h2>
+				<DataPairs Pairs="AlertContent.Pairs(data[ANNOTATIONS])" ItemTestId="alert-annotation" />
+				<h2>Labels</h2>
+				<DataPairs Pairs="AlertContent.Pairs(data[LABELS])" ItemTestId="alert-label" />
+				<h2>Details</h2>
+				<DataPairs Pairs="Details(data)" ItemTestId="alert-detail" />
+			</section>
+
+			@if (data[MEMBERS] is System.Text.Json.Nodes.JsonArray { Count: > 0 } members)
+			{
+				<section class="ops-card" data-testid="alert-members">
+					<h2>Members</h2>
+					@foreach (System.Text.Json.Nodes.JsonNode? member in members)
+					{
+						<DataPairs Pairs="AlertContent.Pairs(member)" />
+					}
+				</section>
+			}
+		}
+
+		<section class="ops-card">
+			<h2>History</h2>
+			<ol class="ops-history">
+				@foreach (AlertHistoryEntryResponse entry in _details.History)
+				{
+					<li data-testid="alert-history-entry">
+						<strong>@AlertContent.Words(entry.Kind)</strong>
+						<LocalTime Value="AlertContent.Instant(entry.RecordedAt)" Format="@TIME_FORMAT" />
+						@if (entry.ActorUserId is { } actor)
+						{
+							<span> by @NameOf(_users, actor)</span>
+						}
+						@if (entry.Detail is { Length: > 0 } detail)
+						{
+							<div>@detail</div>
+						}
+					</li>
+				}
+			</ol>
+		</section>
+	}
+</div>

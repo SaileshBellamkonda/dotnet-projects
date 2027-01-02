@@ -72,6 +72,8 @@ public class UiThemingRuleTests
 		Assert.Contains("src/workflow/Ui/wwwroot/workflow-ui.css", files);
 		Assert.Contains("src/workflow/Ui/Components/RunGraphCanvas.razor", files);
 		Assert.Contains("src/workflow/Ui/Approvals", UiThemingRules.ScannedProjectFolders);
+		Assert.Contains("src/workflow/Ui/Dashboards", UiThemingRules.ScannedProjectFolders);
+		Assert.DoesNotContain(files, static path => path.StartsWith("src/workflow/Ui/Dashboards/", StringComparison.Ordinal));
 		Assert.DoesNotContain(files, static path => path.StartsWith("src/workflow/Ui/Approvals/", StringComparison.Ordinal));
 		Assert.Contains(
 			"src/workflow/Ui/Approvals/Components/ApprovalInboxView.razor",

@@ -4,5 +4,7 @@
   href: escalation.md
 - name: On-call service
   href: service.md
+- name: Screens
+  href: console.md
 - name: Alert sources and API
   href: alert-sources.md

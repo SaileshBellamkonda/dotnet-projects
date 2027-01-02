@@ -1,0 +1,120 @@
+# Sample data for the OpsRotaPlus screens. README.md says what to set before you send these, in this order.
+# Every name, address and phone number here is invented.
+
+@host = https://localhost:7001
+
+# An access token of your issuer with the four opsrotaplus scopes. Keep it out of the file you commit.
+@token =
+
+# The value of the user claim of your token (sub unless configured otherwise), so that the screens know you.
+@yourUserId = your-sub
+
+### You
+# @name you
+POST {{host}}/opsrotaplus/v1/users
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "userId": "{{yourUserId}}", "fullName": "Robin Sample", "email": "robin.sample@example.com", "phone": "+12025550101" }
+
+### A colleague
+# @name colleague
+POST {{host}}/opsrotaplus/v1/users
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "userId": "kim.example", "fullName": "Kim Example", "email": "kim.example@example.com", "phone": "+12025550102" }
+
+### The fallback group, which is told when nobody answers
+# @name fallback
+POST {{host}}/opsrotaplus/v1/groups
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "name": "Database leads" }
+
+### A member of the fallback group
+PUT {{host}}/opsrotaplus/v1/groups/{{fallback.response.body.$.id}}/users/{{colleague.response.body.$.id}}
+Authorization: Bearer {{token}}
+
+### An assignment group
+# @name database
+POST {{host}}/opsrotaplus/v1/assignment-groups
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "groupId": "database", "groupName": "Database", "description": "The database servers." }
+
+### Your shift, running now
+POST {{host}}/opsrotaplus/v1/shifts
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "assignmentGroupId": "{{database.response.body.$.id}}",
+  "userId": "{{you.response.body.$.id}}",
+  "startTime": "{{$datetime iso8601 -1 d}}",
+  "endTime": "{{$datetime iso8601 7 d}}"
+}
+
+### Your colleague's shift, the week after
+POST {{host}}/opsrotaplus/v1/shifts
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "assignmentGroupId": "{{database.response.body.$.id}}",
+  "userId": "{{colleague.response.body.$.id}}",
+  "startTime": "{{$datetime iso8601 7 d}}",
+  "endTime": "{{$datetime iso8601 14 d}}"
+}
+
+### Level 1: whoever is on call, after 30 seconds
+POST {{host}}/opsrotaplus/v1/escalation-levels
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "assignmentGroupId": "{{database.response.body.$.id}}", "level": 1, "delaySeconds": 30, "targetOnCall": true, "notificationType": "Email" }
+
+### Level 2: the leads, after 5 minutes
+POST {{host}}/opsrotaplus/v1/escalation-levels
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "assignmentGroupId": "{{database.response.body.$.id}}", "level": 2, "delaySeconds": 300, "targetGroupId": "{{fallback.response.body.$.id}}", "notificationType": "Email" }
+
+### Critical alerts are to be resolved within an hour
+POST {{host}}/opsrotaplus/v1/sla-targets
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "assignmentGroupId": "{{database.response.body.$.id}}", "severity": "Critical", "resolveMinutes": 60, "warnPercent": 75 }
+
+### Your colleague takes four hours of your shift tomorrow
+POST {{host}}/opsrotaplus/v1/overrides
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "assignmentGroupId": "{{database.response.body.$.id}}",
+  "replacedUserId": "{{you.response.body.$.id}}",
+  "userId": "{{colleague.response.body.$.id}}",
+  "startTime": "{{$datetime iso8601 1 d}}",
+  "endTime": "{{$datetime iso8601 28 h}}",
+  "reason": "Training course"
+}
+
+### An open alert. It escalates, so it pages the addresses above.
+POST {{host}}/opsrotaplus/v1/alerts
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "assignmentGroupId": "{{database.response.body.$.id}}",
+  "dedupKey": "sample-disk-full",
+  "severity": "Critical",
+  "data": {
+    "labels": { "alertname": "DiskFull", "instance": "db-01.example.com" },
+    "annotations": { "summary": "The data disk is 95 percent full." }
+  }
+}

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Dashboards.Ui.Tests
+	bUnit tests of the dashboard screens with a fake catalog, a fake data source and a manual clock.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<Compile Remove="Server\**\*" />
+		<Content Remove="Server\**\*" />
+		<EmbeddedResource Remove="Server\**\*" />
+		<None Remove="Server\**\*" />
+		<RazorComponent Remove="Server\**\*" />
+	</ItemGroup>
+	<ItemGroup>
+		<PackageReference Include="bunit" />
+	</ItemGroup>
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\src\dashboards\Ui\Dashboards.Ui.csproj" />
+	</ItemGroup>
+	<ItemGroup Label="Package Usings">
+		<Using Include="Bunit" />
+	</ItemGroup>
+</Project>

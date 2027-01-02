@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	DataSources.Abstractions
+	The contract through which a product offers data to dashboards: datasets, queries and results. Base class library types only: no package and no project reference, so a data source costs its product nothing more.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>Contract of a data source for dashboards: the datasets a user may use, flat queries and typed results. Base class library types only.</Description>
+	</PropertyGroup>
+</Project>

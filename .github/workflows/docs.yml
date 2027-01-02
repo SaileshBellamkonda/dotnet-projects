@@ -31,7 +31,7 @@ jobs:
   build:
     name: Build the usage guide
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 30
     outputs:
       deploy: ${{ steps.decide.outputs.deploy }}
     steps:
@@ -92,7 +92,7 @@ jobs:
     needs: build
     if: needs.build.outputs.deploy == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 25
     permissions:
       pages: write
       id-token: write

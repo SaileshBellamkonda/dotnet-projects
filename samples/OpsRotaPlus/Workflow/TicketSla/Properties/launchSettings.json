@@ -1,0 +1,8 @@
+{
+	"profiles": {
+		"OpsRotaPlus.Workflow.TicketSla": {
+			"commandName": "Project",
+			"launchBrowser": false
+		}
+	}
+}

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	OpsRotaPlus.Workflow.AlertSources
+	Alertmanager and Grafana deliveries on the webhook receiver: the intake routes them to an assignment group, keeps one
+	alert for one problem, resolves it when the source does, and starts the escalation. SMS goes to a stand-in. It turns
+	the authorization of the workflow API off, of which it serves the webhooks only, so it starts in the Development
+	environment only and listens on loopback only.
+-->
+<Project Sdk="Microsoft.NET.Sdk.Web">
+	<ItemGroup>
+		<!-- Supplies AddNpgsqlDataSource; the Npgsql package alone carries no DI extensions. -->
+		<PackageReference Include="Npgsql.DependencyInjection" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<!-- AddConnectionSecrets, which reads the secrets of the hooks. -->
+		<ProjectReference Include="..\..\..\..\src\foundation\Connections\Connections.csproj" />
+		<ProjectReference Include="..\..\..\..\src\opsrotaplus\PostgreSQL\OpsRotaPlus.PostgreSQL.csproj" />
+		<ProjectReference Include="..\..\..\..\src\opsrotaplus\Workflow\OpsRotaPlus.Workflow.csproj" />
+		<ProjectReference Include="..\..\..\..\src\workflow\Api\Workflow.Api.csproj" />
+		<ProjectReference Include="..\..\..\..\src\workflow\Store\PostgreSQL\Workflow.Store.PostgreSQL.csproj" />
+		<ProjectReference Include="..\..\..\..\src\workflow\Workflow\Workflow.csproj" />
+		<ProjectReference Include="..\..\Database\OpsRotaPlus.Samples.Database.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<None Include="payloads\*.json" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)OpsRotaPlus.Workflow.AlertSources.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+</Project>

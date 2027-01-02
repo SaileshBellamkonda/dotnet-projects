@@ -1,0 +1,14 @@
+@page "/opsrotaplus/people"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Policy = OpsRotaPlusApiPolicyNames.READ)]
+
+<div class="ops-screen">
+	<PageHeader Title="People" Description="Users, groups of people and assignment groups." />
+
+	<p data-testid="people-about">
+		The lists show active entries only. An entry that was switched off is switched on again by the API with the id.
+	</p>
+
+	<UsersSection />
+	<GroupsSection />
+	<AssignmentGroupsSection />
+</div>

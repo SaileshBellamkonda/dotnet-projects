@@ -4,11 +4,16 @@
 	<PropertyGroup>
 		<PackAsTool>true</PackAsTool>
 		<ToolCommandName>goldbull-db</ToolCommandName>
-		<Description>The goldbull-db command line tool: deploys and upgrades the GoldBull PostgreSQL schema scripts, shows the installed and available version of each schema and lists the pending scripts.</Description>
+		<Description>The goldbull-db command line tool: deploys and upgrades the GoldBull PostgreSQL schema scripts, shows the installed and available version of each schema, lists the pending scripts and verifies the signed checkpoints of the log entries.</Description>
 	</PropertyGroup>
 
 	<ItemGroup>
 		<PackageReference Include="Npgsql" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<!-- verify-logs checks entries with the store's own canonical form, so that the two cannot differ. -->
+		<ProjectReference Include="..\..\..\logmgmt\PostgreSQL\LogMgmt.PostgreSQL.csproj" />
 	</ItemGroup>
 
 	<ItemGroup>

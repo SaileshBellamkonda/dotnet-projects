@@ -1,0 +1,162 @@
+@inject IServiceProvider Services
+@inject NavigationManager Navigation
+@inject IOverlayService Overlays
+@inject IEnumerable<IUiPermissionProvider> Permissions
+
+@* What the user may do with one dashboard. It only hides what would be refused; the catalog decides. *@
+
+<span class="dash-commands">
+	@if (CanEdit)
+	{
+		<a class="dash-command" data-testid="@($"dash-edit-{Summary.Id}")" href="@($"dashboards/{Summary.Id}/edit")" aria-label="@($"Edit {Summary.Name}")">Edit</a>
+	}
+	<button type="button" class="dash-command" data-testid="@($"dash-favourite-{Summary.Id}")" 
+		aria-label="@($"{FavoriteCommand}: {Summary.Name}")" disabled="@_busy" @onclick="ToggleFavoriteAsync">@FavoriteCommand</button>
+	@if (_canCreate)
+	{
+		<button type="button" class="dash-command" data-testid="@($"dash-copy-{Summary.Id}")" aria-label="@($"Copy {Summary.Name}")" disabled="@_busy" @onclick="CopyAsync">Copy</button>
+	}
+	@if (Summary.IsOwner && Dashboard is not null)
+	{
+		<button type="button" class="dash-command" data-testid="@($"dash-share-{Summary.Id}")" aria-label="@($"Share {Summary.Name}")" @onclick="ShareAsync">Share</button>
+	}
+	@if (Summary.IsOwner)
+	{
+		<button type="button" class="dash-command" data-testid="@($"dash-delete-{Summary.Id}")" aria-label="@($"Delete {Summary.Name}")" disabled="@_busy" @onclick="DeleteAsync">Delete</button>
+	}
+	@if (_problem is not null)
+	{
+		<span class="ui-text-muted" role="alert">@_problem</span>
+	}
+</span>
+
+@code {
+	private const int MAXIMUM_TITLE = 200;
+	private const string COPY_SUFFIX = " (copy)";
+
+	private bool _canCreate;
+	private bool _busy;
+	private bool? _favorite;
+	private string? _problem;
+
+	/// <summary>Gets or sets the dashboard the commands are about.</summary>
+	/// <value>The dashboard the commands are about.</value>
+	[Parameter]
+	[EditorRequired]
+	public required DashboardSummary Summary { get; set; }
+
+	/// <summary>Gets or sets the whole dashboard, where the page has it; sharing needs its definition.</summary>
+	/// <value>The whole dashboard, where the page has it; sharing needs its definition.</value>
+	[Parameter]
+	public Dashboard? Dashboard { get; set; }
+
+	/// <summary>Gets or sets whether this version cannot save the dashboard.</summary>
+	/// <value><see langword="true"/> when this version cannot save the dashboard.</value>
+	[Parameter]
+	public bool IsReadOnly { get; set; }
+
+	/// <summary>Gets or sets what is told when the stored dashboards changed. Without it a deleted dashboard is left for the list.</summary>
+	/// <value>What is told when the stored dashboards changed. Without it a deleted dashboard is left for the list.</value>
+	[Parameter]
+	public EventCallback OnChanged { get; set; }
+
+	private bool CanEdit => !IsReadOnly && (Summary.IsOwner || Summary.Permission == DashboardPermission.Edit);
+
+	private bool Favorite => _favorite ?? Summary.IsFavorite;
+
+	private string FavoriteCommand => Favorite ? "Remove favourite" : "Add favourite";
+
+	private IDashboardCatalog Catalog => (IDashboardCatalog)Services.GetService(typeof(IDashboardCatalog))!;
+
+	internal static string CopyTitle(string name)
+		=> name.Length + COPY_SUFFIX.Length <= MAXIMUM_TITLE ? name + COPY_SUFFIX : name[..(MAXIMUM_TITLE - COPY_SUFFIX.Length)] + COPY_SUFFIX;
+
+	/// <inheritdoc/>
+	protected override async Task OnInitializedAsync()
+	{
+		if (Permissions.FirstOrDefault(static provider => provider.ModuleId == DashboardsUiModule.ID) is { } provider)
+		{
+			_canCreate = await provider.IsGrantedAsync(DashboardsUiPermissions.CREATE).ConfigureAwait(true);
+		}
+	}
+
+	private Task ShareAsync() => Overlays.ShowDialogAsync<ShareDialog>(
+		"Share dashboard",
+		new OverlayParameters().Add(nameof(ShareDialog.Dashboard), Dashboard!),
+		new OverlayOptions { ShowCloseButton = false });
+
+	private Task ToggleFavoriteAsync() => RunAsync("The favourite could not be stored.", async () =>
+	{
+		bool favorite = !Favorite;
+		DashboardResult result = await Catalog.SetPreferenceAsync(Summary.Id, new DashboardPreference(favorite, Summary.IsDefault)).ConfigureAwait(true);
+
+		if (result.Status == DashboardStatus.Ok)
+		{
+			_favorite = favorite;
+			await OnChanged.InvokeAsync().ConfigureAwait(true);
+		}
+
+		return result.Status == DashboardStatus.Ok;
+	});
+
+	private Task CopyAsync() => RunAsync("The dashboard could not be copied.", async () =>
+	{
+		DashboardResult<Dashboard> result = await Catalog.CopyAsync(Summary.Id, CopyTitle(Summary.Name)).ConfigureAwait(true);
+
+		if (result.Value is not null)
+		{
+			Navigation.NavigateTo($"dashboards/{result.Value.Summary.Id}");
+		}
+
+		return result.Value is not null;
+	});
+
+	private Task DeleteAsync() => RunAsync("The dashboard could not be deleted.", async () =>
+	{
+		(bool confirmed, _) = await ConfirmDialog.AskAsync(Overlays, "Delete dashboard", $"Delete {Summary.Name}? This cannot be undone.", "Delete", UiTone.Error).ConfigureAwait(true);
+
+		if (!confirmed)
+		{
+			return true;
+		}
+
+		DashboardResult result = await Catalog.DeleteAsync(Summary.Id).ConfigureAwait(true);
+
+		if (result.Status != DashboardStatus.Ok)
+		{
+			return false;
+		}
+
+		if (OnChanged.HasDelegate)
+		{
+			await OnChanged.InvokeAsync().ConfigureAwait(true);
+		}
+		else
+		{
+			Navigation.NavigateTo("dashboards");
+		}
+
+		return true;
+	});
+
+	// One command at a time.
+	private async Task RunAsync(string failure, Func<Task<bool>> command)
+	{
+		if (_busy)
+		{
+			return;
+		}
+
+		_busy = true;
+		_problem = null;
+
+		try
+		{
+			_problem = await command().ConfigureAwait(true) ? null : failure;
+		}
+		finally
+		{
+			_busy = false;
+		}
+	}
+}

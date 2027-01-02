@@ -29,7 +29,8 @@ Open the screens at `http://localhost:5281`; the API is at `http://localhost:528
 address and open at the Orders hub, `http://localhost:5281/hubs/orders`; the other hubs are at
 `http://localhost:5281/hubs/support` and `http://localhost:5281/hubs/platform`. The hub switcher in the header moves
 between the three. The demo starts a
-`postgres:16-alpine` container, applies the `core` and `workflow` scripts to it and removes it when you stop the demo.
+`postgres:16-alpine` container, applies the `core`, `workflow` and `dashboards` scripts to it and removes it when you stop
+the demo.
 **No data survives a stop.**
 
 ## Start it on your own database
@@ -127,6 +128,13 @@ section with any endpoint in it is refused too: it would override both addresses
 
 Both apps answer 403 to a request whose `Origin` header is not the origin the request was sent to (`null` included), because nobody signs in and a page of another site could otherwise post a control call. A request without an `Origin` header passes, and so do the screens' own pages, their circuit socket and the API's own origin, at either loopback spelling.
 
+## Dashboards
+
+With the container the demo started, the screens also have **Dashboards**, at `http://localhost:5281/dashboards`, under
+the same sign-in. The list holds the starter dashboard **Workflow overview**: what runs now, what failed and what was done
+in the last day, for the hub that the **Scope** choice names. Edit it, copy it or make another; dashboards are kept in the
+same database. On your own database and without a database the screens have no dashboards.
+
 ## What the three hubs show
 
 The screens serve three task hubs: `orders` (the start), `support` and `platform`.
@@ -188,6 +196,7 @@ something to map or resolve, again after `Build()`.
 | `demo-configuration` | The demo's settings, the Development check and the addresses. |
 | `workflow-database` | The choice between a container and your database; the in-memory store has neither. |
 | `workflow-store` | One store for each task hub: PostgreSQL or in-memory. |
+| `demo-dashboards` | The dashboard screens, their PostgreSQL store, the workflow data they read and the starter dashboard. |
 | `workflow-client` | One client for each hub. |
 | `workflow-worker` | One worker for each hub, with its workflows, steps and entities. |
 | `workflow-approvals` | Who may decide, the approval notices, the approval routes and the opt-in chat approval. |

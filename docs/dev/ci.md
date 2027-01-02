@@ -111,7 +111,7 @@ in which no test is left to run fails.
 | `architecture` | `Architecture.Tests`: the rules of the repository itself. |
 | `foundation`, `foundation-containers` | `test/foundation` (`WinNative.Tests` excepted), the database deployment tool, the TextExtract converter app with the lint of the bundled templates, and the SSH command-line tool; `foundation-containers` holds the projects that wait for containers. |
 | `workflow`, `workflow-store`, `workflow-api`, `workflow-store-http` | `test/workflow`, the Workflow Server app, the agent samples and the workflow demo: `workflow-store` holds the stores, FTP and mail, the last two one long suite each. |
-| `dtfx-logmgmt-servicenow`, `opsrotaplus` | The tests of the products, their apps and samples; three small products share a job. |
+| `dtfx-logmgmt-servicenow`, `opsrotaplus` | The tests of the products, their apps and samples; four small products share a job. |
 | `ssh`, `ssh-system`, `ssh-server`, `ssh-interop`, `ssh-root` | `test/ssh` without the `Category=Pending` cases: the tests that need SYSTEM on Windows run in `ssh-system`, `ssh-server` holds the server side, `ssh-interop` those against OpenSSH, `ssh-root` those that need root in a throwaway container. |
 | `nettiller`, `nettiller-protocols`, `nettiller-management`, `nettiller-drivers`, `nettiller-engines` | `test/nettiller` except its integration hosts: the core and SSH, the other protocols, management and governance, the drivers, and NetTiller on the two engines. |
 | `browser`, `browser-screens`, `browser-wasm`, `browser-wasm-screens`, `browser-wasm-accessibility` | The browser tests; a project that is too long for one job is divided by test class. |
@@ -138,8 +138,9 @@ without any network.
 The Windows jobs run the assemblies of the **Linux** build. A group takes the Windows build (`windowsBuild`) only when it
 needs files of that build: a `net10.0-windows` project (`winnative`), a test that starts a sibling program by its
 executable (`ssh`), or a web host run from its build output, whose static asset manifest holds paths of the build machine
-(the `workflow*` and `browser*` groups), or Berth tests, which find repository folders from compile-time paths (every
-Windows group with `runtimes`). The Windows build runs on the image of those jobs, `windows-2025`. A test that reads the sources moves a baked path onto its own checkout with
+(the `workflow*`, `browser*`, `opsrotaplus` and `dtfx-logmgmt-servicenow` groups), or Berth tests, which find
+repository folders from compile-time paths (every Windows group with `runtimes`). The Windows build runs on the image
+of those jobs, `windows-2025`. A test that reads the sources moves a baked path onto its own checkout with
 `RepositoryPaths.Rebase` (`test/shared`).
 
 #### Bundled actions
@@ -193,7 +194,7 @@ VyOS and RouterOS images above, whose tests skip.
 #### Job timeouts
 
 A job that hangs holds one of the runners that the account may use at once, so every job ends soon after the time it
-normally takes: its latest measured run, rounded up to a whole minute, plus five.
+normally takes: its latest measured run, rounded up to a whole minute, plus twenty.
 
 - A group sets `timeout` for its Linux job and `windowsJobTimeout` for its Windows job; a runtime of `runtimes` sets its
   own `timeout`. `Get-CiMatrix.ps1` fails when one is missing. The workflows set the limits of the other jobs.
@@ -504,7 +505,7 @@ The gate measures line and branch coverage of the packages that `coverage-thresh
   them);
 - the Workflow, DTFx, LogMgmt and ServiceNow packages, the LogMgmt and Workflow PostgreSQL stores excepted;
 - the twelve `OpsRotaPlus.Notifications.<Vendor>` packages, `OpsRotaPlus.Alerts`, `OpsRotaPlus.Api`,
-  `OpsRotaPlus.Api.Client`, `OpsRotaPlus.Workflow` and `OpsRotaPlus.Workflow.Abstractions`, the two API packages fed by
+  `OpsRotaPlus.Api.Client`, `OpsRotaPlus.Ui`, `OpsRotaPlus.Workflow` and `OpsRotaPlus.Workflow.Abstractions`, the two API packages fed by
   the `opsrotaplus-api` leg and the last two by the `opsrotaplus-workflow` leg;
 - the foundation libraries `GoldBull.CodeTools` (the log-message generator), `GoldBull.Compliance.Abstractions`,
   `GoldBull.Http`, `GoldBull.Json`, `GoldBull.Logging.Abstractions`, `GoldBull.PostgreSQL`, `GoldBull.TextExtract`,
@@ -513,19 +514,24 @@ The gate measures line and branch coverage of the packages that `coverage-thresh
   `GoldBull.Lode.Http` and `GoldBull.Lode.Schema`;
 - the connection libraries `GoldBull.Connections`, `GoldBull.Connections.Abstractions` and
   `GoldBull.Connections.PostgreSQL`, the last fed by its hermetic and its Docker leg;
+- the dashboard packages `GoldBull.Dashboards`, `GoldBull.Dashboards.Abstractions`, `GoldBull.Dashboards.Ui`,
+  `GoldBull.Dashboards.Ui.Server` and `GoldBull.Workflow.Ui.Dashboards`, and `GoldBull.DataSources.Abstractions`;
 - the database deployment tool `GoldBull.Apps.Cli.Database` and the converter app `GoldBull.Apps.Cli.TextExtract`.
 
 These are not gated:
 
 | Not gated | Reason |
 |---|---|
-| `Workflow.Store.PostgreSQL`, `OpsRotaPlus.PostgreSQL`, `LogMgmt.PostgreSQL`, `NetTiller.Leasing.PostgreSQL`, `NetTiller.Management.Archive.PostgreSQL` | their tests need a database, in the Docker tier |
+| `Workflow.Store.PostgreSQL`, `OpsRotaPlus.PostgreSQL`, `LogMgmt.PostgreSQL`, `NetTiller.Leasing.PostgreSQL`, `NetTiller.Management.Archive.PostgreSQL`, `Dashboards.PostgreSQL` | their tests need a database, in the Docker tier |
 | `OpsRotaPlus.Abstractions` | only interfaces and data types |
 | `Apps.OpsRotaPlus.Server`, `Apps.Workflow.Server`, `Apps.Workflow.Wasm`, the samples | apps and demos, not libraries |
 | the test libraries and `Workflow.Store.ConformanceKit` | they serve tests |
 | `Apps.Cli.MemoryCleaner` | no leg collects its coverage |
 | the `Ssh.*` libraries | no leg collects the coverage of their tests; they reach a report only as references of NetTiller tests |
 | `Cli`, `ContainerLab`, `Utils`, `WinNative` (foundation), `Sap.*` | no leg collects their coverage |
+
+`DataSources.Abstractions` is fed by the legs of its consumers: coverage instrumentation adds an assembly reference
+that its own test of the references refuses.
 
 The assemblies of this table that appear in a report are named under `ignoredPackages`. The run fails when a minimum is
 missed. The minimums outside NetTiller were first measured without the Docker tiers, except `GoldBull.PostgreSQL`, which
@@ -631,10 +637,16 @@ integration projects and the ContainerLab tiers do not add a Docker-backed figur
 | `workflow-steps-webhook` | `workflow` | `Workflow.Steps.Webhook.Tests` | the whole project |
 | `workflow-ui` | `workflow` | `Workflow.Ui.Tests` | the whole project |
 | `workflow-ui-approvals` | `workflow` | `Workflow.Ui.Approvals.Tests` | the whole project |
+| `workflow-ui-dashboards` | `workflow` | `Workflow.Ui.Dashboards.Tests` | the whole project |
 | `workflow-store-http` | `workflow-store-http` | `Workflow.Store.Http.Tests` | the whole project |
 | `workflow-store-inmemory` | `workflow-store` | `Workflow.Store.InMemory.Tests` | the whole project |
 | `workflow-api` | `workflow-api` | `Workflow.Api.Tests` | the whole project |
 | `workflow-analyzers` | `workflow` | `Workflow.Analyzers.Tests` | the whole project |
+| `dashboards-abstractions` | `dtfx-logmgmt-servicenow` | `Dashboards.Abstractions.Tests` | the whole project |
+| `dashboards` | `dtfx-logmgmt-servicenow` | `Dashboards.Tests` | the whole project |
+| `dashboards` | `dtfx-logmgmt-servicenow` | `Dashboards.Ui.Tests` | the whole project |
+| `dashboards` | `dtfx-logmgmt-servicenow` | `Dashboards.Ui.Server.Tests` | the whole project |
+| `dashboards-postgresql` | `dtfx-logmgmt-servicenow` | `Dashboards.PostgreSQL.Tests` | the whole project |
 | `dtfx-core` | `dtfx-logmgmt-servicenow` | `DTFx.Core.Tests` | the whole project |
 | `dtfx-activities-data` | `dtfx-logmgmt-servicenow` | `DTFx.Activities.Data.Tests` | the whole project |
 | `dtfx-activities-http` | `dtfx-logmgmt-servicenow` | `DTFx.Activities.Http.Tests` | the whole project |
@@ -655,11 +667,17 @@ integration projects and the ContainerLab tiers do not add a Docker-backed figur
 | `opsrotaplus-alerts` | `opsrotaplus` | `OpsRotaPlus.Alerts.Tests` | the whole project |
 | `opsrotaplus-api` | `opsrotaplus` | `OpsRotaPlus.Api.Tests` | the whole project |
 | `opsrotaplus-workflow` | `opsrotaplus` | `OpsRotaPlus.Workflow.Tests` | the whole project |
+| `opsrotaplus-ui` | `opsrotaplus` | `OpsRotaPlus.Ui.Tests` | the whole project |
 | `logmgmt-grpc` | `dtfx-logmgmt-servicenow` | `LogMgmt.Grpc.Tests` | the whole project |
 | `logmgmt-serilog` | `dtfx-logmgmt-servicenow` | `LogMgmt.Serilog.Tests` | the whole project |
 | `servicenow-api-client` | `dtfx-logmgmt-servicenow` | `ServiceNow.Api.Client.Tests` | the whole project |
 | `servicenow-dtfx` | `dtfx-logmgmt-servicenow` | `ServiceNow.DTFx.Tests` | the whole project |
 | `servicenow-workflow` | `dtfx-logmgmt-servicenow` | `ServiceNow.Workflow.Tests` | the whole project |
+| `dashboards-abstractions` | `dtfx-logmgmt-servicenow` | `Dashboards.Abstractions.Tests` | the whole project |
+| `dashboards-engine` | `dtfx-logmgmt-servicenow` | `Dashboards.Tests` | the whole project |
+| `dashboards-ui` | `dtfx-logmgmt-servicenow` | `Dashboards.Ui.Tests` | the whole project |
+| `dashboards-ui-server` | `dtfx-logmgmt-servicenow` | `Dashboards.Ui.Server.Tests` | the whole project |
+| `workflow-ui-dashboards` | `workflow` | `Workflow.Ui.Dashboards.Tests` | the whole project |
 
 The `feeds` of each package in the thresholds file say which legs count for it, and several packages have more than one:
 `GoldBull.NetTiller.Core` is fed by its hermetic leg, `nettiller-acme` and the leg of every vendor driver package; a vendor
@@ -844,6 +862,7 @@ have no branch point, so their `branch` minimum is `null`, as is that of
   leg opsrotaplus-alerts test/opsrotaplus/Alerts/OpsRotaPlus.Alerts.Tests.csproj
   leg opsrotaplus-api test/opsrotaplus/Api/OpsRotaPlus.Api.Tests.csproj
   leg opsrotaplus-workflow test/opsrotaplus/Workflow/OpsRotaPlus.Workflow.Tests.csproj
+  leg opsrotaplus-ui test/opsrotaplus/Ui/OpsRotaPlus.Ui.Tests.csproj
   leg logmgmt-grpc test/logmgmt/Grpc/LogMgmt.Grpc.Tests.csproj
   leg logmgmt-serilog test/logmgmt/Serilog/LogMgmt.Serilog.Tests.csproj
   leg servicenow-api-client test/servicenow/Api/Client/ServiceNow.Api.Client.Tests.csproj

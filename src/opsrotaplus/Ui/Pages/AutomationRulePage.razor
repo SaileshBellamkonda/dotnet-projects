@@ -1,0 +1,82 @@
+@page "/opsrotaplus/automation-rules"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Policy = OpsRotaPlusApiPolicyNames.ADMIN)]
+@inherits OpsEditScreen
+
+<div class="ops-screen">
+	<PageHeader Title="Automation rules" Description="What runs by itself when an alert matches a condition." />
+
+	<p data-testid="rule-about">Only workflows that the host allows run.</p>
+
+	@if (Notice is not null)
+	{
+		<p role="status" data-testid="notice">@Notice</p>
+	}
+
+	@if (_forbidden)
+	{
+		<StateView Kind="ViewStateKind.Forbidden" />
+	}
+	else if (_failed)
+	{
+		<StateView Kind="ApiCall.StateOf(_status)" Message="@ApiCall.Describe(_status)" OnRetry="LoadAsync" />
+	}
+	else if (_rules is null)
+	{
+		<StateView Kind="ViewStateKind.Loading" />
+	}
+	else
+	{
+		@if (_rules.Count == 0)
+		{
+			<p class="ui-text-muted">There is no rule.</p>
+		}
+		<ul class="ops-cards">
+			@foreach (AutomationRuleResponse rule in _rules)
+			{
+				<li class="ops-card" data-testid="rule-row" @key="rule.Id">
+					<h2>@(rule.Description ?? "A rule without a description")</h2>
+					<p>Order @rule.Order, @rule.Tool</p>
+					<dl class="ops-pairs">
+						<dt>Condition</dt>
+						<dd>@rule.Conditions.ToJsonString()</dd>
+						<dt>Settings</dt>
+						<dd>@rule.ToolConfig.ToJsonString()</dd>
+					</dl>
+					@if (!rule.IsActive)
+					{
+						<p class="ui-text-muted">Switched off</p>
+					}
+					<div class="ops-row">
+						<Button Variant="Button.ButtonVariant.Outline" OnClick="() => Edit(rule)" data-testid="rule-edit">Edit</Button>
+						<AskFirstButton Text="Remove" ConfirmText="Remove the rule" TestId="rule-remove" Disabled="Busy" OnConfirmed="() => RemoveAsync(rule.Id)" />
+					</div>
+				</li>
+			}
+		</ul>
+
+		<section class="ops-card">
+			<h2>@(_editing is null ? "Add a rule" : "Change the rule")</h2>
+			<div class="ops-filters">
+				<label>Description <input class="ops-field" @bind="_description" data-testid="rule-description" /></label>
+				<label>Order <input type="number" class="ops-field" @bind="_order" data-testid="rule-order" /></label>
+				<label>
+					Tool
+					<select class="ops-field" @bind="_tool" data-testid="rule-tool">
+						<option value="Workflow">Workflow</option>
+						<option value="Ansible">Ansible</option>
+					</select>
+				</label>
+				<label>Condition as JSON (optional) <textarea class="ops-field" rows="3" @bind="_conditions" data-testid="rule-conditions"></textarea></label>
+				<label>Settings of the tool as JSON <textarea class="ops-field" rows="3" @bind="_config" data-testid="rule-config"></textarea></label>
+				<label><input type="checkbox" @bind="_active" data-testid="rule-active" /> Active</label>
+			</div>
+			<div class="ops-row">
+				<Button OnClick="SaveAsync" Disabled="Busy" data-testid="rule-save">Save</Button>
+				@if (_editing is not null)
+				{
+					<Button Variant="Button.ButtonVariant.Ghost" OnClick="Clear" data-testid="rule-new">Stop changing</Button>
+				}
+			</div>
+		</section>
+	}
+</div>

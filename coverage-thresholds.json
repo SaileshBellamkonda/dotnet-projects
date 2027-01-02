@@ -12,6 +12,7 @@
     "GoldBull.Apps.Workflow.Server",
     "GoldBull.Apps.Workflow.Wasm",
     "GoldBull.ContainerLab.Testing",
+    "GoldBull.Dashboards.PostgreSQL",
     "GoldBull.DTFx.Testing",
     "GoldBull.Logging.Testing",
     "GoldBull.LogMgmt.PostgreSQL",
@@ -47,6 +48,106 @@
     "GoldBull.Ssh.Tunnels.Tcp"
   ],
   "packages": {
+    "GoldBull.Dashboards": {
+      "root": "src/dashboards/Dashboards",
+      "feeds": [
+        "dashboards-engine",
+        "dashboards-ui",
+        "dashboards-ui-server"
+      ],
+      "line": 96.1,
+      "branch": 91.0,
+      "folders": {
+        "(root)": {
+          "line": 96.1,
+          "branch": 91.0
+        }
+      }
+    },
+    "GoldBull.Dashboards.Abstractions": {
+      "root": "src/dashboards/Abstractions",
+      "feeds": [
+        "dashboards-abstractions",
+        "dashboards-engine",
+        "dashboards-ui",
+        "dashboards-ui-server"
+      ],
+      "line": 99.0,
+      "branch": 83.6,
+      "folders": {
+        "(root)": {
+          "line": 99.0,
+          "branch": 83.6
+        }
+      }
+    },
+    "GoldBull.Dashboards.Ui": {
+      "root": "src/dashboards/Ui",
+      "feeds": [
+        "dashboards-ui",
+        "dashboards-ui-server"
+      ],
+      "line": 82.9,
+      "branch": 72.1,
+      "folders": {
+        "(root)": {
+          "line": 85.2,
+          "branch": 67.1
+        },
+        "Components": {
+          "line": 82.8,
+          "branch": 72.7
+        },
+        "Pages": {
+          "line": 81.8,
+          "branch": 73.7
+        }
+      }
+    },
+    "GoldBull.Dashboards.Ui.Server": {
+      "root": "src/dashboards/Ui/Server",
+      "feeds": [
+        "dashboards-ui-server"
+      ],
+      "line": 96.5,
+      "branch": 91.9,
+      "folders": {
+        "(root)": {
+          "line": 96.5,
+          "branch": 91.9
+        }
+      }
+    },
+    "GoldBull.DataSources.Abstractions": {
+      "root": "src/foundation/DataSources/Abstractions",
+      "feeds": [
+        "dashboards-engine",
+        "dashboards-ui",
+        "workflow-ui-dashboards"
+      ],
+      "line": 81.5,
+      "branch": 52.3,
+      "folders": {
+        "(root)": {
+          "line": 81.5,
+          "branch": 52.3
+        }
+      }
+    },
+    "GoldBull.Workflow.Ui.Dashboards": {
+      "root": "src/workflow/Ui/Dashboards",
+      "feeds": [
+        "workflow-ui-dashboards"
+      ],
+      "line": 91.5,
+      "branch": 79.8,
+      "folders": {
+        "(root)": {
+          "line": 91.5,
+          "branch": 79.8
+        }
+      }
+    },
     "GoldBull.Apps.Cli.Database": {
       "root": "src/apps/Cli/Database",
       "feeds": [
@@ -476,14 +577,80 @@
     "GoldBull.LogMgmt.Abstractions": {
       "root": "src/logmgmt/Abstractions",
       "feeds": [
-        "logmgmt-grpc"
+        "logmgmt-grpc",
+        "logmgmt-api",
+        "logmgmt-postgresql"
       ],
       "line": 99.0,
-      "branch": null,
+      "branch": 95.3,
       "folders": {
         "(root)": {
           "line": 99.0,
           "branch": null
+        },
+        "Evidence": {
+          "line": 99.0,
+          "branch": 99.0
+        },
+        "Export": {
+          "line": 99.0,
+          "branch": null
+        },
+        "Query": {
+          "line": 99.0,
+          "branch": 95.2
+        },
+        "Security": {
+          "line": 99.0,
+          "branch": 99.0
+        }
+      }
+    },
+    "GoldBull.LogMgmt.Api": {
+      "root": "src/logmgmt/Api",
+      "feeds": [
+        "logmgmt-api"
+      ],
+      "line": 99.0,
+      "branch": 96.4,
+      "folders": {
+        "(root)": {
+          "line": 99.0,
+          "branch": 99.0
+        },
+        "Contracts": {
+          "line": 99.0,
+          "branch": null
+        },
+        "Endpoints": {
+          "line": 99.0,
+          "branch": 95.3
+        },
+        "Export": {
+          "line": 95.4,
+          "branch": 88.3
+        },
+        "Redaction": {
+          "line": 99.0,
+          "branch": 99.0
+        },
+        "Security": {
+          "line": 99.0,
+          "branch": 96.3
+        }
+      }
+    },
+    "GoldBull.LogMgmt.Api.Client": {
+      "root": "src/logmgmt/Api/Client",
+      "feeds": [
+        "logmgmt-api-client"
+      ],
+      "line": 99.0,
+      "branch": 49.0,
+      "folders": {
+        "(root)": {
+          "line": 99.0,
+          "branch": 49.0
         }
       }
     },
@@ -512,6 +679,28 @@
         "(root)": {
           "line": 97.5,
           "branch": 90.8
+        }
+      }
+    },
+    "GoldBull.LogMgmt.Ui": {
+      "root": "src/logmgmt/Ui",
+      "feeds": [
+        "logmgmt-ui"
+      ],
+      "line": 96.0,
+      "branch": 85.0,
+      "folders": {
+        "(root)": {
+          "line": 99.0,
+          "branch": 80.2
+        },
+        "Components": {
+          "line": 94.5,
+          "branch": 91.5
+        },
+        "Pages": {
+          "line": 97.1,
+          "branch": 81.6
         }
       }
     },
@@ -1464,6 +1653,10 @@
           "line": 94.9,
           "branch": 82.3
         },
+        "Calendar": {
+          "line": 99.0,
+          "branch": 99.0
+        },
         "Endpoints": {
           "line": 85.6,
           "branch": 78.0
@@ -1675,6 +1868,10 @@
         "Escalation": {
           "line": 96.9,
           "branch": 94.8
+        },
+        "HandOver": {
+          "line": 99.0,
+          "branch": 75.4
         },
         "Intake": {
           "line": 93.5,
@@ -2443,6 +2640,32 @@
         "Internal": {
           "line": 98.2,
           "branch": 97.5
+        }
+      }
+    },
+    "GoldBull.OpsRotaPlus.Ui": {
+      "root": "src/opsrotaplus/Ui",
+      "feeds": [
+        "opsrotaplus-ui"
+      ],
+      "line": 94.4,
+      "branch": 83.2,
+      "folders": {
+        "(root)": {
+          "line": 99.0,
+          "branch": 84.7
+        },
+        "Components": {
+          "line": 96.3,
+          "branch": 85.5
+        },
+        "Pages": {
+          "line": 94.1,
+          "branch": 83.0
+        },
+        "Services": {
+          "line": 90.3,
+          "branch": 81.0
         }
       }
     },

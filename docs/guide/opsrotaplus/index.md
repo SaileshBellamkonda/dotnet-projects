@@ -4,10 +4,12 @@ OpsRotaPlus is the data and notification layer of an on-call rota: users and gro
 rosters, escalation matrices, automation rules, a PostgreSQL store for them, and adapters that alert people by email,
 SMS, phone call, push, Slack, Teams or webhook.
 
-There are no screens. Your application can decide who to alert and when, and use these packages to look that up and to
-send it, or hand alerts to the [escalation workflow](escalation.md), which runs on your own Workflow engine worker. The
+Your application can decide who to alert and when, and use these packages to look that up and to send it, or hand alerts
+to the [escalation workflow](escalation.md), which runs on your own Workflow engine worker. The
 [on-call service](service.md) is a runnable host that takes [alerts from monitoring systems](alert-sources.md), pages
-people and serves a REST API.
+people and serves a REST API and the [screens](console.md). There is no phone app.
+
+Runnable samples, each with a README, are in `samples/OpsRotaPlus/` of the repository.
 
 ## Packages
 
@@ -22,6 +24,7 @@ people and serves a REST API.
 | `GoldBull.OpsRotaPlus.Alerts` | Reads, routes and groups the payloads of [monitoring systems](alert-sources.md). |
 | `GoldBull.OpsRotaPlus.Api` | The [REST API](alert-sources.md#calling-the-api) as a library for your own host. |
 | `GoldBull.OpsRotaPlus.Api.Client` | A typed client of that API. |
+| `GoldBull.OpsRotaPlus.Ui` | The [screens](console.md) as a module of a UI shell. |
 | `GoldBull.OpsRotaPlus.Notifications.Smtp` | Email through an SMTP server. |
 | `GoldBull.OpsRotaPlus.Notifications.Gmail` | Email from a Google Workspace mailbox through the Gmail API. |
 | `GoldBull.OpsRotaPlus.Notifications.Outlook` | Email from a Microsoft 365 mailbox through Microsoft Graph. |
@@ -318,7 +321,9 @@ The store needs PostgreSQL 16 or later and the `core` scripts, then the `opsrota
 
 `AddOpsRotaPlusPostgreSQL` also registers `IOpsRotaPlusAlertStore` for alerts, `IOpsRotaPlusSlaStore` for SLA targets,
 `IOpsRotaPlusAlertIntakeStore` to find and update the alert of a delivery, `IOpsRotaPlusAlertQueries` to list alerts and
-read their history, and `IOpsRotaPlusAcknowledgeTokenStore` for the hashed tokens of acknowledge links.
+read their history, `IOpsRotaPlusAcknowledgeTokenStore` for the hashed tokens of acknowledge links,
+`IOpsRotaPlusOverrideStore` for overrides and who is on call, and `IOpsRotaPlusCalendarFeedStore` for calendar feeds,
+kept by the hash of their token.
 
 **Upgrading.** Run the `opsrotaplus` scripts above the version your database reports, in order, before or with the
 package upgrade, then grant again: the store does not start on an older schema.
@@ -326,6 +331,8 @@ package upgrade, then grant again: the store does not start on an older schema.
 - [`opsrotaplus/00002-alerts.pgsql`](../database-setup.md#opsrotaplus-script-00002-alerts-and-sla-targets): during a
   rolling upgrade, an older process reads an on-call level as having no target.
 - [`opsrotaplus/00003-acknowledge.pgsql`](../database-setup.md#opsrotaplus-script-00003-acknowledge-tokens).
+- [`opsrotaplus/00004-console.pgsql`](../database-setup.md#opsrotaplus-script-00004-overrides-and-calendar-feeds): grant
+  right with the script, because older processes need the new grant too.
 
 ## Limits
 

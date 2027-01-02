@@ -29,6 +29,7 @@ this repository adds to or changes in them; where the two differ, this page wins
 |--------|-------|
 | `core` | Shared objects: extensions, the audit functions and the row-access table, the schema version history, `users`, `groups`, `group_members`, `applications` |
 | `connections` | The OAuth2 tokens that workers share, encrypted by the application: `oauth2_tokens` |
+| `dashboards` | Dashboards, their last revisions, their shares and the settings of each user: `dashboards`, `dashboard_revisions`, `dashboard_shares`, `user_dashboard_settings` |
 | `logging` | Centralized structured logging: `logs`, with the structured properties in `hstore` |
 | `nettiller` | NetTiller's device session leases and configuration archive, shared by the workers that use one database: `device_leases`, `config_versions` |
 | `opsrotaplus` | The OpsRotaPlus domain: assignment groups, shift roster, escalation matrix, automation rules |
@@ -48,7 +49,7 @@ exception: a name that is a reserved word and had to be quoted may be renamed.
 **Keys and server version.** PostgreSQL 16 is the minimum. The key default is `uuid_generate_v4()` from `uuid-ossp`;
 `uuidv7()` is not used while 16 is the minimum.
 
-**One owner role.** The `NOLOGIN` role `goldbull_owner` owns the objects of all six schemas. The core scripts create it
+**One owner role.** The `NOLOGIN` role `goldbull_owner` owns the objects of all seven schemas. The core scripts create it
 behind a `to_regrole` guard, and it is never a superuser. The application role belongs to the deployer: the scripts
 neither create it nor grant it anything.
 
@@ -110,6 +111,9 @@ These tables are never updated; they have no `updated_*` columns and no audit tr
 |-------|-------|
 | `core.schema_versions` | One row for each script that ran; `applied_at` and `applied_by` stand in for `created_at` and `created_by` |
 | `logging.logs` | A trigger rejects `UPDATE` and `DELETE`, for the owner too; the application role needs `INSERT` and `SELECT` only. Retention removes whole partitions |
+| `logging.query_audit` | A trigger rejects `UPDATE` and `DELETE`, for the owner too |
+| `logging.checkpoints`, `logging.exports` | A trigger rejects `UPDATE`, `DELETE` and `TRUNCATE`; they have `created_at` and `created_by` |
+| `logging.partition_history` | A trigger rejects `UPDATE`, `DELETE` and `TRUNCATE`; it has `created_at` and `created_by` |
 | `workflow.log_entries` | Rows are removed with their `workflow.log_streams` row |
 | `workflow.history` | Also [hot-path](#hot-path-runtime-tables) |
 | `core.group_members` | Rows are inserted and deleted, never updated; it has `created_at` and `created_by` |
@@ -255,6 +259,16 @@ The rules are the skill's partitioning reference. These tables are partitioned b
 - Retention is `DETACH PARTITION ... CONCURRENTLY` and then `DROP TABLE`, issued by client code as top-level
   statements: PostgreSQL does not allow the detach inside a transaction block or a routine. A routine may list the
   partitions that can be dropped.
+- `logging` retention has two logins. The application's needs `EXECUTE` on the hold and list functions
+  (`fn_place_legal_hold`, `fn_release_legal_hold`, `fn_list_legal_holds`, `fn_list_partitions`,
+  `fn_list_partition_history`) and nothing on the tables. The retention service's is a member of `goldbull_owner`, which
+  detach, attach and drop require; no other code uses it.
+- `logging` retention uses session advisory locks of key `1819240307`: `2` is held around the hold check, detach, drop
+  and history of one month, and `fn_place_legal_hold` takes it for its transaction, so that no hold lands while a month
+  is removed; `3` lets one retention run at a time. `sp_ensure_partitions` uses `1`.
+- Key `1819240307`, `4` lets one writer at a time extend the chain of `logging.checkpoints`. The signed form of a
+  checkpoint and of a row is versioned; a change of either needs a new format version.
+- A legal hold is released, never deleted: a trigger rejects every other change of `logging.legal_holds`.
 - A script asserts the PostgreSQL 16 minimum in its dependency block.
 
 ## Script Execution Order

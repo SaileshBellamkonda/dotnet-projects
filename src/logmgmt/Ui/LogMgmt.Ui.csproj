@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	LogMgmt.Ui
+	The log search screen as a UI module that any Blazor shell can host. It takes its colours and fonts from the host's
+	theme and knows no shell: its only project references are the UI contracts, the component kit and the log API client.
+	It runs on the server and in the browser, so it takes no server framework reference.
+-->
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+	<PropertyGroup>
+		<Description>LogMgmt screens for Blazor as a UI module for any shell: search log entries and follow a trace.</Description>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Lumeo" />
+		<PackageReference Include="Microsoft.AspNetCore.Components.Authorization" />
+		<PackageReference Include="Microsoft.AspNetCore.Components.Web" />
+		<PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\foundation\Ui\Abstractions\Ui.Abstractions.csproj" />
+		<ProjectReference Include="..\..\foundation\Ui\Ui.csproj" />
+		<ProjectReference Include="..\Api\Client\LogMgmt.Api.Client.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)LogMgmt.Ui.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+
+	<ItemGroup Label="Package Usings">
+		<Using Include="Refit" />
+	</ItemGroup>
+</Project>

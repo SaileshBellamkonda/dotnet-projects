@@ -63,6 +63,7 @@ gh run download <run-id> --repo <owner>/<repository> --name sbom
 | ContainerLab | `GoldBull.ContainerLab`, `GoldBull.NetTiller.ContainerLab` | [ContainerLab overview](containerlab/index.md) |
 | UI shell | `GoldBull.Ui.Shell`, `GoldBull.Ui.Shell.Server` (see [Publishing the packages](ui/shell-sign-in-modules-and-theming.md#11-publishing-the-packages)) | [UI shell](ui/shell.md) |
 | Workflow screens | `GoldBull.Workflow.Ui`, `GoldBull.Workflow.Ui.Approvals` | [Workflow screens](ui/workflow-screens.md) |
+| Dashboards | `GoldBull.Dashboards.Ui`, `GoldBull.Dashboards.Ui.Server`, `GoldBull.Dashboards.PostgreSQL`; for workflow data `GoldBull.Workflow.Ui.Dashboards`; to write a data source `GoldBull.DataSources.Abstractions` | [Dashboards](dashboards/index.md) |
 | ITSM ticket dedup | `GoldBull.ServiceNow.Workflow`, `GoldBull.ServiceNow.DTFx` | [ITSM ticket dedup](itsm-ticket-dedup/index.md) |
 | Logging | `GoldBull.CodeTools` and `GoldBull.Logging.Abstractions` | [Logging](logging.md#outside-this-repository) |
 | LogMgmt | `GoldBull.LogMgmt.Grpc` (server), `GoldBull.LogMgmt.PostgreSQL` (store), `GoldBull.LogMgmt.Serilog` (sink); contracts in `GoldBull.LogMgmt.Abstractions` | [LogMgmt](logmgmt/index.md) |
@@ -84,6 +85,7 @@ Every library package claims to be trimmable and AOT-compatible except these:
 - every `GoldBull.Workflow*`, `GoldBull.DTFx.*` and `GoldBull.Berth*` package
 - the NetTiller, OpsRotaPlus and ServiceNow packages with `Workflow` or `DTFx` in their name
 - `GoldBull.Cli`, `GoldBull.CodeTools`, `GoldBull.ContainerLab`, `GoldBull.NetTiller.ContainerLab`, `GoldBull.Json`,
-  `GoldBull.Sap.GuiScripting`, `GoldBull.Sap.GuiScripting.Testing`, `GoldBull.Sap.NCo` and `GoldBull.Ui.Shell.Server`
+  `GoldBull.Sap.GuiScripting`, `GoldBull.Sap.GuiScripting.Testing`, `GoldBull.Sap.NCo`, `GoldBull.Ui.Shell.Server` and
+  `GoldBull.Dashboards.Ui.Server`
 - the `GoldBull.OpsRotaPlus.Notifications` adapters `AzureNotificationHubs`, `Gmail`, `Plivo`, `Sinch`, `Telnyx`,
   `Twilio` and `Vonage`

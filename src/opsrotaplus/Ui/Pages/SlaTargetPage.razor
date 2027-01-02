@@ -1,0 +1,95 @@
+@page "/opsrotaplus/sla-targets"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Policy = OpsRotaPlusApiPolicyNames.READ)]
+@inherits OpsEditScreen
+
+<div class="ops-screen">
+	<PageHeader Title="SLA targets" Description="How long each assignment group has to resolve an alert of a severity." />
+
+	<div data-testid="sla-about">
+		<p>Without a target and without a deadline from a ticket, an acknowledged alert stays quiet.</p>
+		<p>A change applies to alerts acknowledged later or refreshed.</p>
+	</div>
+
+	@if (Notice is not null)
+	{
+		<p role="status" data-testid="notice">@Notice</p>
+	}
+
+	@if (_failed)
+	{
+		<StateView Kind="ApiCall.StateOf(_status)" Message="@ApiCall.Describe(_status)" OnRetry="LoadAsync" />
+	}
+	else if (_targets is null)
+	{
+		<StateView Kind="ViewStateKind.Loading" />
+	}
+	else
+	{
+		@if (_targets.Count == 0)
+		{
+			<p class="ui-text-muted">There is no SLA target.</p>
+		}
+		<ul class="ops-cards">
+			@foreach (SlaTargetResponse target in _targets)
+			{
+				<li class="ops-card" data-testid="sla-row" @key="target.Id">
+					<h2>@GroupName(target.AssignmentGroupId)</h2>
+					<p>@target.Severity: resolve within @target.ResolveMinutes minutes</p>
+					<p>@(target.WarnPercent is { } percent ? $"Warns when {percent} % of the time has passed" : "No warning")</p>
+					@if (!target.IsActive)
+					{
+						<p class="ui-text-muted">Switched off</p>
+					}
+					@if (_canManage)
+					{
+						<div class="ops-row">
+							<Button Variant="Button.ButtonVariant.Outline" OnClick="() => Edit(target)" data-testid="sla-edit">Edit</Button>
+							<AskFirstButton Text="Remove" ConfirmText="Remove the target" TestId="sla-remove" Disabled="Busy" OnConfirmed="() => RemoveAsync(target.Id)" />
+						</div>
+					}
+				</li>
+			}
+		</ul>
+
+		@if (_canManage)
+		{
+			<section class="ops-card">
+				<h2>@(_editing is null ? "Add a target" : "Change the target")</h2>
+				<p class="ui-text-muted" data-testid="sla-limits">Minutes to resolve are at least 1. The warning is optional, from 1 to 99 percent.</p>
+				<div class="ops-filters">
+					<label>
+						Assignment group
+						<select class="ops-field" @bind="_group" disabled="@(_editing is not null)" data-testid="sla-group">
+							@foreach (AssignmentGroupResponse group in _groups)
+							{
+								@if (group.IsActive)
+								{
+									<option value="@group.Id">@group.GroupName</option>
+								}
+							}
+						</select>
+					</label>
+					<label>
+						Severity
+						<select class="ops-field" @bind="_severity" disabled="@(_editing is not null)" data-testid="sla-severity">
+							@foreach (string severity in _severities)
+							{
+								<option value="@severity">@severity</option>
+							}
+						</select>
+					</label>
+					<label>Minutes to resolve <input type="number" min="1" class="ops-field" @bind="_minutes" data-testid="sla-minutes" /></label>
+					<label>Warn at percent <input type="number" min="1" max="99" class="ops-field" @bind="_percent" data-testid="sla-warn" /></label>
+					<label><input type="checkbox" @bind="_active" data-testid="sla-active" /> Active</label>
+				</div>
+				<div class="ops-row">
+					<Button OnClick="SaveAsync" Disabled="Busy" data-testid="sla-save">Save</Button>
+					@if (_editing is not null)
+					{
+						<Button Variant="Button.ButtonVariant.Ghost" OnClick="Clear" data-testid="sla-new">Stop changing</Button>
+					}
+				</div>
+			</section>
+		}
+	}
+</div>

@@ -1,0 +1,188 @@
+@page "/dashboards"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@implements IDisposable
+@inject IDashboardCatalog Catalog
+@inject IEnumerable<IDataSource> Sources
+@inject NavigationManager Navigation
+@inject IEnumerable<IUiPermissionProvider> Permissions
+
+<PageTitle>Dashboards</PageTitle>
+<PageHeader Title="Dashboards">
+	<Actions>
+		@if (_canCreate)
+		{
+			<a class="dash-command" data-testid="dash-new" href="dashboards/new">New dashboard</a>
+		}
+	</Actions>
+</PageHeader>
+
+@if (_status is null)
+{
+	<StateView Kind="ViewStateKind.Loading" />
+}
+else if (_status != DashboardStatus.Ok)
+{
+	<StateView Kind="@(_status == DashboardStatus.SignInRequired ? ViewStateKind.SignInRequired : ViewStateKind.Error)" OnRetry="LoadAsync" />
+}
+else
+{
+	@if (_dashboards.Count == 0)
+	{
+		<StateView Kind="ViewStateKind.Empty" Message="There are no dashboards yet." />
+	}
+	else
+	{
+		@Section("favourites", "Favourites", [.. _dashboards.Where(static dashboard => dashboard.IsFavorite)])
+		@Section("mine", "Mine", [.. _dashboards.Where(static dashboard => dashboard.IsOwner)])
+		@Section("shared", "Shared with me", [.. _dashboards.Where(static dashboard => !dashboard.IsOwner)])
+	}
+
+	@if (_canCreate && _templates.Count > 0)
+	{
+		<section class="dash-list-section" data-testid="dash-list-templates">
+			<h2>Templates</h2>
+			@if (_problem is not null)
+			{
+				<p class="ui-text-muted" role="alert">@_problem</p>
+			}
+			<ul class="dash-templates">
+				@foreach (DataTemplate template in _templates)
+				{
+					<li @key="template" data-testid="@($"dash-template-{template.Id}")">
+						<span>@template.Title</span>
+						<Button Variant="Button.ButtonVariant.Outline" Disabled="_creating" OnClick="() => UseAsync(template)">Use template</Button>
+					</li>
+				}
+			</ul>
+		</section>
+	}
+}
+
+@code {
+	private readonly CancellationTokenSource _lifetime = new();
+	private DashboardStatus? _status;
+	private IReadOnlyList<DashboardSummary> _dashboards = [];
+	private List<DataTemplate> _templates = [];
+	private IReadOnlyList<RecordColumn<DashboardSummary>> _columns = [];
+	private string? _problem;
+	private bool _creating;
+	private bool _canCreate;
+
+	/// <inheritdoc/>
+	public void Dispose()
+	{
+		_lifetime.Cancel();
+		_lifetime.Dispose();
+		GC.SuppressFinalize(this);
+	}
+
+	/// <inheritdoc/>
+	protected override void OnInitialized()
+	{
+		_columns =
+		[
+			new RecordColumn<DashboardSummary>("Name") { Template = dashboard => @<a href="@($"dashboards/{dashboard.Id}")">@dashboard.Name</a> },
+			new RecordColumn<DashboardSummary>("Description") { Text = static dashboard => dashboard.Description },
+			new RecordColumn<DashboardSummary>("Updated") { Template = dashboard => @<LocalTime Value="dashboard.UpdatedAt" /> },
+			new RecordColumn<DashboardSummary>("Actions") { Template = dashboard => @<DashboardCommands Summary="dashboard" OnChanged="ReloadAsync" /> },
+		];
+	}
+
+	// Read here and not while initializing, so that prerendering reads nothing.
+	/// <inheritdoc/>
+	protected override async Task OnAfterRenderAsync(bool firstRender)
+	{
+		if (firstRender)
+		{
+			if (Permissions.FirstOrDefault(static provider => provider.ModuleId == DashboardsUiModule.ID) is { } provider)
+			{
+				_canCreate = await provider.IsGrantedAsync(DashboardsUiPermissions.CREATE, _lifetime.Token).ConfigureAwait(true);
+			}
+
+			await LoadAsync().ConfigureAwait(true);
+		}
+	}
+
+	private async Task LoadAsync()
+	{
+		CancellationToken cancellationToken = _lifetime.Token;
+		_status = null;
+		DashboardResult<IReadOnlyList<DashboardSummary>> result = await Catalog.ListAsync(cancellationToken).ConfigureAwait(true);
+		_dashboards = result.Value ?? [];
+		_templates = await TemplatesAsync(cancellationToken).ConfigureAwait(true);
+		_status = result.Status;
+		StateHasChanged();
+	}
+
+	// Keeps what is shown while the list is read again.
+	private async Task ReloadAsync()
+	{
+		DashboardResult<IReadOnlyList<DashboardSummary>> result = await Catalog.ListAsync(_lifetime.Token).ConfigureAwait(true);
+		_dashboards = result.Value ?? [];
+		_status = result.Status;
+		StateHasChanged();
+	}
+
+	[System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "A data source is a plugin; one that fails offers no templates.")]
+	private async Task<List<DataTemplate>> TemplatesAsync(CancellationToken cancellationToken)
+	{
+		List<DataTemplate> templates = [];
+
+		foreach (IDataSource source in Sources)
+		{
+			try
+			{
+				DataCatalog catalog = await source.GetCatalogAsync(scope: null, cancellationToken).ConfigureAwait(true);
+
+				if (catalog.Status == DataStatus.Ok)
+				{
+					templates.AddRange(catalog.Templates);
+				}
+			}
+			catch (Exception) when (!cancellationToken.IsCancellationRequested)
+			{
+			}
+		}
+
+		return templates;
+	}
+
+	private async Task UseAsync(DataTemplate template)
+	{
+		_creating = true;
+		_problem = null;
+
+		try
+		{
+			DashboardResult<Dashboard> created = await Catalog.CreateAsync(DashboardDefinitionJson.Deserialize(template.Definition), _lifetime.Token).ConfigureAwait(true);
+
+			if (created.Value is null)
+			{
+				_problem = "The template could not be used.";
+			}
+			else
+			{
+				Navigation.NavigateTo($"dashboards/{created.Value.Summary.Id}");
+			}
+		}
+		catch (System.Text.Json.JsonException)
+		{
+			_problem = "The template could not be used.";
+		}
+		finally
+		{
+			_creating = false;
+		}
+	}
+
+	private RenderFragment Section(string id, string title, IReadOnlyList<DashboardSummary> dashboards) =>
+	@<text>
+		@if (dashboards.Count > 0)
+		{
+			<section class="dash-list-section" data-testid="@($"dash-list-{id}")">
+				<h2>@title</h2>
+				<RecordTable TItem="DashboardSummary" Items="dashboards" Columns="_columns" Caption="@title" ItemKey="static dashboard => dashboard.Id" />
+			</section>
+		}
+	</text>;
+}
