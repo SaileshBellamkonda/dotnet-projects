@@ -10,6 +10,7 @@
 		<Using Include="GoldBull.AgentDotNet.Execution.Build" />
 		<Using Include="GoldBull.AgentDotNet.Execution.Changes" />
 		<Using Include="GoldBull.AgentDotNet.Execution.Check" />
+		<Using Include="GoldBull.AgentDotNet.Execution.Coverage" />
 		<Using Include="GoldBull.AgentDotNet.Execution.Diagnostics" />
 		<Using Include="GoldBull.AgentDotNet.Execution.Hooks" />
 		<Using Include="GoldBull.AgentDotNet.Execution.Init" />

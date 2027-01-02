@@ -14,6 +14,10 @@ argument of a tool changes them.
 | `affected_tests` | `baseRef`, `listOnly` | The JSON of `agentdotnet test --affected --json` |
 | `verify` | `project`, `test`, `seed`, `trace` | The JSON of `agentdotnet verify --json` |
 | `impact` | `symbol`, `id` | The JSON of `agentdotnet impact --json` |
+| `rename` | `symbol`, `newName`, `id`, `previewId` | The JSON of `agentdotnet rename --json` |
+| `change_signature` | `symbol`, `parameters`, `id`, `previewId` | The JSON of `agentdotnet change-signature --json` |
+
+`rename` and `change_signature` write files only on a call with the `previewId` of an earlier preview.
 
 Every string of a result has its secrets redacted and is cut at 4,000 characters. Lists hold at most
 `McpToolSettings.MaxResults` entries; what is left out is counted in an `omitted...` property.

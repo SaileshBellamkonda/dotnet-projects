@@ -60,6 +60,38 @@ internal static class DiagnosticDescriptors
 		"Dropped ownership",
 		"The ownership of {0} is dropped: it is not disposed, stored, returned or passed to a [TakesOwnership] parameter");
 
+	/// <summary>
+	/// GBAG202: a refinement struct is used as its default value.
+	/// </summary>
+	public static readonly DiagnosticDescriptor UnvalidatedDefault = Create(
+		"GBAG202",
+		"Unvalidated default value",
+		"This is the default value of the refinement type '{0}', which its predicate never checked");
+
+	/// <summary>
+	/// GBAG203: an array is filled with default values of a refinement struct.
+	/// </summary>
+	public static readonly DiagnosticDescriptor UnvalidatedArray = Create(
+		"GBAG203",
+		"Array of unvalidated values",
+		"The elements of this array are default values of the refinement type '{0}', which its predicate never checked");
+
+	/// <summary>
+	/// GBAG204: a refinement type is created without running a constructor.
+	/// </summary>
+	public static readonly DiagnosticDescriptor SkippedConstructor = Create(
+		"GBAG204",
+		"Skipped refinement constructor",
+		"This creates '{0}' without running its constructor, so its predicate checks nothing");
+
+	/// <summary>
+	/// GBAG205: a constructor of a refinement type sets it up without the validating one.
+	/// </summary>
+	public static readonly DiagnosticDescriptor UnvalidatingConstructor = Create(
+		"GBAG205",
+		"Unvalidating refinement constructor",
+		"This sets up '{0}' without its predicate: chain to the generated constructor with this(value) and do not assign Value");
+
 	private static DiagnosticDescriptor Create(string id, string title, string messageFormat)
 		=> new(id, title, messageFormat, CATEGORY, DiagnosticSeverity.Warning, isEnabledByDefault: true);
 }

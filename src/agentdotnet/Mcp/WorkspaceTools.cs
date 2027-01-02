@@ -155,8 +155,119 @@ internal sealed class WorkspaceTools(McpToolSettings settings, CheckService chec
 		}
 	}
 
+	/// <summary>
+	/// Previews a rename, or applies the previewed one.
+	/// </summary>
+	/// <param name="symbol">The name of the symbol.</param>
+	/// <param name="newName">The new name.</param>
+	/// <param name="id">The id that picks the symbol.</param>
+	/// <param name="previewId">The id of the preview to apply.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+	/// <returns>A <see cref="Task{TResult}"/> that returns the report as JSON.</returns>
+	public Task<string> RenameAsync(
+		[Description("The type or member, by name or qualified name, such as Order.Total.")] string symbol,
+		[Description("The new name.")] string newName,
+		[Description("The id of one candidate of an ambiguous answer; the name is then not looked up.")] string? id = null,
+		[Description("The previewId of an earlier call with the same arguments, which writes that change. Without it, nothing is written.")] string? previewId = null,
+		CancellationToken cancellationToken = default)
+		=> RefactorAsync(
+			symbol,
+			(root, solution, token) => RefactoringService.RenameAsync(
+				new RenameRequest
+				{
+					Root = root,
+					Solution = solution,
+					Name = symbol,
+					NewName = newName,
+					Id = Blank(id),
+					Configuration = settings.Execution.Configuration,
+					MaxResults = settings.MaxResults,
+					Apply = Blank(previewId) is not null,
+					ExpectedPreviewId = Blank(previewId),
+				},
+				token),
+			cancellationToken);
+
+	/// <summary>
+	/// Previews a change of the parameters of a method, or applies the previewed one.
+	/// </summary>
+	/// <param name="symbol">The name of the method.</param>
+	/// <param name="parameters">The parameters the method gets.</param>
+	/// <param name="id">The id that picks the method.</param>
+	/// <param name="previewId">The id of the preview to apply.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+	/// <returns>A <see cref="Task{TResult}"/> that returns the report as JSON.</returns>
+	public Task<string> ChangeSignatureAsync(
+		[Description("The method, by name or qualified name, such as Order.Add.")] string symbol,
+		[Description("All parameters afterwards, in order, separated by commas: a name keeps one, a missing one is removed, 'Type name = value' adds one and passes value at every call.")] string parameters,
+		[Description("The id of one candidate of an ambiguous answer; the name is then not looked up.")] string? id = null,
+		[Description("The previewId of an earlier call with the same arguments, which writes that change. Without it, nothing is written.")] string? previewId = null,
+		CancellationToken cancellationToken = default)
+		=> RefactorAsync(
+			symbol,
+			(root, solution, token) => RefactoringService.ChangeSignatureAsync(
+				new SignatureRequest
+				{
+					Root = root,
+					Solution = solution,
+					Name = symbol,
+					Parameters = parameters,
+					Id = Blank(id),
+					Configuration = settings.Execution.Configuration,
+					MaxResults = settings.MaxResults,
+					Apply = Blank(previewId) is not null,
+					ExpectedPreviewId = Blank(previewId),
+				},
+				token),
+			cancellationToken);
+
 	/// <inheritdoc/>
 	public void Dispose() => _gate.Dispose();
+
+	private static string? Blank(string? text) => string.IsNullOrWhiteSpace(text) ? null : text;
+
+	private async Task<string> RefactorAsync(
+		string symbol,
+		Func<string, string, CancellationToken, Task<RefactoringReport>> run,
+		CancellationToken cancellationToken)
+	{
+		await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+		try
+		{
+			RefactoringReport report = await RunRefactoringAsync(symbol, run, cancellationToken).ConfigureAwait(false);
+			return ToolResults.ToJson(report, McpJsonContext.Default.RefactoringReport);
+		}
+		finally
+		{
+			_ = _gate.Release();
+		}
+	}
+
+	private async Task<RefactoringReport> RunRefactoringAsync(
+		string symbol,
+		Func<string, string, CancellationToken, Task<RefactoringReport>> run,
+		CancellationToken cancellationToken)
+	{
+		if (string.IsNullOrWhiteSpace(symbol))
+		{
+			return new RefactoringReport { Status = RefactoringStatus.NotRun, Detail = "Name a symbol." };
+		}
+
+		WorkspaceSolution found = await WorkspaceSolution.FindAsync(settings.Directory, settings.SolutionPath, cancellationToken).ConfigureAwait(false);
+		if (found is not { Root: { } root, Solution: { } solution })
+		{
+			return new RefactoringReport { Status = RefactoringStatus.NotRun, Detail = found.Problem, WorkspaceRoot = found.Root };
+		}
+
+		try
+		{
+			return await run(root, solution, cancellationToken).ConfigureAwait(false);
+		}
+		catch (Exception exception) when (exception is ArgumentException or IOException or UnauthorizedAccessException)
+		{
+			return new RefactoringReport { Status = RefactoringStatus.NotRun, Detail = exception.Message, WorkspaceRoot = root };
+		}
+	}
 
 	private async Task<ImpactReport> AnalyzeImpactAsync(string symbol, string? id, CancellationToken cancellationToken)
 	{

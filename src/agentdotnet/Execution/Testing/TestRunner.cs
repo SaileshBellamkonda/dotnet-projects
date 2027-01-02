@@ -36,7 +36,11 @@ public sealed class TestRunner(ExecutionSettings settings)
 	private const int FAILED_TESTS = 2;
 	private const int ZERO_TESTS = 8;
 	private const int MAX_FAILURES = 20;
-	private const string XUNIT_REPORT = "--report-xunit-trx";
+	private const string XUNIT_REPORT = TestProjectFacts.XUNIT_REPORT;
+
+	// A command line of Windows holds 32767 characters, and one that goes through cmd far less.
+	private const int MAX_FILTER = 24_000;
+	private const int MAX_PREFIXED_FILTER = 6_000;
 
 	/// <summary>
 	/// Gets the variables of the test processes; see <see cref="ProcessRunner.Variables"/>.
@@ -47,6 +51,12 @@ public sealed class TestRunner(ExecutionSettings settings)
 	/// Gets the only test method to run, which needs xUnit v3, or <see langword="null"/> to run all.
 	/// </summary>
 	internal string? FilterMethod { get; init; }
+
+	/// <summary>
+	/// Gets the test classes to leave out, by project path. Only classes known not to be reached belong here: every other
+	/// class of the project runs.
+	/// </summary>
+	internal IReadOnlyDictionary<string, IReadOnlyList<string>>? ExcludedClasses { get; init; }
 
 	/// <summary>
 	/// Runs the projects of a selection.
@@ -81,7 +91,8 @@ public sealed class TestRunner(ExecutionSettings settings)
 		for (int index = 0; index < selection.Projects.Count; index++)
 		{
 			string folder = Path.Join(run, index.ToString(CultureInfo.InvariantCulture));
-			TestProjectResult result = await RunProjectAsync(Path.GetFullPath(selection.Projects[index].ProjectPath), folder, deadline, cancellationToken)
+			IReadOnlyList<string> excluded = ExcludedClasses?.GetValueOrDefault(selection.Projects[index].ProjectPath) ?? [];
+			TestProjectResult result = await RunProjectAsync(Path.GetFullPath(selection.Projects[index].ProjectPath), excluded, folder, deadline, cancellationToken)
 				.ConfigureAwait(false);
 			results.Add(result);
 			outcome = CheckOutcomeRules.Combine(outcome, result.Outcome);
@@ -92,7 +103,12 @@ public sealed class TestRunner(ExecutionSettings settings)
 		return new TestRunResult(outcome, detail, results);
 	}
 
-	private async Task<TestProjectResult> RunProjectAsync(string project, string folder, TimeSpan? deadline, CancellationToken cancellationToken)
+	private async Task<TestProjectResult> RunProjectAsync(
+		string project,
+		IReadOnlyList<string> excluded,
+		string folder,
+		TimeSpan? deadline,
+		CancellationToken cancellationToken)
 	{
 		TestProjectFacts facts = TestProjectFacts.Read(project);
 		string log = Path.Join(folder, "test.log");
@@ -145,6 +161,16 @@ public sealed class TestRunner(ExecutionSettings settings)
 			// One option with every value: a repeated option may be refused.
 			arguments.Add("--filter-not-trait");
 			arguments.AddRange(traits);
+		}
+
+		// A filter that does not fit the command line is dropped, which runs the whole project.
+		bool prefixed = OperatingSystem.IsWindows() && settings.CommandPrefix.Count > 0;
+		if (excluded.Count > 0
+			&& facts.ReportOption == XUNIT_REPORT
+			&& excluded.Sum(static name => name.Length + 1) <= (prefixed ? MAX_PREFIXED_FILTER : MAX_FILTER))
+		{
+			arguments.Add("--filter-not-class");
+			arguments.AddRange(excluded);
 		}
 
 		ProcessRunner processes = new(settings) { Variables = Variables };

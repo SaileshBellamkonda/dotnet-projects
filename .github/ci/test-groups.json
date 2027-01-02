@@ -714,6 +714,11 @@
           "project": "test/agentdotnet/Execution/AgentDotNet.Execution.Tests.csproj"
         },
         {
+          "name": "agentdotnet-generators",
+          "title": "AgentDotNet.Generators.Tests",
+          "project": "test/agentdotnet/Generators/AgentDotNet.Generators.Tests.csproj"
+        },
+        {
           "name": "agentdotnet-mcp",
           "title": "AgentDotNet.Mcp.Tests",
           "project": "test/agentdotnet/Mcp/AgentDotNet.Mcp.Tests.csproj"

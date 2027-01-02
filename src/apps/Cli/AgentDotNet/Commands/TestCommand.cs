@@ -8,7 +8,8 @@ using Spectre.Console.Cli;
 namespace GoldBull.Apps.Cli.AgentDotNet.Commands;
 
 /// <summary>
-/// Selects the test projects that the change reaches, runs them and says why each was selected.
+/// Selects the test projects that the change reaches, runs them and says why each was selected, or records the coverage
+/// map that narrows later runs.
 /// </summary>
 internal sealed class TestCommand(AffectedTestService service, CommandOutput output) : AsyncCommand<TestSettings>
 {
@@ -22,6 +23,7 @@ internal sealed class TestCommand(AffectedTestService service, CommandOutput out
 			BaseRef = settings.BaseRef,
 			StateFolder = settings.StateFolder,
 			ListOnly = settings.List,
+			UseCoverageMap = !settings.NoMap,
 			Limits = new AggregationLimits { MaxGroups = settings.MaxDiagnostics },
 			Settings = new ExecutionSettings
 			{
@@ -31,11 +33,18 @@ internal sealed class TestCommand(AffectedTestService service, CommandOutput out
 				ExcludedTraits = settings.ExcludedTraits ?? [],
 			},
 		};
-		AffectedTestReport report = await service.RunAsync(request, cancellationToken).ConfigureAwait(false);
+		AffectedTestReport report = settings.BuildMap
+			? await service.BuildCoverageMapAsync(request, settings.MapProjects ?? [], cancellationToken).ConfigureAwait(false)
+			: await service.RunAsync(request, cancellationToken).ConfigureAwait(false);
 
 		if (settings.Json)
 		{
 			output.WriteJson(report, ToolJsonContext.Default.AffectedTestReport);
+		}
+		else if (settings.BuildMap)
+		{
+			output.WriteLine(report.Outcome == CheckOutcome.Clean ? "mapped" : CheckFormatter.Name(report.Outcome));
+			output.WriteLine(report.Detail ?? string.Empty);
 		}
 		else
 		{

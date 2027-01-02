@@ -46,6 +46,7 @@ public sealed class ProjectMap
 	private readonly string _root;
 	private readonly HashSet<string> _built = new(PathResolver.Comparer);
 	private readonly HashSet<string> _alwaysRun = new(PathResolver.Comparer);
+	private readonly HashSet<string> _trustsChildren = new(PathResolver.Comparer);
 	private readonly Dictionary<string, HashSet<string>> _inputs = new(PathResolver.Comparer);
 	private readonly List<(string Project, IMSBuildGlob Glob)> _inputGlobs = [];
 	private readonly List<(string Project, bool Compiled, IMSBuildGlob Glob)> _itemGlobs = [];
@@ -177,6 +178,35 @@ public sealed class ProjectMap
 
 	/// <summary>Determines whether a project declares that it runs for every change.</summary>
 	internal bool AlwaysRuns(string project) => _alwaysRun.Contains(project);
+
+	/// <summary>
+	/// Determines whether a project declares that the child processes and containers it starts run no code of the
+	/// workspace.
+	/// </summary>
+	internal bool TrustsChildren(string project) => _trustsChildren.Contains(project);
+
+	/// <summary>Gets a project and every project it references, directly or through others.</summary>
+	internal HashSet<string> ReferenceClosure(string project)
+	{
+		Queue<string> pending = new([project]);
+		HashSet<string> closure = new(PathResolver.Comparer) { project };
+		while (pending.TryDequeue(out string? next))
+		{
+			foreach (string referenced in _dependants
+				.Where(pair => pair.Value.Contains(next))
+				.Select(static pair => pair.Key)
+				.Where(closure.Add))
+			{
+				pending.Enqueue(referenced);
+			}
+		}
+
+		return closure;
+	}
+
+	/// <summary>Gets the files that some of the projects own.</summary>
+	internal IReadOnlyList<string> FindFilesOf(HashSet<string> projects)
+		=> [.. _owners.Where(pair => pair.Value.Overlaps(projects)).Select(static pair => pair.Key)];
 
 	/// <summary>Gets the projects that declare a file as their input, in ordinal order.</summary>
 	/// <remarks>A glob is matched as well as the evaluated items, so that a file that is gone still counts.</remarks>
@@ -456,6 +486,11 @@ public sealed class ProjectMap
 		if (string.Equals(instance.GetPropertyValue("AgentDotNetAlwaysRun"), bool.TrueString, StringComparison.OrdinalIgnoreCase))
 		{
 			_ = _alwaysRun.Add(project);
+		}
+
+		if (string.Equals(instance.GetPropertyValue("AgentDotNetChildrenRunNoWorkspaceCode"), bool.TrueString, StringComparison.OrdinalIgnoreCase))
+		{
+			_ = _trustsChildren.Add(project);
 		}
 
 		foreach (ProjectItemInstance item in instance.GetItems(INPUT_ITEM))

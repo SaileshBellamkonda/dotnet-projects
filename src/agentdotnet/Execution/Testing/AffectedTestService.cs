@@ -8,8 +8,10 @@ using System.Globalization;
 using GoldBull.AgentDotNet.Execution.Build;
 using GoldBull.AgentDotNet.Execution.Changes;
 using GoldBull.AgentDotNet.Execution.Check;
+using GoldBull.AgentDotNet.Execution.Coverage;
 using GoldBull.AgentDotNet.Execution.Diagnostics;
 using GoldBull.AgentDotNet.Execution.Processes;
+using GoldBull.AgentDotNet.Execution.Projects;
 using GoldBull.AgentDotNet.Execution.Selection;
 using GoldBull.AgentDotNet.Selection;
 
@@ -25,6 +27,10 @@ namespace GoldBull.AgentDotNet.Execution.Testing;
 /// </para>
 /// <para>
 /// A changed project file that the solution does not hold is never clean: the outcome is at best unknown.
+/// </para>
+/// <para>
+/// Where a coverage map of a test project is current, the test classes that it proves unrelated to the change are left out.
+/// See <see cref="BuildCoverageMapAsync"/>.
 /// </para>
 /// <para>
 /// The application must have registered an MSBuild with <c>MSBuildLocator</c> before the first use.
@@ -71,9 +77,11 @@ public sealed class AffectedTestService
 			root,
 			changes.Files.Select(static file => file.Path),
 			changes.Files.Where(static file => file.PreviousPath is not null).Select(static file => new FileRename(file.PreviousPath!, file.Path)));
-		(SelectionResult selection, string[] outside) = await new AffectedTestSelector(solution, request.Settings)
-			.SelectWithOutsideAsync(changeSet, cancellationToken)
+		DetailedSelection detailed = await new AffectedTestSelector(solution, request.Settings)
+			.SelectDetailedAsync(changeSet, cancellationToken)
 			.ConfigureAwait(false);
+		Dictionary<string, IReadOnlyList<string>> excluded = new(StringComparer.Ordinal);
+		SelectionResult selection = request.UseCoverageMap ? Narrow(detailed, request.Settings, excluded) : detailed.Selection;
 		AffectedTestReport report = new()
 		{
 			Outcome = CheckOutcome.Clean,
@@ -82,8 +90,8 @@ public sealed class AffectedTestService
 			SelectedAllReason = selection.SelectedAllReason,
 			Selected = selection.Projects,
 		};
-		report = await RunSelectionAsync(request, solution, state, selection, report, cancellationToken).ConfigureAwait(false);
-		report = NoteOutside(report, root, outside);
+		report = await RunSelectionAsync(request, solution, state, selection, excluded, report, cancellationToken).ConfigureAwait(false);
+		report = NoteOutside(report, root, detailed.OutsideSolution);
 
 		// Marked last: a listing that is clean must not read as a clean test run, and any other outcome already does not.
 		return request.ListOnly && report is { Outcome: CheckOutcome.Clean, Selected.Count: > 0 }
@@ -91,11 +99,127 @@ public sealed class AffectedTestService
 			: report;
 	}
 
+	/// <summary>
+	/// Records which source files each test class of the test projects of the solution executes, one coverage run for each
+	/// class.
+	/// </summary>
+	/// <remarks>
+	/// This takes minutes for a large project, so it belongs in the background or in CI. The maps are kept below
+	/// <c>obj/agentdotnet</c> of the workspace. The excluded traits of the settings do not apply.
+	/// </remarks>
+	/// <param name="request">The workspace, the solution and how to run.</param>
+	/// <param name="projects">Names of projects to map, without extension, or empty to map every test project.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while waiting for the task to complete.</param>
+	/// <returns>A <see cref="Task{TResult}"/> that returns the report; its detail has a line for each project.</returns>
+	/// <exception cref="ArgumentNullException">Thrown when an argument is <see langword="null"/>.</exception>
+	/// <exception cref="OperationCanceledException">Thrown when <paramref name="cancellationToken"/> is cancelled.</exception>
+	public async Task<AffectedTestReport> BuildCoverageMapAsync(
+		AffectedTestRequest request,
+		IReadOnlyCollection<string> projects,
+		CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(request);
+		ArgumentNullException.ThrowIfNull(projects);
+
+		GitChangeResult changes = await _changes.ReadAsync(request.Directory, request.BaseRef, cancellationToken).ConfigureAwait(false);
+		if (!changes.Succeeded)
+		{
+			return NotRun(changes.Failure);
+		}
+
+		string root = changes.WorkTreeRoot;
+		if (CheckService.FindSolution(request.Directory, request.SolutionPath, root, out string? problem) is not string solution)
+		{
+			return NotRun(problem!, root);
+		}
+
+		root = WorkspacePath.Resolve(Path.GetFullPath(root), Path.GetFullPath(root));
+		string state = Path.Join(request.StateFolder ?? CheckService.DefaultStateFolder(solution, request.Settings.Configuration), "map");
+		if (await RestoreAsync(request.Settings, solution, state, cancellationToken).ConfigureAwait(false) is string failure)
+		{
+			return NotRun(failure, root);
+		}
+
+		using IDisposable? held = new CoverageMapStore(root).Lock(exclusive: true);
+		if (held is null)
+		{
+			return NotRun("Tests of this workspace are running, or the lock below obj/agentdotnet cannot be made, so no map was built.", root);
+		}
+
+		ProjectMap map = ProjectMap.Load(Path.GetFullPath(solution, root), root, false, cancellationToken);
+		string[] wanted =
+		[
+			.. map.Projects.Where(project => map.IsTestProject(project)
+				&& (projects.Count == 0 || projects.Contains(Path.GetFileNameWithoutExtension(project), StringComparer.OrdinalIgnoreCase))),
+		];
+		if (!map.IsComplete || wanted.Length == 0)
+		{
+			return NotRun(map.IsComplete ? "No such test project is in the solution." : "The projects could not all be read.", root);
+		}
+
+		string run = Path.Join(Path.GetFullPath(state), Guid.NewGuid().ToString("N"));
+		CoverageMapBuilder builder = new(request.Settings, map, root);
+		List<string> notes = [];
+		bool all = true;
+		for (int index = 0; index < wanted.Length; index++)
+		{
+			(bool stored, string note) = await builder
+				.BuildAsync(wanted[index], Path.Join(run, index.ToString(CultureInfo.InvariantCulture)), cancellationToken)
+				.ConfigureAwait(false);
+			all &= stored;
+			notes.Add(SecretRedactor.Redact($"{Path.GetRelativePath(root, wanted[index]).Replace('\\', '/')}: {note}"));
+		}
+
+		return new AffectedTestReport
+		{
+			Outcome = all ? CheckOutcome.Clean : CheckOutcome.NotRun,
+			WorkspaceRoot = root,
+			Detail = string.Join('\n', notes),
+		};
+	}
+
+	// Says for each project what its map decided, and collects the classes to leave out.
+	private static SelectionResult Narrow(
+		DetailedSelection detailed,
+		ExecutionSettings settings,
+		Dictionary<string, IReadOnlyList<string>> excluded)
+	{
+		SelectionResult selection = detailed.Selection;
+		if (selection.SelectedAllReason is not null)
+		{
+			return selection;
+		}
+
+		List<SelectedProject> projects = [];
+		Dictionary<string, CoverageInput> known = new(StringComparer.Ordinal);
+		foreach (SelectedProject project in selection.Projects)
+		{
+			HashSet<string> changed = detailed.Reaching.GetValueOrDefault(project.ProjectPath) ?? [];
+			Narrowing narrowing = CoverageNarrower.Narrow(
+				detailed.Map,
+				detailed.Root,
+				project.ProjectPath,
+				settings.Configuration,
+				changed,
+				settings.IrrelevantFiles,
+				known);
+			if (narrowing.Excluded.Count > 0)
+			{
+				excluded[project.ProjectPath] = narrowing.Excluded;
+			}
+
+			projects.Add(narrowing.Note is null ? project : project with { Detail = project.Detail + "; " + narrowing.Note });
+		}
+
+		return selection with { Projects = projects };
+	}
+
 	private static async Task<AffectedTestReport> RunSelectionAsync(
 		AffectedTestRequest request,
 		string solution,
 		string state,
 		SelectionResult selection,
+		Dictionary<string, IReadOnlyList<string>> excluded,
 		AffectedTestReport report,
 		CancellationToken cancellationToken)
 	{
@@ -111,12 +235,18 @@ public sealed class AffectedTestService
 			return report;
 		}
 
+		using IDisposable? held = new CoverageMapStore(report.WorkspaceRoot!).Lock(exclusive: false);
+		if (held is null)
+		{
+			return report with { Outcome = CheckOutcome.NotRun, Detail = "A coverage map is being built, which rewrites build outputs, or the lock below obj/agentdotnet cannot be made, so no test was run." };
+		}
+
 		if (await BuildAsync(request, solution, report.WorkspaceRoot!, state, selection, cancellationToken).ConfigureAwait(false) is CheckReport build)
 		{
 			return report with { Outcome = build.Diagnostics.Outcome, Detail = "The build failed or did not run, so no test was run.", Build = build };
 		}
 
-		TestRunResult run = await new TestRunner(request.Settings)
+		TestRunResult run = await new TestRunner(request.Settings) { ExcludedClasses = excluded }
 			.RunAsync(selection, Path.Join(state, "results"), cancellationToken: cancellationToken)
 			.ConfigureAwait(false);
 		return report with { Outcome = run.Outcome, Detail = run.Detail, Results = run.Projects };

@@ -13,6 +13,7 @@
     "GoldBull.AgentDotNet.Annotations",
     "GoldBull.AgentDotNet.Concurrency",
     "GoldBull.AgentDotNet.Execution",
+    "GoldBull.AgentDotNet.Generators",
     "GoldBull.AgentDotNet.Mcp",
     "GoldBull.AgentDotNet.Verification",
     "GoldBull.AgentDotNet.Workspace",

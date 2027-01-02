@@ -17,7 +17,7 @@ namespace GoldBull.AgentDotNet.Mcp;
 /// </summary>
 /// <remarks>
 /// <para>
-/// A build and a test run the code of the repository, and so does loading it for an impact question, so serve only a
+/// A build and a test run the code of the repository, and so does loading it for an impact question or a refactoring, so serve only a
 /// repository you trust.
 /// </para>
 /// <para>
@@ -77,6 +77,16 @@ public static class McpToolServer
 			{
 				Name = "impact",
 				Description = "Returns as JSON the members and projects that use a symbol and the test projects that reach them. Loads the solution, which evaluates and runs MSBuild targets of the repository.",
+			}),
+			McpServerTool.Create(tools.RenameAsync, new McpServerToolCreateOptions
+			{
+				Name = "rename",
+				Description = "Returns as JSON a preview of renaming a type or member, and writes it only when called again with the previewId. Loads the solution, which evaluates and runs MSBuild targets of the repository.",
+			}),
+			McpServerTool.Create(tools.ChangeSignatureAsync, new McpServerToolCreateOptions
+			{
+				Name = "change_signature",
+				Description = "Returns as JSON a preview of adding, removing or reordering the parameters of a method with every call, and writes it only when called again with the previewId. Loads the solution, which evaluates and runs MSBuild targets of the repository.",
 			}),
 		],
 	};

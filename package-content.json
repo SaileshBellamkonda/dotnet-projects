@@ -8,6 +8,13 @@
 				"analyzers/dotnet/cs/GoldBull.AgentDotNet.Analyzers.pdb"
 			]
 		},
+		"GoldBull.AgentDotNet.Generators": {
+			"project": "src/agentdotnet/Generators/AgentDotNet.Generators.csproj",
+			"files": [
+				"analyzers/dotnet/cs/GoldBull.AgentDotNet.Generators.dll",
+				"analyzers/dotnet/cs/GoldBull.AgentDotNet.Generators.pdb"
+			]
+		},
 		"GoldBull.DTFx.Core": {
 			"project": "src/dtfx/Core/DTFx.Core.csproj",
 			"files": [

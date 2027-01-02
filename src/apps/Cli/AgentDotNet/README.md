@@ -11,6 +11,8 @@ agentdotnet check [SOLUTION] [--base <ref>] [--json]
 agentdotnet test --affected [SOLUTION] [--base <ref>] [--json] [--list]
 agentdotnet verify [SOLUTION] [--base <ref>] [--project <csproj>] [--test <name>] [--seed <seed>] [--trace <file>] [--json]
 agentdotnet impact <symbol> [SOLUTION] [--id <id>] [--json]
+agentdotnet rename <symbol> <new-name> [SOLUTION] [--apply] [--preview-id <id>] [--json]
+agentdotnet change-signature <symbol> <parameters> [SOLUTION] [--apply] [--preview-id <id>] [--json]
 agentdotnet mcp [SOLUTION]
 agentdotnet init [SOLUTION] --project <csproj> [--annotations] [--claude-hooks] [--claude-skill] [--force]
 agentdotnet hook stop [SOLUTION]
@@ -68,7 +70,10 @@ partial. Uses by reflection or by name are not seen.
 | `-c`, `--configuration <name>` | The build configuration (`Debug`) |
 | `--directory <path>` | The folder to start from |
 
-`mcp` serves the `check`, `affected_tests`, `verify` and `impact` tools to a Model Context Protocol client on standard input and output,
+`rename` and `change-signature` show what a rename or new parameters change, and write it only with `--apply`. A change
+that would not compile, or that cannot be rewritten safely, is refused.
+
+`mcp` serves the `check`, `affected_tests`, `verify`, `impact`, `rename` and `change_signature` tools to a Model Context Protocol client on standard input and output,
 until the client closes it; only protocol messages go to standard output. The folder, solution and these options of
 `check` and `test` are fixed at start, and no argument of a tool changes them: `--directory`, `--state-folder`,
 `--prefix`, `--max-parallelism`, `-c`, `--max-diagnostics` and `--exclude-trait`. Calls run one after the other. Its

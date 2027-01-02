@@ -18,6 +18,14 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)AgentDotNet.Execution.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+
+	<ItemGroup>
 		<ProjectReference Include="..\Abstractions\AgentDotNet.Abstractions.csproj" />
 	</ItemGroup>
 </Project>

@@ -21,17 +21,19 @@ public sealed class McpToolServerTests : IDisposable
 	public void Dispose() => _workspace.Dispose();
 
 	[Fact]
-	public async Task ListTools_Server_OffersExactlyFourToolsWithFixedParameters()
+	public async Task ListTools_Server_OffersExactlySixToolsWithFixedParameters()
 	{
 		await McpWorkspace.WithClientAsync(_workspace.Settings(), static async (client, cancellationToken) =>
 		{
 			IList<McpClientTool> tools = await client.ListToolsAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
 
-			Assert.Equal(["affected_tests", "check", "impact", "verify"], tools.Select(static tool => tool.Name).Order(StringComparer.Ordinal));
+			Assert.Equal(["affected_tests", "change_signature", "check", "impact", "rename", "verify"], tools.Select(static tool => tool.Name).Order(StringComparer.Ordinal));
 			Assert.Equal(["baseRef"], ParametersOf(tools, "check"));
 			Assert.Equal(["baseRef", "listOnly"], ParametersOf(tools, "affected_tests"));
 			Assert.Equal(["project", "seed", "test", "trace"], ParametersOf(tools, "verify"));
 			Assert.Equal(["id", "symbol"], ParametersOf(tools, "impact"));
+			Assert.Equal(["id", "newName", "previewId", "symbol"], ParametersOf(tools, "rename"));
+			Assert.Equal(["id", "parameters", "previewId", "symbol"], ParametersOf(tools, "change_signature"));
 
 			// Only text and switches: no list or object that could carry arguments or an environment.
 			foreach (JsonProperty parameter in tools.SelectMany(static tool => tool.ProtocolTool.InputSchema.GetProperty("properties").EnumerateObject()))
@@ -106,6 +108,37 @@ public sealed class McpToolServerTests : IDisposable
 
 			Assert.Equal("Listed", report.RootElement.GetProperty("status").GetString());
 			Assert.Contains("Use", report.RootElement.GetProperty("members").GetRawText(), StringComparison.Ordinal);
+		});
+	}
+
+	[Fact]
+	public async Task CallTool_Rename_WritesOnlyWithThePreviewIdOfASecondCall()
+	{
+		const string CODE = "public static class LibType { }\n\npublic static class User\n{\n\tpublic static string Use() => nameof(LibType);\n}\n";
+		await _workspace.WriteAsync(CODE, "Code.cs");
+		await CreateRepositoryAsync();
+		await _workspace.RunAsync("dotnet", "restore", "Lib.csproj");
+		string file = Path.Join(_workspace.Root, "Code.cs");
+
+		await McpWorkspace.WithClientAsync(_workspace.Settings(), async (client, cancellationToken) =>
+		{
+			Dictionary<string, object?> arguments = new() { ["symbol"] = "LibType", ["newName"] = "Renamed" };
+			using JsonDocument preview = await McpWorkspace.CallAsync(client, "rename", cancellationToken, arguments).ConfigureAwait(false);
+
+			Assert.Equal("Previewed", preview.RootElement.GetProperty("status").GetString());
+			Assert.Equal(CODE, await File.ReadAllTextAsync(file, cancellationToken).ConfigureAwait(false));
+
+			arguments["previewId"] = "0000000000000000";
+			using JsonDocument stale = await McpWorkspace.CallAsync(client, "rename", cancellationToken, arguments).ConfigureAwait(false);
+
+			Assert.Equal("Refused", stale.RootElement.GetProperty("status").GetString());
+			Assert.Equal(CODE, await File.ReadAllTextAsync(file, cancellationToken).ConfigureAwait(false));
+
+			arguments["previewId"] = preview.RootElement.GetProperty("previewId").GetString();
+			using JsonDocument applied = await McpWorkspace.CallAsync(client, "rename", cancellationToken, arguments).ConfigureAwait(false);
+
+			Assert.Equal("Applied", applied.RootElement.GetProperty("status").GetString());
+			Assert.Equal(CODE.Replace("LibType", "Renamed", StringComparison.Ordinal), await File.ReadAllTextAsync(file, cancellationToken).ConfigureAwait(false));
 		});
 	}
 

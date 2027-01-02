@@ -2179,7 +2179,7 @@ and the full license text is also reproduced in the ntc-templates section above.
 
 AgentDotNet uses the packages Microsoft.Build, Microsoft.Build.Framework, Microsoft.NET.StringTools and
 Microsoft.Build.Locator (https://github.com/dotnet/msbuild and https://github.com/microsoft/MSBuildLocator), and
-Microsoft.CodeAnalysis.CSharp.Workspaces and Microsoft.CodeAnalysis.Workspaces.MSBuild
+Microsoft.CodeAnalysis.CSharp, Microsoft.CodeAnalysis.CSharp.Workspaces and Microsoft.CodeAnalysis.Workspaces.MSBuild
 (https://github.com/dotnet/roslyn). They are NuGet dependencies. The agentdotnet tool package holds
 Microsoft.Build.Locator and the Roslyn libraries, whose notices are under AgentDotNetTool; no other file of these
 packages is copied into a package of this repository. The code fixes of the AgentDotNet analyzer package compile against

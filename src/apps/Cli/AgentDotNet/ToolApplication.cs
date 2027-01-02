@@ -72,13 +72,15 @@ internal static class ToolApplication
 			config.AddCommand<TestCommand>("test").WithDescription("Runs the tests that the change affects and says why each was selected.");
 			config.AddCommand<VerifyCommand>("verify").WithDescription("Runs property and concurrency tests and says how to replay each failure.");
 			config.AddCommand<ImpactCommand>("impact").WithDescription("Lists what references a symbol and which test projects reach it.");
+			config.AddCommand<RenameCommand>("rename").WithDescription("Shows what renaming a type or member changes, and applies it on request.");
+			config.AddCommand<ChangeSignatureCommand>("change-signature").WithDescription("Shows what new parameters of a method change, and applies it on request.");
 			config.AddCommand<InitCommand>("init").WithDescription("Adds the analyzer reference and, on request, Claude Code files.");
 			config.AddBranch("hook", static hook =>
 			{
 				hook.SetDescription("Commands that an agent runs as its hooks.");
 				hook.AddCommand<HookCommand>("stop").WithDescription("Checks once when Claude Code stops, and blocks on findings.");
 			});
-			config.AddCommand<McpCommand>("mcp").WithDescription("Serves check, affected_tests, verify and impact to an MCP client on standard input and output.");
+			config.AddCommand<McpCommand>("mcp").WithDescription("Serves check, affected_tests, verify, impact, rename and change_signature to an MCP client on standard input and output.");
 		});
 
 		return await builder.Build().RunAsync(cancellationToken).ConfigureAwait(false);

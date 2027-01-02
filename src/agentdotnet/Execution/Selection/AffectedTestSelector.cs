@@ -39,10 +39,10 @@ public sealed class AffectedTestSelector(string solutionPath, ExecutionSettings?
 	/// <inheritdoc/>
 	/// <exception cref="ArgumentNullException">Thrown when <paramref name="changes"/> is <see langword="null"/>.</exception>
 	public async Task<SelectionResult> SelectAsync(ChangeSet changes, CancellationToken cancellationToken = default)
-		=> (await SelectWithOutsideAsync(changes, cancellationToken).ConfigureAwait(false)).Selection;
+		=> (await SelectDetailedAsync(changes, cancellationToken).ConfigureAwait(false)).Selection;
 
-	// The changed project files that the solution does not hold come with the selection, so the map is loaded once.
-	internal Task<(SelectionResult Selection, string[] OutsideSolution)> SelectWithOutsideAsync(ChangeSet changes, CancellationToken cancellationToken = default)
+	// What the caller also needs comes with the selection, so the map is loaded once.
+	internal Task<DetailedSelection> SelectDetailedAsync(ChangeSet changes, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(changes);
 
@@ -50,7 +50,7 @@ public sealed class AffectedTestSelector(string solutionPath, ExecutionSettings?
 		return Task.Run(() => Select(changes, cancellationToken), cancellationToken);
 	}
 
-	private (SelectionResult Selection, string[] OutsideSolution) Select(ChangeSet changes, CancellationToken cancellationToken)
+	private DetailedSelection Select(ChangeSet changes, CancellationToken cancellationToken)
 	{
 		string root = WorkspacePath.Resolve(Path.GetFullPath(changes.WorkspaceRoot), Path.GetFullPath(changes.WorkspaceRoot));
 		string[] files =
@@ -60,10 +60,11 @@ public sealed class AffectedTestSelector(string solutionPath, ExecutionSettings?
 				.Order(StringComparer.Ordinal),
 		];
 		ProjectMap map = ProjectMap.Load(Path.GetFullPath(solutionPath, root), root, files.Any(ProjectMap.IsGone), cancellationToken);
-		return (Select(map, root, files), map.FindOutsideSolution(files));
+		Dictionary<string, HashSet<string>> reaching = new(PathResolver.Comparer);
+		return new DetailedSelection(Select(map, root, files, reaching), map.FindOutsideSolution(files), map, root, reaching);
 	}
 
-	private SelectionResult Select(ProjectMap map, string root, string[] files)
+	private SelectionResult Select(ProjectMap map, string root, string[] files, Dictionary<string, HashSet<string>> reaching)
 	{
 		string[] unrestored = [.. map.Projects.Where(map.NeedsRestore)];
 		if (!map.IsComplete || unrestored.Length > 0)
@@ -103,8 +104,8 @@ public sealed class AffectedTestSelector(string solutionPath, ExecutionSettings?
 				}
 			}
 
-			Walk(map, file, owners, false, reached);
-			Walk(map, file, declaring, true, reached);
+			Walk(map, file, owners, false, reached, reaching);
+			Walk(map, file, declaring, true, reached, reaching);
 		}
 
 		if (unowned.Count > 0)
@@ -140,13 +141,25 @@ public sealed class AffectedTestSelector(string solutionPath, ExecutionSettings?
 	}
 
 	// Keeps for every project the shortest chain of references from a project that a changed file belongs to.
-	private static void Walk(ProjectMap map, string file, IReadOnlyList<string> starts, bool declared, Dictionary<string, Reached> reached)
+	private static void Walk(
+		ProjectMap map,
+		string file,
+		IReadOnlyList<string> starts,
+		bool declared,
+		Dictionary<string, Reached> reached,
+		Dictionary<string, HashSet<string>> reaching)
 	{
 		Queue<List<string>> pending = new(starts.Select(static start => new List<string> { start }));
 		HashSet<string> seen = new(starts, PathResolver.Comparer);
 		while (pending.TryDequeue(out List<string>? chain))
 		{
 			string project = chain[^1];
+			if (!reaching.TryGetValue(project, out HashSet<string>? files))
+			{
+				reaching.Add(project, files = new HashSet<string>(PathResolver.Comparer));
+			}
+
+			files.Add(file);
 			if (!reached.TryGetValue(project, out Reached? known) || chain.Count < known.Chain.Count)
 			{
 				reached[project] = new Reached(file, chain, declared);
@@ -205,3 +218,18 @@ public sealed class AffectedTestSelector(string solutionPath, ExecutionSettings?
 
 	private sealed record Reached(string File, List<string> Chain, bool Declared);
 }
+
+/// <summary>
+/// Represents a selection with what it was made from.
+/// </summary>
+/// <param name="Selection">The selected test projects.</param>
+/// <param name="OutsideSolution">The changed project files that the solution does not hold.</param>
+/// <param name="Map">The projects of the solution.</param>
+/// <param name="Root">The workspace root, with its links followed.</param>
+/// <param name="Reaching">For each project, the changed files that reach it.</param>
+internal sealed record DetailedSelection(
+	SelectionResult Selection,
+	string[] OutsideSolution,
+	ProjectMap Map,
+	string Root,
+	IReadOnlyDictionary<string, HashSet<string>> Reaching);

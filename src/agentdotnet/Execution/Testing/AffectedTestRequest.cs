@@ -36,6 +36,10 @@ public sealed record AffectedTestRequest
 	/// <value><see langword="true"/> to list the selection; the solution is restored for it all the same.</value>
 	public bool ListOnly { get; init; }
 
+	/// <summary>Gets a value indicating whether a current coverage map leaves out the test classes it proves unrelated.</summary>
+	/// <value><see langword="true"/> by default; without a map the whole project runs either way.</value>
+	public bool UseCoverageMap { get; init; } = true;
+
 	/// <summary>Gets the folder of the logs and test results.</summary>
 	/// <value>The folder path, or <see langword="null"/> for a folder of the user's application data.</value>
 	public string? StateFolder { get; init; }

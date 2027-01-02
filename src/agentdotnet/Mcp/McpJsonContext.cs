@@ -17,5 +17,6 @@ namespace GoldBull.AgentDotNet.Mcp;
 [JsonSerializable(typeof(AffectedTestReport))]
 [JsonSerializable(typeof(CheckReport))]
 [JsonSerializable(typeof(ImpactReport))]
+[JsonSerializable(typeof(RefactoringReport))]
 [JsonSerializable(typeof(VerifyReport))]
 internal sealed partial class McpJsonContext : JsonSerializerContext;

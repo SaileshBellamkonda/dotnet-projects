@@ -130,6 +130,28 @@ public sealed class ImpactCommandTests : IDisposable
 		Assert.Contains("partial", output, StringComparison.Ordinal);
 	}
 
+	[Theory]
+	[InlineData("rename", "Execute", "Execute()")]
+	[InlineData("change-signature", "int times = 2", "Run(2)")]
+	public async Task RunAsync_Refactoring_WritesOnlyWithApply(string command, string argument, string expected)
+	{
+		await CreateSolutionAsync(restore: true);
+		string file = Path.Join(_root, "Lib.Tests", "Tests.cs");
+
+		(int previewCode, string preview) = await RunToolAsync(command, "LibType.Run", argument, "--directory", _root);
+
+		// A public symbol can be used outside the solution, so the answer is not complete.
+		Assert.True(previewCode == ToolExitCodes.UNKNOWN, preview);
+		Assert.Contains("nothing was written", preview, StringComparison.Ordinal);
+		Assert.Contains("LibType.Run()", await File.ReadAllTextAsync(file, TestContext.Current.CancellationToken), StringComparison.Ordinal);
+
+		(int applyCode, string applied) = await RunToolAsync(command, "LibType.Run", argument, "--apply", "--directory", _root);
+
+		Assert.True(applyCode == ToolExitCodes.UNKNOWN, applied);
+		Assert.Contains("applied", applied, StringComparison.Ordinal);
+		Assert.Contains(expected, await File.ReadAllTextAsync(file, TestContext.Current.CancellationToken), StringComparison.Ordinal);
+	}
+
 	private static async Task<(int ExitCode, string Output)> RunToolAsync(params string[] args)
 	{
 		StringWriter output = new();

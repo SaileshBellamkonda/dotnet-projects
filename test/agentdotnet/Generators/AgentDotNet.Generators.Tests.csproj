@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	AgentDotNet.Generators.Tests
+	Runs the generator over source text, and over this project's own sample types as an analyzer. It needs no container.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
+		<!-- Referenced so that the sample types get their generators; the notice file records that it ships in no package. -->
+		<PackageReference Include="CsCheck" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<!-- The system under test: run on the sample types, and driven in-process. -->
+		<ProjectReference Include="..\..\..\src\agentdotnet\Generators\AgentDotNet.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="true" />
+		<ProjectReference Include="..\..\..\src\agentdotnet\Annotations\AgentDotNet.Annotations.csproj" />
+	</ItemGroup>
+
+	<ItemGroup Label="Release Tracking">
+		<!-- Copied beside the tests, which read them: a source path does not survive a deterministic build. -->
+		<None Include="..\..\..\src\agentdotnet\Generators\AnalyzerReleases.*.md" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+
+	<ItemGroup Label="Package Usings">
+		<Using Include="Microsoft.CodeAnalysis" />
+	</ItemGroup>
+</Project>

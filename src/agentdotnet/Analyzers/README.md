@@ -22,6 +22,9 @@ lambda given to `TaskScope.Start` that ignores its cancellation token (GBAG104).
 GBAG103 reports dropped ownership: a `[TakesOwnership]` parameter, or a `[return: TransfersOwnership]` result, that is
 not disposed, stored, returned or handed on. It adds to CA2000, CA2213 and CA2016 and does not replace them.
 
+GBAG202 to GBAG205 report a value of a [refinement type](https://saileshbellamkonda.github.io/dotnet-projects/agentdotnet/refinement-types.html) that its predicate never
+checked.
+
 ## Install
 
 ```bash

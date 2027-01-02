@@ -9,3 +9,7 @@ GBAG101 | GoldBull.AgentDotNet | Warning | Fire-and-forget task
 GBAG102 | GoldBull.AgentDotNet | Warning | Escaping task scope
 GBAG103 | GoldBull.AgentDotNet | Warning | Dropped ownership
 GBAG104 | GoldBull.AgentDotNet | Warning | Ignored scope token
+GBAG202 | GoldBull.AgentDotNet | Warning | Unvalidated default value
+GBAG203 | GoldBull.AgentDotNet | Warning | Array of unvalidated values
+GBAG204 | GoldBull.AgentDotNet | Warning | Skipped refinement constructor
+GBAG205 | GoldBull.AgentDotNet | Warning | Unvalidating refinement constructor

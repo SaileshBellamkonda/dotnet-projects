@@ -16,8 +16,12 @@ namespace GoldBull.AgentDotNet.Execution.Testing;
 /// <param name="ReportOption">The option that makes the run write a TRX report, or <see langword="null"/> when there is none.</param>
 /// <param name="Frameworks">The number of target frameworks.</param>
 /// <param name="Error">Why the project could not be evaluated, redacted, or <see langword="null"/> when it was.</param>
-internal sealed record TestProjectFacts(string? ReportOption, int Frameworks, string? Error = null)
+/// <param name="CollectsCoverage">Whether the project references the code coverage extension of Microsoft.Testing.Platform.</param>
+internal sealed record TestProjectFacts(string? ReportOption, int Frameworks, string? Error = null, bool CollectsCoverage = false)
 {
+	/// <summary>The report option of an xUnit v3 project, which also takes the filters of xUnit.</summary>
+	public const string XUNIT_REPORT = "--report-xunit-trx";
+
 	public static TestProjectFacts Read(string project)
 	{
 		try
@@ -51,9 +55,9 @@ internal sealed record TestProjectFacts(string? ReportOption, int Frameworks, st
 			|| name.StartsWith("xunit.v3.mtp", StringComparison.OrdinalIgnoreCase)
 			|| name.StartsWith("xunit.v3.core", StringComparison.OrdinalIgnoreCase));
 		string? option = xunit
-			? "--report-xunit-trx"
+			? XUNIT_REPORT
 			: packages.Contains("Microsoft.Testing.Extensions.TrxReport") ? "--report-trx" : null;
-		return new TestProjectFacts(option, instances.Length);
+		return new TestProjectFacts(option, instances.Length, CollectsCoverage: packages.Contains("Microsoft.Testing.Extensions.CodeCoverage"));
 	}
 
 	// A package can arrive through another one; only a restore names those.
