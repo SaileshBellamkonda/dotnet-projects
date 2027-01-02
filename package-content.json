@@ -215,7 +215,8 @@
 				"database/postgresql/workflow/00009-event-relay-name.pgsql",
 				"database/postgresql/workflow/00010-connector-definitions.pgsql",
 				"database/postgresql/workflow/00011-step-limits.pgsql",
-				"database/postgresql/workflow/00012-step-fairness.pgsql"
+				"database/postgresql/workflow/00012-step-fairness.pgsql",
+				"database/postgresql/workflow/00013-step-queue-direct.pgsql"
 			]
 		},
 		"GoldBull.Berth.Modules.ActiveMq": {
