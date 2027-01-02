@@ -12,6 +12,10 @@ namespace GoldBull.Utils.Processes;
 /// </summary>
 internal sealed class ProcessRunnerTestScripts : IDisposable
 {
+	// Before its first command from a module, Windows PowerShell can read every installed module, which takes longer than a
+	// timeout of these tests on a machine with many of them. A stop that comes meanwhile opens its debugger.
+	private const string ONLY_BUILT_IN_MODULES = "$env:PSModulePath = \"$PSHOME\\Modules\"\r\n";
+
 	private static readonly TimeSpan _pollInterval = TimeSpan.FromMilliseconds(20);
 	// Generous, so that a loaded machine does not fail a test; it costs nothing when the awaited thing happens.
 	private static readonly TimeSpan _pollDeadline = TimeSpan.FromSeconds(60);
@@ -48,7 +52,7 @@ internal sealed class ProcessRunnerTestScripts : IDisposable
 	{
 		bool windows = OperatingSystem.IsWindows();
 		string path = Path.Combine(Directory, windows ? "script.ps1" : "script.sh");
-		File.WriteAllText(path, windows ? powerShell : shell.ReplaceLineEndings("\n"));
+		File.WriteAllText(path, windows ? ONLY_BUILT_IN_MODULES + powerShell : shell.ReplaceLineEndings("\n"));
 
 		Dictionary<string, string> variables = new(Environment(), StringComparer.Ordinal);
 		foreach (KeyValuePair<string, string> variable in environment ?? new Dictionary<string, string>())
