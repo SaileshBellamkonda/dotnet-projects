@@ -21,6 +21,14 @@ internal static class DiagnosticDescriptors
 		"'{0}' has the effect {1}, which the declaration on '{2}' does not list");
 
 	/// <summary>
+	/// GBAG002: a line of an effect catalogue cannot be read.
+	/// </summary>
+	public static readonly DiagnosticDescriptor MalformedCatalogEntry = Create(
+		"GBAG002",
+		"Malformed effect catalogue entry",
+		"Line {1} of '{0}' is not read: {2}");
+
+	/// <summary>
 	/// GBAG101: a task is neither awaited nor handed on.
 	/// </summary>
 	public static readonly DiagnosticDescriptor FireAndForget = Create(

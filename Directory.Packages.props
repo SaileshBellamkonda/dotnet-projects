@@ -130,8 +130,9 @@
 		<PackageVersion Include="Microsoft.Build" Version="$(NuGet_Microsoft_Build_Version)" />
 		<PackageVersion Include="Microsoft.Build.Framework" Version="$(NuGet_Microsoft_Build_Version)" />
 		<PackageVersion Include="Microsoft.Build.Locator" Version="1.11.2" />
-		<!-- Same release line as the Microsoft.CodeAnalysis.CSharp 5.13.0 entry below; not for a project on Roslyn 4.4. -->
-		<PackageVersion Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="5.13.0" />
+		<!-- Same release lines as the Microsoft.CodeAnalysis.CSharp entries below: 4.4.0 for the code fixes of an analyzer. -->
+		<PackageVersion Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="4.4.0" Condition=" '$(MSBuildProjectName)' == 'AgentDotNet.Analyzers' " />
+		<PackageVersion Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="5.13.0" Condition=" '$(MSBuildProjectName)' != 'AgentDotNet.Analyzers' " />
 		<PackageVersion Include="Microsoft.CodeAnalysis.Workspaces.MSBuild" Version="5.13.0" />
 		<PackageVersion Include="Microsoft.Data.Sqlite" Version="$(NuGet_Microsoft_Extensions_Version)" />
 		<!-- The AgentDotNet concurrency testing helpers (MIT). It carries telemetry, which a user of it has to turn off. -->

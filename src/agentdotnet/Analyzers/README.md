@@ -4,8 +4,13 @@ A Roslyn analyzer for the effects that C# code declares. Put `[Effects]` on a me
 that directly uses something the declaration does not list: a database, the network, the file system, a process, the
 clock, randomness, or external state such as the console, the environment and mutable static members.
 
-The effect check is opt-in and covers direct use only. Code without a declaration is not checked and calls are not followed, so
-a build without findings proves nothing about what the code does. The package is in development.
+It also reports a use of a member that declares such an effect, in source or in a referenced assembly, and of an API that
+your `EffectCatalog.txt` additional file lists (GBAG002 reports a line it cannot read). A code fix adds the missing kind
+to the declaration.
+
+The effect check is opt-in and is not proof. Code without a declaration is not checked, a member that neither declares nor
+is listed counts as having no effect, and delegate calls are not followed, so a build without findings proves nothing about
+what the code does. The package is in development.
 
 It also reports a `Task` or `ValueTask` that is neither awaited nor handed on (GBAG101), in all code: a discard, a
 statement the compiler does not already report with CS4014, or a local that is never read. A task that `TaskScope.Start`

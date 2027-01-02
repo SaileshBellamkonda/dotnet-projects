@@ -36,6 +36,8 @@
 
 	<ItemGroup>
 		<PackageReference Include="Microsoft.CodeAnalysis.CSharp" PrivateAssets="all" />
+		<!-- For the code fixes only: the compiler does not provide it, so no analyzer uses a type of it. -->
+		<PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" PrivateAssets="all" />
 	</ItemGroup>
 
 	<ItemGroup>

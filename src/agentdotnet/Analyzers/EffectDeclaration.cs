@@ -10,7 +10,8 @@ namespace GoldBull.AgentDotNet.Analyzers;
 /// </summary>
 /// <param name="Effects">The declared effects.</param>
 /// <param name="Symbol">The member or type that carries the attribute.</param>
-internal readonly record struct EffectDeclaration(DeclaredEffects Effects, ISymbol Symbol)
+/// <param name="Attribute">The attribute itself.</param>
+internal readonly record struct EffectDeclaration(DeclaredEffects Effects, ISymbol Symbol, AttributeData Attribute)
 {
 	private const string NAMESPACE = "GoldBull.AgentDotNet.Annotations";
 
@@ -49,7 +50,7 @@ internal readonly record struct EffectDeclaration(DeclaredEffects Effects, ISymb
 					&& attribute.ConstructorArguments.Length == 1
 					&& attribute.ConstructorArguments[0].Value is int effects)
 				{
-					return new EffectDeclaration((DeclaredEffects)effects, symbol);
+					return new EffectDeclaration((DeclaredEffects)effects, symbol, attribute);
 				}
 			}
 		}

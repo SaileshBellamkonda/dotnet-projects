@@ -2182,7 +2182,8 @@ Microsoft.Build.Locator (https://github.com/dotnet/msbuild and https://github.co
 Microsoft.CodeAnalysis.CSharp.Workspaces and Microsoft.CodeAnalysis.Workspaces.MSBuild
 (https://github.com/dotnet/roslyn). They are NuGet dependencies. The agentdotnet tool package holds
 Microsoft.Build.Locator and the Roslyn libraries, whose notices are under AgentDotNetTool; no other file of these
-packages is copied into a package of this repository. They are licensed under the MIT License, which their NuGet packages declare; the license text is in
+packages is copied into a package of this repository. The code fixes of the AgentDotNet analyzer package compile against
+Microsoft.CodeAnalysis.CSharp.Workspaces 4.4.0, and the package holds none of it. They are licensed under the MIT License, which their NuGet packages declare; the license text is in
 the upstream repositories.
 
 ## Model Context Protocol C# SDK (repository only, not packaged)
