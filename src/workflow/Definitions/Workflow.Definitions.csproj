@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<!-- Reads, validates and publishes workflow definitions. -->
+	<PropertyGroup>
+		<Description>Reads, validates and publishes workflow definitions, which are workflows written as JSON documents.</Description>
+		<IsAotCompatible>false</IsAotCompatible>
+	</PropertyGroup>
+
+	<!-- Abstractions is a project of its own below this folder. -->
+	<ItemGroup>
+		<Compile Remove="Abstractions\**\*" />
+		<Content Remove="Abstractions\**\*" />
+		<EmbeddedResource Remove="Abstractions\**\*" />
+		<None Remove="Abstractions\**\*" />
+		<Resource Remove="Abstractions\**\*" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\Workflow\Workflow.csproj" />
+		<ProjectReference Include="Abstractions\Workflow.Definitions.Abstractions.csproj" />
+		<ProjectReference Include="..\..\foundation\Json\Json.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="$(AssemblyNamePrefix)Workflow.Definitions.Tests$(AssemblyNameSuffix)" />
+	</ItemGroup>
+</Project>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<!-- The document model and the publisher contract. Only Workflow.Abstractions, no package. -->
+	<PropertyGroup>
+		<Description>Defines the document model of workflow definitions, the problems a definition can have, the publisher options and the publisher interface.</Description>
+		<IsAotCompatible>false</IsAotCompatible>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\Abstractions\Workflow.Abstractions.csproj" />
+	</ItemGroup>
+</Project>

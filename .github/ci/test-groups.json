@@ -437,6 +437,12 @@
           "coverage": true
         },
         {
+          "name": "workflow-definitions",
+          "title": "Workflow.Definitions.Tests",
+          "project": "test/workflow/Definitions/Workflow.Definitions.Tests.csproj",
+          "coverage": true
+        },
+        {
           "name": "workflow-steps-azuredevops",
           "title": "Workflow.Steps.AzureDevOps.Tests",
           "project": "test/workflow/Steps/AzureDevOps/Workflow.Steps.AzureDevOps.Tests.csproj",

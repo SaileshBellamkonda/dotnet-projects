@@ -2330,6 +2330,34 @@
         }
       }
     },
+    "GoldBull.Workflow.Definitions": {
+      "root": "src/workflow/Definitions",
+      "feeds": [
+        "workflow-definitions"
+      ],
+      "line": 0.0,
+      "branch": null,
+      "folders": {
+        "(root)": {
+          "line": 0.0,
+          "branch": null
+        }
+      }
+    },
+    "GoldBull.Workflow.Definitions.Abstractions": {
+      "root": "src/workflow/Definitions/Abstractions",
+      "feeds": [
+        "workflow-definitions"
+      ],
+      "line": 0.0,
+      "branch": null,
+      "folders": {
+        "(root)": {
+          "line": 0.0,
+          "branch": null
+        }
+      }
+    },
     "GoldBull.Workflow.Steps.Ansible": {
       "root": "src/workflow/Steps/Ansible",
       "feeds": [

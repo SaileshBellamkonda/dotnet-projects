@@ -138,6 +138,10 @@
     <Project Path="src/workflow/Api/Workflow.Api.csproj" />
     <Project Path="src/workflow/Api/Client/Workflow.Api.Client.csproj" />
   </Folder>
+  <Folder Name="/src/workflow/Definitions/">
+    <Project Path="src/workflow/Definitions/Workflow.Definitions.csproj" />
+    <Project Path="src/workflow/Definitions/Abstractions/Workflow.Definitions.Abstractions.csproj" />
+  </Folder>
   <Folder Name="/src/workflow/Store/">
     <Project Path="src/workflow/Store/PostgreSQL/Workflow.Store.PostgreSQL.csproj" />
     <Project Path="src/workflow/Store/ConformanceKit/Workflow.Store.ConformanceKit.csproj" />
@@ -901,6 +905,9 @@
     <Project Path="test/workflow/Testing/Workflow.Testing.Tests.csproj" />
     <Project Path="test/workflow/Triggers/Workflow.Triggers.Tests.csproj" />
     <Project Path="test/workflow/Analyzers/Workflow.Analyzers.Tests.csproj" />
+  </Folder>
+  <Folder Name="/test/workflow/Definitions/">
+    <Project Path="test/workflow/Definitions/Workflow.Definitions.Tests.csproj" />
   </Folder>
   <Folder Name="/test/workflow/Steps/">
     <Project Path="test/workflow/Steps/Ansible/Workflow.Steps.Ansible.Tests.csproj" />
