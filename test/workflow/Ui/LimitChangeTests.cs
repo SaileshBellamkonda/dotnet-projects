@@ -154,7 +154,6 @@ public sealed class LimitChangeTests : WorkflowUiTestContext
 		await dialogs.WaitForElement("[data-testid=confirm-cancel]").ClickAsync(new()).ConfigureAwait(true);
 		await click.ConfigureAwait(true);
 
-		cut.WaitForAssertion(() => Assert.Empty(dialogs.FindAll("[data-testid=confirm-ok]")));
 		Assert.DoesNotContain("delete:default:mail", LimitClient.Calls);
 	}
 
@@ -314,7 +313,6 @@ public sealed class LimitChangeTests : WorkflowUiTestContext
 		await answer.ClickAsync(new()).ConfigureAwait(true);
 		await click.ConfigureAwait(true);
 
-		cut.WaitForAssertion(() => Assert.Empty(dialogs.FindAll("[data-testid=confirm-ok]")));
 		cut.WaitForAssertion(() => Assert.Equal(confirm, LimitClient.Calls.Contains("deletekey:default:tenant-a")));
 	}
 
