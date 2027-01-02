@@ -81,7 +81,9 @@ public sealed class AffectedTestService
 			.SelectDetailedAsync(changeSet, cancellationToken)
 			.ConfigureAwait(false);
 		Dictionary<string, IReadOnlyList<string>> excluded = new(StringComparer.Ordinal);
-		SelectionResult selection = request.UseCoverageMap ? Narrow(detailed, request.Settings, excluded) : detailed.Selection;
+		SelectionResult selection = request.UseCoverageMap
+			? await NarrowAsync(detailed, request, excluded, cancellationToken).ConfigureAwait(false)
+			: detailed.Selection;
 		AffectedTestReport report = new()
 		{
 			Outcome = CheckOutcome.Clean,
@@ -179,16 +181,27 @@ public sealed class AffectedTestService
 	}
 
 	// Says for each project what its map decided, and collects the classes to leave out.
-	private static SelectionResult Narrow(
+	private static async Task<SelectionResult> NarrowAsync(
 		DetailedSelection detailed,
-		ExecutionSettings settings,
-		Dictionary<string, IReadOnlyList<string>> excluded)
+		AffectedTestRequest request,
+		Dictionary<string, IReadOnlyList<string>> excluded,
+		CancellationToken cancellationToken)
 	{
+		ExecutionSettings settings = request.Settings;
 		SelectionResult selection = detailed.Selection;
 		if (selection.SelectedAllReason is not null)
 		{
 			return selection;
 		}
+
+		// Only a map makes the base worth reading.
+		CoverageMapStore store = new(detailed.Root);
+		IEnumerable<string> mapped = selection.Projects
+			.Where(project => store.Load(project.ProjectPath, settings.Configuration) is not null)
+			.SelectMany(project => detailed.Reaching.GetValueOrDefault(project.ProjectPath) ?? []);
+		Dictionary<string, string> baseline = await BaselineSurfaces
+			.ReadAsync(detailed.Root, request.BaseRef ?? "HEAD", mapped, cancellationToken)
+			.ConfigureAwait(false);
 
 		List<SelectedProject> projects = [];
 		Dictionary<string, CoverageInput> known = new(StringComparer.Ordinal);
@@ -201,6 +214,7 @@ public sealed class AffectedTestService
 				project.ProjectPath,
 				settings.Configuration,
 				changed,
+				baseline,
 				settings.IrrelevantFiles,
 				known);
 			if (narrowing.Excluded.Count > 0)

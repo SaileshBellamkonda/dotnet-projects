@@ -34,7 +34,8 @@ internal sealed record CoverageMap
 /// </summary>
 /// <param name="Hash">The hash of the content.</param>
 /// <param name="Surface">The hash of the C# declarations without member bodies, or <see langword="null"/> when a change of the file cannot be narrowed.</param>
-internal sealed record CoverageInput(string Hash, string? Surface);
+/// <param name="Hides">Whether the file can keep members that are declared in other files out of the coverage report.</param>
+internal sealed record CoverageInput(string Hash, string? Surface, bool Hides = false);
 
 /// <summary>
 /// The JSON metadata of the map.

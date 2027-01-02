@@ -70,8 +70,17 @@ whole project runs when:
 - there is no map, or the project cannot be mapped (not xUnit v3, or without `Microsoft.Testing.Extensions.CodeCoverage`);
 - a file of the project or of what it references differs from the map and is not part of the change;
 - a changed file reaching the project is not in the map, is of the test project itself or is a declared input;
-- a changed C# file differs in more than member bodies and comments, has `#if` code, or keeps members out of coverage;
+- a changed file belongs to a project that runs at build time, such as a source generator or an analyzer, or to what it
+  references;
+- a changed C# file differs from its content at the base of the change (`--base`, else `HEAD`), or from the map, in more
+  than member bodies and comments, has `#if` code, or keeps members out of coverage;
+- another file of the changed file's project keeps members out of coverage for it: an attribute on a part of a partial
+  type, on the assembly or module, or under an alias;
 - the selection was widened to every test project, or the project sets `AgentDotNetAlwaysRun`.
+
+A map can be built with the change already in place, so declarations are always compared with the base too. A project
+runs at build time when it is referenced with `OutputItemType` or `ReferenceOutputAssembly="false"`, or sets
+`IsRoslynComponent`.
 
 A class always runs when its mapping run failed or skipped a test, covered no file outside the test project, or executed
 a file that starts a process, fills a container image or mount, or loads or enumerates the types of an assembly. Code in
@@ -85,5 +94,6 @@ workspace, such as a wrapper of a container engine command line, can say so; its
 ```
 
 What the map cannot see stays a risk, so CI keeps running the full suite: a process started inside a package, reflection
-through a container or a serializer, and files read from disk without an `AgentDotNetInput`. A collection or assembly
+through a container or a serializer, files read from disk without an `AgentDotNetInput`, a generator or build tool that
+is not a project reference, and coverage attributes that a generator adds to a partial type. A collection or assembly
 fixture starts whenever one of its classes runs, and an assembly fixture on every run.

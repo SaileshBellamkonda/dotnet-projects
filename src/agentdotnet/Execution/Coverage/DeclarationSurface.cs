@@ -55,6 +55,25 @@ internal static partial class DeclarationSurface
 		return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(surface.ToString())));
 	}
 
+	/// <summary>
+	/// Determines whether a file can keep members that other files declare out of the coverage report: it names such an
+	/// attribute for a part of a type, for a whole assembly or module, or under an alias.
+	/// </summary>
+	public static bool HidesElsewhere(string file, string source)
+	{
+		if (!Unreported().IsMatch(source))
+		{
+			return false;
+		}
+
+		return Path.GetExtension(file).Equals(".cs", StringComparison.OrdinalIgnoreCase)
+			? Spreading().IsMatch(source)
+			: source.Contains("AssemblyAttribute", StringComparison.OrdinalIgnoreCase);
+	}
+
+	[GeneratedRegex(@"\bpartial\b|\[\s*(assembly|module)\s*:|\busing\s+\w+\s*=", RegexOptions.ExplicitCapture, 1000)]
+	private static partial Regex Spreading();
+
 	private static IEnumerable<SyntaxNode> Bodies(SyntaxNode node)
 	{
 		SyntaxNode?[] bodies = node switch

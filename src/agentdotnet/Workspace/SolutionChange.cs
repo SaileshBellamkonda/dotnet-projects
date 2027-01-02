@@ -7,6 +7,7 @@ using System.Security.Cryptography;
 using System.Text;
 
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Text;
 
 namespace GoldBull.AgentDotNet.Workspace;
@@ -22,6 +23,8 @@ internal sealed record FileChange(string Path, SourceText Before, SourceText Aft
 internal sealed class SolutionChange
 {
 	private const int PREVIEW_ID_LENGTH = 16;
+
+	private static readonly string[] _generatedSuffixes = [".designer.cs", ".generated.cs", ".g.cs", ".g.i.cs"];
 
 	private SolutionChange(Solution changed, IReadOnlyList<FileChange> files)
 	{
@@ -48,6 +51,7 @@ internal sealed class SolutionChange
 		Dictionary<string, (SourceText Before, HashSet<TextChange> Changes)> files = new(SolutionLoader.PathComparer);
 		foreach (DocumentId id in changed.GetChanges(original).GetProjectChanges().SelectMany(static project => project.GetChangedDocuments()))
 		{
+			// A changed document is in both solutions.
 			Document before = original.GetDocument(id)!;
 			Document after = changed.GetDocument(id)!;
 			SourceText oldText = await before.GetTextAsync(cancellationToken).ConfigureAwait(false);
@@ -62,9 +66,9 @@ internal sealed class SolutionChange
 				return (null, $"It would change '{before.FilePath ?? before.Name}', which is outside the workspace.");
 			}
 
-			if (IsGenerated(root, path))
+			if (IsGenerated(root, path, oldText))
 			{
-				return (null, $"It would change the generated file '{Path.GetRelativePath(root, path)}', which the next build writes again.");
+				return (null, $"It would change the generated file '{Path.GetRelativePath(root, path)}', which its generator writes again.");
 			}
 
 			if (!files.TryGetValue(path, out (SourceText Before, HashSet<TextChange> Changes) file))
@@ -111,6 +115,7 @@ internal sealed class SolutionChange
 		foreach (ProjectId id in AffectedProjects(original, Files.SelectMany(static file => file.Documents).Select(static document => document.ProjectId)))
 		{
 			Dictionary<(string Id, string File), int> known = [];
+			// The change adds and removes no project.
 			foreach (Diagnostic diagnostic in await ErrorsAsync(original.GetProject(id)!, cancellationToken).ConfigureAwait(false))
 			{
 				(string, string) key = (diagnostic.Id, diagnostic.Location.GetLineSpan().Path ?? string.Empty);
@@ -205,12 +210,13 @@ internal sealed class SolutionChange
 	}
 
 	/// <summary>
-	/// Writes the new texts, in the encoding of each file, and only when every file is still as it was loaded.
+	/// Writes the new texts, in the encoding of each file, and only when every file is still as it was loaded and can be
+	/// written. A write that fails is undone.
 	/// </summary>
-	/// <returns>Why nothing was written, or <see langword="null"/>.</returns>
+	/// <returns>Why the change was not written, with the files that are left changed if any, or <see langword="null"/>.</returns>
 	public async Task<string?> WriteAsync(CancellationToken cancellationToken)
 	{
-		List<(string Path, byte[] Content)> writes = [];
+		List<(string Path, byte[] Old, byte[] Content)> writes = [];
 		foreach (FileChange file in Files)
 		{
 			byte[] bytes = await File.ReadAllBytesAsync(file.Path, cancellationToken).ConfigureAwait(false);
@@ -231,16 +237,57 @@ internal sealed class SolutionChange
 				return $"'{file.Path}' changed since it was loaded.";
 			}
 
-			writes.Add((file.Path, [.. bytes.AsSpan(0, preamble), .. encoding.GetBytes(file.After.ToString())]));
+			writes.Add((file.Path, bytes, [.. bytes.AsSpan(0, preamble), .. encoding.GetBytes(file.After.ToString())]));
+		}
+
+		// A read-only or locked file is found before the first one is written.
+		foreach ((string path, _, _) in writes)
+		{
+			try
+			{
+				using FileStream probe = new(path, FileMode.Open, FileAccess.Write, FileShare.Read);
+			}
+			catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+			{
+				return $"'{path}' cannot be written, so nothing was written: {exception.Message}";
+			}
 		}
 
 		// Not cancellable, so that a cancellation does not leave a part of the change.
-		foreach ((string path, byte[] content) in writes)
+		for (int index = 0; index < writes.Count; index++)
 		{
-			await File.WriteAllBytesAsync(path, content, CancellationToken.None).ConfigureAwait(false);
+			try
+			{
+				await File.WriteAllBytesAsync(writes[index].Path, writes[index].Content, CancellationToken.None).ConfigureAwait(false);
+			}
+			catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+			{
+				string[] left = await RestoreAsync(writes.Take(index + 1)).ConfigureAwait(false);
+				string state = left.Length == 0 ? "the files were put back" : $"these files are left changed: '{string.Join("', '", left)}'";
+				return $"'{writes[index].Path}' could not be written, and {state}: {exception.Message}";
+			}
 		}
 
 		return null;
+	}
+
+	// Gets the files that could not be given their old content again.
+	private static async Task<string[]> RestoreAsync(IEnumerable<(string Path, byte[] Old, byte[] Content)> writes)
+	{
+		List<string> left = [];
+		foreach ((string path, byte[] old, _) in writes)
+		{
+			try
+			{
+				await File.WriteAllBytesAsync(path, old, CancellationToken.None).ConfigureAwait(false);
+			}
+			catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+			{
+				left.Add(path);
+			}
+		}
+
+		return [.. left];
 	}
 
 	private static Encoding DetectEncoding(byte[] bytes)
@@ -267,8 +314,20 @@ internal sealed class SolutionChange
 			.Where(static diagnostic => diagnostic.DefaultSeverity == DiagnosticSeverity.Error) ?? [];
 	}
 
-	private static bool IsGenerated(string root, string path) =>
-		Path.GetRelativePath(root, path)
+	// Below obj, or checked in and marked as generated by its name or by the comment at its top.
+	private static bool IsGenerated(string root, string path, SourceText text)
+	{
+		if (Path.GetRelativePath(root, path)
 			.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
-			.Contains("obj", StringComparer.OrdinalIgnoreCase);
+			.Contains("obj", StringComparer.OrdinalIgnoreCase))
+		{
+			return true;
+		}
+
+		string name = Path.GetFileName(path);
+		return _generatedSuffixes.Any(suffix => name.EndsWith(suffix, StringComparison.OrdinalIgnoreCase))
+			|| CSharpSyntaxTree.ParseText(text).GetRoot().GetLeadingTrivia()
+				.Any(static trivia => trivia.ToString().Contains("<auto-generated", StringComparison.OrdinalIgnoreCase)
+					|| trivia.ToString().Contains("<autogenerated", StringComparison.OrdinalIgnoreCase));
+	}
 }

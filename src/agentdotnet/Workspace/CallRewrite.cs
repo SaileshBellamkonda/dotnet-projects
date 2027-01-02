@@ -26,11 +26,15 @@ internal static class CallRewrite
 	/// <param name="method">The method the call binds to, which is the reduced one for an extension call on a value.</param>
 	/// <param name="entries">The wanted parameters.</param>
 	/// <param name="ordinals">For each entry the old position of its parameter, or -1 for a new one.</param>
+	/// <param name="model">The semantic model of the document of the call.</param>
+	/// <param name="cancellationToken">A <see cref="CancellationToken"/> to observe while binding.</param>
 	public static (IReadOnlyList<ArgumentSlot> Slots, string? Refusal) Plan(
 		InvocationExpressionSyntax call,
 		IMethodSymbol method,
 		IReadOnlyList<ParameterEntry> entries,
-		IReadOnlyList<int> ordinals)
+		IReadOnlyList<int> ordinals,
+		SemanticModel model,
+		CancellationToken cancellationToken = default)
 	{
 		int offset = method.ReducedFrom is null ? 0 : 1;
 		SeparatedSyntaxList<ArgumentSyntax> arguments = call.ArgumentList.Arguments;
@@ -51,7 +55,7 @@ internal static class CallRewrite
 
 		for (int index = 0; index < arguments.Count; index++)
 		{
-			if (!ordinals.Contains(bound[index]) && HasEffect(arguments[index].Expression))
+			if (!ordinals.Contains(bound[index]) && HasEffect(arguments[index].Expression, model, cancellationToken))
 			{
 				return ([], "a removed argument does something when it is evaluated");
 			}
@@ -89,7 +93,7 @@ internal static class CallRewrite
 
 		int[] order = [.. slots.Where(static slot => slot.Old is not null).Select(static slot => slot.Old!.Value)];
 		bool moved = order.Zip(order.Skip(1)).Any(static pair => pair.First > pair.Second);
-		return moved && order.Any(index => HasEffect(arguments[index].Expression))
+		return moved && order.Any(index => HasEffect(arguments[index].Expression, model, cancellationToken))
 			? ([], "the new order would change the order in which arguments with effects are evaluated")
 			: (slots, null);
 	}
@@ -152,13 +156,57 @@ internal static class CallRewrite
 	private static IdentifierNameSyntax Identifier(string name) =>
 		SyntaxFactory.IdentifierName(SyntaxFacts.GetKeywordKind(name) == SyntaxKind.None ? name : "@" + name);
 
-	// A lambda is not run where it is passed.
-	private static bool HasEffect(ExpressionSyntax expression) =>
-		expression.DescendantNodesAndSelf(static node => node is not AnonymousFunctionExpressionSyntax).Any(static node => node
-			is InvocationExpressionSyntax { Expression: not IdentifierNameSyntax { Identifier.ValueText: "nameof" } }
-			or BaseObjectCreationExpressionSyntax
-			or AssignmentExpressionSyntax
-			or AwaitExpressionSyntax
-			|| node.Kind() is SyntaxKind.PreIncrementExpression or SyntaxKind.PreDecrementExpression
-				or SyntaxKind.PostIncrementExpression or SyntaxKind.PostDecrementExpression);
+	// Only what is known to evaluate to the same and to do nothing else has no effect; whatever is not listed may run code
+	// or throw, such as a property, an indexer, a cast of a reference or a user-defined operator.
+	private static bool HasEffect(ExpressionSyntax expression, SemanticModel model, CancellationToken cancellationToken)
+	{
+		if (model.GetConversion(expression, cancellationToken).IsUserDefined)
+		{
+			return true;
+		}
+
+		return expression switch
+		{
+			// A lambda is not run where it is passed.
+			LiteralExpressionSyntax or AnonymousFunctionExpressionSyntax or TypeOfExpressionSyntax or DefaultExpressionSyntax
+				or ThisExpressionSyntax or BaseExpressionSyntax or PredefinedTypeSyntax => false,
+			InvocationExpressionSyntax { Expression: IdentifierNameSyntax { Identifier.ValueText: "nameof" } } => !IsConstant(expression),
+			SimpleNameSyntax => !IsStorage(expression),
+			MemberAccessExpressionSyntax access => !IsStorage(access) || HasEffect(access.Expression, model, cancellationToken),
+			ParenthesizedExpressionSyntax inner => Evaluates(inner.Expression),
+			CastExpressionSyntax cast => !IsSafeCast(cast) || Evaluates(cast.Expression),
+			PrefixUnaryExpressionSyntax unary => !IsBuiltIn(unary)
+				|| unary.Kind() is SyntaxKind.PreIncrementExpression or SyntaxKind.PreDecrementExpression
+				|| Evaluates(unary.Operand),
+			BinaryExpressionSyntax binary => !(IsBuiltIn(binary) || binary.IsKind(SyntaxKind.CoalesceExpression))
+				|| Evaluates(binary.Left)
+				|| Evaluates(binary.Right),
+			ConditionalExpressionSyntax choice => Evaluates(choice.Condition) || Evaluates(choice.WhenTrue) || Evaluates(choice.WhenFalse),
+			TupleExpressionSyntax tuple => tuple.Arguments.Any(argument => Evaluates(argument.Expression)),
+			CollectionExpressionSyntax collection => collection.Elements.Count > 0,
+			_ => !IsConstant(expression),
+		};
+
+		bool Evaluates(ExpressionSyntax part) => HasEffect(part, model, cancellationToken);
+
+		bool IsConstant(ExpressionSyntax part) => model.GetConstantValue(part, cancellationToken).HasValue;
+
+		bool IsStorage(ExpressionSyntax part) => model.GetSymbolInfo(part, cancellationToken).Symbol
+			is ILocalSymbol or IParameterSymbol or IFieldSymbol or IMethodSymbol or INamespaceOrTypeSymbol;
+
+		bool IsBuiltIn(ExpressionSyntax part) =>
+			model.GetSymbolInfo(part, cancellationToken).Symbol is null or IMethodSymbol { MethodKind: MethodKind.BuiltinOperator };
+
+		// An explicit reference conversion and an unboxing can throw.
+		bool IsSafeCast(CastExpressionSyntax cast)
+		{
+			if (model.GetTypeInfo(cast.Type, cancellationToken).Type is not { } type)
+			{
+				return false;
+			}
+
+			Conversion conversion = model.ClassifyConversion(cast.Expression, type, isExplicitInSource: true);
+			return !conversion.IsUserDefined && (conversion.IsIdentity || conversion.IsImplicit || conversion.IsNumeric);
+		}
+	}
 }

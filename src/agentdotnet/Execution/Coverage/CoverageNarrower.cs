@@ -22,8 +22,8 @@ internal sealed record Narrowing(IReadOnlyList<string> Excluded, string? Note);
 /// <remarks>
 /// <para>
 /// Only classes that the map proves unrelated are left out, so a class it does not know always runs. The whole project
-/// runs when anything is in doubt: the map is stale, a changed file is of the test project, a declared input, not covered,
-/// or changed more than member bodies.
+/// runs when anything is in doubt: the map is stale, a changed file is of the test project, a declared input, of a
+/// project that runs at build time, not covered, or changed more than member bodies since the base of the change.
 /// </para>
 /// </remarks>
 internal static class CoverageNarrower
@@ -36,6 +36,10 @@ internal static class CoverageNarrower
 	/// <param name="project">The selected test project.</param>
 	/// <param name="configuration">The configuration of the run.</param>
 	/// <param name="changed">The changed files that reach the project, with full paths.</param>
+	/// <param name="baseline">
+	/// The declarations of the changed C# files as they are at the base of the change, by full path; see
+	/// <see cref="BaselineSurfaces"/>. A file that is not in it cannot be narrowed.
+	/// </param>
 	/// <param name="irrelevantFiles">The globs of the files that select nothing.</param>
 	/// <param name="known">Files read for another project of the same selection.</param>
 	public static Narrowing Narrow(
@@ -44,6 +48,7 @@ internal static class CoverageNarrower
 		string project,
 		string configuration,
 		IReadOnlyCollection<string> changed,
+		IReadOnlyDictionary<string, string> baseline,
 		IEnumerable<string> irrelevantFiles,
 		Dictionary<string, CoverageInput> known)
 	{
@@ -62,9 +67,19 @@ internal static class CoverageNarrower
 			return Whole("a file of the test project or a declared input changed");
 		}
 
+		// A generator or analyzer changes code that no test of it executes, and no map links that code back to it.
+		HashSet<string> buildTime = map.BuildTimeClosure(project);
+		if (changed.Any(file => map.FindOwners(file).Any(buildTime.Contains)))
+		{
+			return Whole("a file of a project that runs at build time changed");
+		}
+
 		Dictionary<string, CoverageInput> recorded = new(coverage.Inputs, PathResolver.Comparer);
 		Dictionary<string, string[]> files = new(coverage.Files, PathResolver.Comparer);
 		Dictionary<string, CoverageInput> current = CoverageInputs.Read(map, root, project, irrelevantFiles, known);
+		HashSet<string> hiding = new(
+			current.Where(static pair => pair.Value.Hides).SelectMany(pair => map.FindOwners(CoverageInputs.Full(root, pair.Key))),
+			PathResolver.Comparer);
 		HashSet<string> reaching = new(PathResolver.Comparer);
 		HashSet<string> covering = new(StringComparer.Ordinal);
 		foreach (string file in changed)
@@ -77,9 +92,15 @@ internal static class CoverageNarrower
 				return Whole($"{Text(root, file)} is not covered by the map");
 			}
 
-			if (now.Surface is null || now.Surface != then.Surface)
+			// The map can have been built with the change in place, so the base of the change is compared too.
+			if (now.Surface is null || now.Surface != then.Surface || !baseline.TryGetValue(file, out string? before) || before != now.Surface)
 			{
-				return Whole($"{Text(root, file)} changed more than member bodies");
+				return Whole($"{Text(root, file)} changed more than member bodies, or cannot be compared with the base");
+			}
+
+			if (map.FindOwners(file).Any(hiding.Contains))
+			{
+				return Whole($"the project of {Text(root, file)} keeps members out of coverage from another file");
 			}
 
 			reaching.Add(name);

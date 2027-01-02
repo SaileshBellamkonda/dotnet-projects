@@ -132,7 +132,7 @@ internal sealed class SignatureRewriter
 			}
 		}
 
-		await MarkSiblingCallsAsync(method, methods, seen, cancellationToken).ConfigureAwait(false);
+		await MarkOtherUsesAsync(methods, cancellationToken).ConfigureAwait(false);
 		return null;
 	}
 
@@ -151,6 +151,7 @@ internal sealed class SignatureRewriter
 				return $"'{method.ToDisplayString()}' has a declaration that cannot be rewritten.";
 			}
 
+			// A document of the solution that holds a declaration has a semantic model.
 			SemanticModel model = (await document.GetSemanticModelAsync(cancellationToken).ConfigureAwait(false))!;
 			foreach (IdentifierNameSyntax name in declaration.DescendantNodes().OfType<IdentifierNameSyntax>())
 			{
@@ -189,6 +190,7 @@ internal sealed class SignatureRewriter
 
 	private async Task<string?> PlanUseAsync(ReferenceLocation location, CancellationToken cancellationToken)
 	{
+		// The documents are C#, so they have a syntax root and a semantic model.
 		SyntaxNode root = (await location.Document.GetSyntaxRootAsync(cancellationToken).ConfigureAwait(false))!;
 		SyntaxNode node = root.FindNode(location.Location.SourceSpan, findInsideTrivia: true, getInnermostNodeForTie: true);
 		string place = Place(node);
@@ -235,7 +237,7 @@ internal sealed class SignatureRewriter
 			return $"The call at {place} does not bind to one method.";
 		}
 
-		(IReadOnlyList<ArgumentSlot> slots, string? refusal) = CallRewrite.Plan(call, bound, _entries, _ordinals);
+		(IReadOnlyList<ArgumentSlot> slots, string? refusal) = CallRewrite.Plan(call, bound, _entries, _ordinals, model, cancellationToken);
 		if (refusal is not null)
 		{
 			return $"The call at {place} cannot be rewritten: {refusal}.";
@@ -246,40 +248,47 @@ internal sealed class SignatureRewriter
 		return null;
 	}
 
-	// A call of another overload may bind differently once the parameters changed, without an error.
-	private async Task MarkSiblingCallsAsync(
-		IMethodSymbol method,
-		IReadOnlyList<IMethodSymbol> family,
-		HashSet<(DocumentId, int)> seen,
-		CancellationToken cancellationToken)
+	// A use of another method of the same name may bind to a changed one afterwards, without an error: an overload, one of a
+	// derived type or an extension. So each such name is marked with the method it binds to.
+	private async Task MarkOtherUsesAsync(IReadOnlyList<IMethodSymbol> family, CancellationToken cancellationToken)
 	{
-		List<IMethodSymbol> siblings = [];
-		for (INamedTypeSymbol? type = method.ContainingType; type is not null; type = type.BaseType)
+		HashSet<string> names = new(
+			family.Select(static member => member.ExplicitInterfaceImplementations is [var face, ..] ? face.Name : member.Name),
+			StringComparer.Ordinal);
+		HashSet<string> own = new(family.Select(static member => Identify(member)), StringComparer.Ordinal);
+		IEnumerable<ProjectId> declaring = family
+			.SelectMany(static member => member.DeclaringSyntaxReferences)
+			.Select(reference => _solution.GetDocument(reference.SyntaxTree)?.Project.Id)
+			.OfType<ProjectId>();
+		foreach (Document document in SolutionChange.AffectedProjects(_solution, declaring).SelectMany(id => _solution.GetProject(id)!.Documents))
 		{
-			siblings.AddRange(type.GetMembers(method.Name).OfType<IMethodSymbol>()
-				.Where(candidate => candidate.Locations.Any(static location => location.IsInSource)
-					&& !family.Contains(candidate, SymbolEqualityComparer.Default)));
-		}
-
-		foreach (IMethodSymbol sibling in siblings)
-		{
-			if (sibling.GetDocumentationCommentId() is not { } id)
+			if (await document.GetSyntaxRootAsync(cancellationToken).ConfigureAwait(false) is not { } root)
 			{
 				continue;
 			}
 
-			foreach (ReferenceLocation location in await FindReferencesAsync(sibling, cancellationToken).ConfigureAwait(false))
+			SimpleNameSyntax[] uses = [.. root.DescendantNodes().OfType<SimpleNameSyntax>().Where(name => names.Contains(name.Identifier.ValueText))];
+			if (uses.Length == 0 || await document.GetSemanticModelAsync(cancellationToken).ConfigureAwait(false) is not { } model)
 			{
-				SyntaxNode root = (await location.Document.GetSyntaxRootAsync(cancellationToken).ConfigureAwait(false))!;
-				SyntaxNode node = root.FindNode(location.Location.SourceSpan, getInnermostNodeForTie: true);
-				if (node.AncestorsAndSelf().OfType<InvocationExpressionSyntax>().FirstOrDefault() is { } call
-					&& call.Expression.Span.Contains(node.Span)
-					&& seen.Add((location.Document.Id, location.Location.SourceSpan.Start)))
+				continue;
+			}
+
+			foreach (SimpleNameSyntax use in uses)
+			{
+				if (model.GetSymbolInfo(use, cancellationToken).Symbol is IMethodSymbol bound && Identify(bound) is var id && !own.Contains(id))
 				{
-					Add(location.Document.Id, call, current => current.WithAdditionalAnnotations(new SyntaxAnnotation(KEEPS, id)));
+					Add(document.Id, use, current => current.WithAdditionalAnnotations(new SyntaxAnnotation(KEEPS, id)));
 				}
 			}
 		}
+	}
+
+	private static string Identify(IMethodSymbol method)
+	{
+		IMethodSymbol definition = (method.ReducedFrom ?? method).OriginalDefinition;
+
+		// A local function has no documentation id.
+		return definition.GetDocumentationCommentId() ?? definition.ToDisplayString();
 	}
 
 	private async Task<IReadOnlyList<ReferenceLocation>> FindReferencesAsync(ISymbol symbol, CancellationToken cancellationToken)
@@ -307,6 +316,7 @@ internal sealed class SignatureRewriter
 		Solution changed = _solution;
 		foreach ((DocumentId id, Dictionary<SyntaxNode, Func<SyntaxNode, SyntaxNode>> edits) in _edits)
 		{
+			// Every edit was planned on a document of this solution.
 			SyntaxNode root = (await _solution.GetDocument(id)!.GetSyntaxRootAsync(cancellationToken).ConfigureAwait(false))!;
 			changed = changed.WithDocumentSyntaxRoot(id, root.ReplaceNodes(edits.Keys, (original, rewritten) => edits[original](rewritten)));
 		}
@@ -318,10 +328,11 @@ internal sealed class SignatureRewriter
 	{
 		foreach (DocumentId id in _edits.Keys)
 		{
+			// Replacing nodes removes no document.
 			Document document = changed.GetDocument(id)!;
 			SyntaxNode root = (await document.GetSyntaxRootAsync(cancellationToken).ConfigureAwait(false))!;
 			SemanticModel model = (await document.GetSemanticModelAsync(cancellationToken).ConfigureAwait(false))!;
-			foreach (SyntaxNode node in root.DescendantNodes().OfType<InvocationExpressionSyntax>()
+			foreach (SyntaxNode node in root.DescendantNodes()
 				.Where(static node => node.HasAnnotations(CALL) || node.HasAnnotations(KEEPS)))
 			{
 				// A call that no longer binds is a compile error, which is reported with its message.
@@ -333,7 +344,7 @@ internal sealed class SignatureRewriter
 				IMethodSymbol definition = (bound.ReducedFrom ?? bound).OriginalDefinition;
 				bool kept = node.HasAnnotations(CALL)
 					? definition.DeclaringSyntaxReferences.Any(reference => reference.GetSyntax(cancellationToken).HasAnnotation(_target))
-					: node.GetAnnotations(KEEPS).Any(annotation => annotation.Data == definition.GetDocumentationCommentId());
+					: node.GetAnnotations(KEEPS).Any(annotation => annotation.Data == Identify(bound));
 				if (!kept)
 				{
 					return $"A call at {Place(node)} would then call '{definition.ToDisplayString()}' instead.";

@@ -8,6 +8,7 @@ using System.Text.Json;
 
 using GoldBull.AgentDotNet.Execution.Changes;
 using GoldBull.AgentDotNet.Execution.Check;
+using GoldBull.AgentDotNet.Execution.Coverage;
 using GoldBull.AgentDotNet.Execution.Diagnostics;
 using GoldBull.AgentDotNet.Execution.Processes;
 using GoldBull.AgentDotNet.Execution.Projects;
@@ -88,6 +89,13 @@ public sealed class MutantCheck
 			};
 		}
 
+		// The tool rewrites assemblies on disk, so no test run, build of a check or coverage map may be beside it.
+		using IDisposable? held = new CoverageMapStore(root).Lock(exclusive: true);
+		if (held is null)
+		{
+			return NotRun("Tests of this workspace are running, or the lock below obj/agentdotnet cannot be made, so no mutant was tested.", root);
+		}
+
 		string state = Path.Join(request.StateFolder ?? CheckService.DefaultStateFolder(solution, request.Settings.Configuration), "mutants");
 		List<MutantProjectResult> results = [];
 		foreach ((string project, string[] files) in changed)
@@ -151,12 +159,12 @@ public sealed class MutantCheck
 				};
 			}
 
-			(int tested, IReadOnlyList<string> survivors, bool pending) = StrykerReportReader.Read(
+			(int tested, IReadOnlyList<string> survivors, bool incomplete) = StrykerReportReader.Read(
 				await File.ReadAllBytesAsync(report, cancellationToken).ConfigureAwait(false),
 				root);
 
 			// A survivor counts whatever else happened; without one, only a complete run with a mutant is clean.
-			(CheckOutcome outcome, string? detail) = (survivors.Count, exitCode, pending, tested) switch
+			(CheckOutcome outcome, string? detail) = (survivors.Count, exitCode, incomplete, tested) switch
 			{
 				( > 0, _, _, _) => (CheckOutcome.Findings, (string?)null),
 				(_, not 0, _, _) => (CheckOutcome.NotRun, "The mutation tool failed; see the log."),

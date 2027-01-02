@@ -7,6 +7,7 @@ using System.Text.Json;
 
 using GoldBull.AgentDotNet.Execution.Changes;
 using GoldBull.AgentDotNet.Execution.Check;
+using GoldBull.AgentDotNet.Execution.Coverage;
 using GoldBull.AgentDotNet.Execution.Diagnostics;
 using GoldBull.AgentDotNet.Execution.Processes;
 using GoldBull.AgentDotNet.Execution.Projects;
@@ -18,7 +19,8 @@ namespace GoldBull.AgentDotNet.Execution.Optional;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The libraries that own a changed file are compared, or every library when a build-wide file changed. Each is built as
+/// The libraries that own a changed file are compared, or every library when a build-wide file changed. A project that
+/// was a library at the baseline and is none any more counts as a break. Each is built as
 /// it is in the workspace and as it was at the baseline, in a temporary clone below the state folder, and the two
 /// assemblies of every target framework are given to the <c>apicompat</c> tool. Builds and the tool run behind the
 /// command prefix and under the parallelism cap.
@@ -66,10 +68,14 @@ public sealed class ApiCheck
 		ProjectMap map = ProjectMap.Load(solution, root, cancellationToken);
 		AffectedProjects affected = map.Analyze(changes.Files);
 		bool everything = changes.Files.Any(static change => BuildWideFiles.Contains(change.Path));
+		// Only its project file or an import can have made a library a test project, so source changes alone cannot.
 		string[] candidates =
 		[
-			.. (everything ? map.Projects : affected.Projects.Where(static project => project.IsOwner).Select(static project => project.ProjectPath))
-				.Where(project => !map.IsTestProject(project))
+			.. (everything
+					? map.Projects
+					: affected.Projects
+						.Where(project => project.IsOwner && (!map.IsTestProject(project.ProjectPath) || project.ChangedFiles.Any(static file => !IsSourceFile(file))))
+						.Select(static project => project.ProjectPath))
 				.Order(StringComparer.Ordinal),
 		];
 		string[] removed =
@@ -97,6 +103,14 @@ public sealed class ApiCheck
 		if (checkout is null)
 		{
 			return NotRun(request, failure!, root);
+		}
+
+		// The build writes outputs that a mutation run or a coverage map must not rewrite meanwhile.
+		using IDisposable? held = new CoverageMapStore(root).Lock(exclusive: false);
+		if (held is null)
+		{
+			checkout.Dispose();
+			return NotRun(request, "A mutation run or a coverage map is rewriting build outputs, or the lock below obj/agentdotnet cannot be made, so no API was compared.", root);
 		}
 
 		using (checkout)
@@ -140,15 +154,15 @@ public sealed class ApiCheck
 			return;
 		}
 
-		if (!current.IsLibrary)
-		{
-			return;
-		}
-
 		string previous = run.InBaseline(run.Changes
 			.FirstOrDefault(change => change.PreviousPath is not null && PathResolver.Comparer.Equals(change.Path, project))?.PreviousPath ?? project);
 		if (!File.Exists(previous))
 		{
+			if (!current.IsLibrary)
+			{
+				return;
+			}
+
 			results.Add(new ApiProjectResult { Project = project, Outcome = CheckOutcome.Clean, Detail = "The library is new, so it has no baseline." });
 			return;
 		}
@@ -157,6 +171,21 @@ public sealed class ApiCheck
 		if (baseline.Error is not null)
 		{
 			results.Add(new ApiProjectResult { Project = project, Outcome = CheckOutcome.Unknown, Detail = baseline.Error });
+			return;
+		}
+
+		if (!current.IsLibrary)
+		{
+			if (baseline.IsLibrary)
+			{
+				results.Add(new ApiProjectResult
+				{
+					Project = project,
+					Outcome = CheckOutcome.Findings,
+					Detail = "The project is no library any more, so its public API is gone.",
+				});
+			}
+
 			return;
 		}
 
@@ -261,6 +290,7 @@ public sealed class ApiCheck
 		try
 		{
 			using JsonDocument document = JsonDocument.Parse(await File.ReadAllBytesAsync(answer, cancellationToken).ConfigureAwait(false));
+			// A JSON null path fails the File.Exists check below.
 			string assembly = document.RootElement.GetProperty("Properties").GetProperty("TargetPath").GetString()!;
 			IEnumerable<string> folders = document.RootElement.GetProperty("Items").GetProperty("ReferencePath").EnumerateArray()
 				.Select(static item => Path.GetDirectoryName(item.GetProperty("FullPath").GetString()))
@@ -275,6 +305,8 @@ public sealed class ApiCheck
 			return (null, "The answer of a build cannot be read, so nothing was compared.", log);
 		}
 	}
+
+	private static bool IsSourceFile(string path) => Path.GetExtension(path).Equals(".cs", StringComparison.OrdinalIgnoreCase);
 
 	private static bool IsProjectFile(string path) => Path.GetExtension(path).Equals(".csproj", StringComparison.OrdinalIgnoreCase);
 

@@ -77,6 +77,19 @@ public sealed class ApiCheckTests : IAsyncLifetime
 		Assert.DoesNotContain(Directory.EnumerateFileSystemEntries(Path.Join(_state, "api")), static entry => Path.GetFileName(entry) != "logs");
 	}
 
+	[Theory]
+	[InlineData("<OutputType>Exe</OutputType>")]
+	[InlineData("<IsTestProject>true</IsTestProject>")]
+	public async Task RunAsync_LibraryThatIsNoneAnyMore_IsABreak(string property)
+	{
+		_repository.WriteFile($"""<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net10.0</TargetFramework>{property}</PropertyGroup></Project>""", "Lib", "Lib.csproj");
+
+		ApiCheckReport report = await RunAsync();
+
+		Assert.Equal(CheckOutcome.Findings, report.Outcome);
+		Assert.Contains("no library any more", Assert.Single(report.Projects).Detail, StringComparison.Ordinal);
+	}
+
 	[Fact]
 	public async Task RunAsync_NoChange_ComparesNothing()
 	{

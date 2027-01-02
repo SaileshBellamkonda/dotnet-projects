@@ -3,10 +3,10 @@
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // ----------------------------------------------------------------------------------
 
+using GoldBull.AgentDotNet.Execution.Diagnostics;
+
 using Microsoft.Build.Evaluation;
 using Microsoft.Build.Execution;
-
-using GoldBull.AgentDotNet.Execution.Diagnostics;
 
 namespace GoldBull.AgentDotNet.Execution.Optional;
 
@@ -15,6 +15,12 @@ namespace GoldBull.AgentDotNet.Execution.Optional;
 /// </summary>
 internal sealed record LibraryFacts(bool IsLibrary, IReadOnlyList<string> Frameworks, string? Error = null)
 {
+	// A baseline is not restored, so what these packages set is missing there; the reference itself tells.
+	private static readonly string[] _testPackages =
+	[
+		"Microsoft.NET.Test.Sdk", "MSTest", "TUnit", "xunit.v3", "xunit.v3.mtp-off", "xunit.v3.mtp-v1", "xunit.v3.mtp-v2",
+	];
+
 	public static LibraryFacts Read(string project)
 	{
 		try
@@ -27,8 +33,11 @@ internal sealed record LibraryFacts(bool IsLibrary, IReadOnlyList<string> Framew
 				frameworks = instance.GetPropertyValue("TargetFramework");
 			}
 
-			bool library = instance.GetPropertyValue("OutputType") is "" or "Library"
-				&& !instance.GetPropertyValue("IsTestProject").Equals("true", StringComparison.OrdinalIgnoreCase);
+			string declared = instance.GetPropertyValue("IsTestProject");
+			bool test = declared.Equals("true", StringComparison.OrdinalIgnoreCase)
+				|| (!declared.Equals("false", StringComparison.OrdinalIgnoreCase)
+					&& instance.GetItems("PackageReference").Any(static item => _testPackages.Contains(item.EvaluatedInclude, StringComparer.OrdinalIgnoreCase)));
+			bool library = !test && instance.GetPropertyValue("OutputType") is "" or "Library";
 			return new LibraryFacts(library, frameworks.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
 		}
 		catch (Exception exception) when (exception is not OperationCanceledException)

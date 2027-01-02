@@ -20,9 +20,9 @@ internal static class StrykerReportReader
 	/// <summary>
 	/// Reads a report.
 	/// </summary>
-	/// <returns>The number of tested mutants, the survivors in file and line order, and whether a mutant was left pending.</returns>
+	/// <returns>The number of tested mutants, the survivors in file and line order, and whether a mutant that should have run did not, such as one left pending or one whose test run crashed.</returns>
 	/// <exception cref="JsonException">Thrown when the text is not such a report.</exception>
-	public static (int Tested, IReadOnlyList<string> Survivors, bool Pending) Read(ReadOnlyMemory<byte> report, string workspaceRoot)
+	public static (int Tested, IReadOnlyList<string> Survivors, bool Incomplete) Read(ReadOnlyMemory<byte> report, string workspaceRoot)
 	{
 		using JsonDocument document = JsonDocument.Parse(report);
 		try
@@ -30,7 +30,7 @@ internal static class StrykerReportReader
 			JsonElement root = document.RootElement;
 			string projectRoot = root.TryGetProperty("projectRoot", out JsonElement folder) ? folder.GetString() ?? workspaceRoot : workspaceRoot;
 			int tested = 0;
-			bool pending = false;
+			bool incomplete = false;
 			List<(string File, int Line, string Text)> survivors = [];
 			foreach (JsonProperty file in root.GetProperty("files").EnumerateObject())
 			{
@@ -38,7 +38,8 @@ internal static class StrykerReportReader
 				foreach (JsonElement mutant in file.Value.GetProperty("mutants").EnumerateArray())
 				{
 					string? status = mutant.GetProperty("status").GetString();
-					pending |= status == "Pending";
+					// An ignored or uncompilable mutant was never to run; any other status leaves the result open.
+					incomplete |= status is not ("Killed" or "Timeout" or "Survived" or "NoCoverage" or "Ignored" or "CompileError");
 					if (status is not ("Killed" or "Timeout" or "Survived" or "NoCoverage"))
 					{
 						continue;
@@ -56,7 +57,7 @@ internal static class StrykerReportReader
 			return (
 				tested,
 				[.. survivors.OrderBy(static s => s.File, StringComparer.Ordinal).ThenBy(static s => s.Line).Select(static s => s.Text)],
-				pending);
+				incomplete);
 		}
 		catch (Exception exception) when (exception is KeyNotFoundException or InvalidOperationException or FormatException or ArgumentException)
 		{

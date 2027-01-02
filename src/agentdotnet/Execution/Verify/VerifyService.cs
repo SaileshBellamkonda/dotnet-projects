@@ -7,6 +7,7 @@ using System.Globalization;
 
 using GoldBull.AgentDotNet.Execution.Changes;
 using GoldBull.AgentDotNet.Execution.Check;
+using GoldBull.AgentDotNet.Execution.Coverage;
 using GoldBull.AgentDotNet.Execution.Diagnostics;
 using GoldBull.AgentDotNet.Execution.Projects;
 using GoldBull.AgentDotNet.Execution.Testing;
@@ -153,6 +154,13 @@ public sealed class VerifyService
 		}
 
 		string state = Path.Join(request.StateFolder ?? CheckService.DefaultStateFolder(root, request.Settings.Configuration), "verify");
+		// A mutation run or a coverage map rewrites the assemblies these tests load.
+		using IDisposable? held = new CoverageMapStore(root).Lock(exclusive: false);
+		if (held is null)
+		{
+			return NotRun("A mutation run or a coverage map is rewriting build outputs, or the lock below obj/agentdotnet cannot be made, so no test was run.", root);
+		}
+
 		List<VerifyProjectResult> results = [];
 		for (int index = 0; index < projects.Count; index++)
 		{

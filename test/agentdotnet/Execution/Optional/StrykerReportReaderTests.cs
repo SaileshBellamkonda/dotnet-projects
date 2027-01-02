@@ -27,13 +27,29 @@ public sealed class StrykerReportReaderTests
 			]}}}
 			""";
 
-		(int tested, IReadOnlyList<string> survivors, bool pending) = StrykerReportReader.Read(Encoding.UTF8.GetBytes(report), root);
+		(int tested, IReadOnlyList<string> survivors, bool incomplete) = StrykerReportReader.Read(Encoding.UTF8.GetBytes(report), root);
 
 		Assert.Equal(3, tested);
-		Assert.False(pending);
+		Assert.False(incomplete);
 		Assert.Equal(
 			["Lib/Calc.cs:2 Block removal mutation: {} (no test runs it)", "Lib/Calc.cs:3 Arithmetic mutation: a - b"],
 			survivors);
+	}
+
+	[Theory]
+	[InlineData("Pending")]
+	[InlineData("RuntimeError")]
+	[InlineData("SomethingNew")]
+	public void Read_MutantThatDidNotRun_IsIncomplete(string status)
+	{
+		string report = """
+			{"files":{"Lib/Calc.cs":{"mutants":[{"mutatorName":"Arithmetic mutation","status":"Killed"},{"mutatorName":"Arithmetic mutation","status":"STATUS"}]}}}
+			""".Replace("STATUS", status, StringComparison.Ordinal);
+
+		(int tested, _, bool incomplete) = StrykerReportReader.Read(Encoding.UTF8.GetBytes(report), Path.GetTempPath());
+
+		Assert.Equal(1, tested);
+		Assert.True(incomplete);
 	}
 
 	[Theory]

@@ -47,10 +47,9 @@ internal static class CoverageInputs
 			if (known is null || !known.TryGetValue(file, out CoverageInput? input))
 			{
 				byte[] content = File.ReadAllBytes(file);
-				string? surface = file.EndsWith(".cs", StringComparison.OrdinalIgnoreCase)
-					? DeclarationSurface.Hash(Encoding.UTF8.GetString(content))
-					: null;
-				input = new CoverageInput(Convert.ToHexString(SHA256.HashData(content)), surface);
+				string text = Encoding.UTF8.GetString(content);
+				string? surface = file.EndsWith(".cs", StringComparison.OrdinalIgnoreCase) ? DeclarationSurface.Hash(text) : null;
+				input = new CoverageInput(Convert.ToHexString(SHA256.HashData(content)), surface, DeclarationSurface.HidesElsewhere(file, text));
 				known?.Add(file, input);
 			}
 

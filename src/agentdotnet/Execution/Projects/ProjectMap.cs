@@ -47,6 +47,7 @@ public sealed class ProjectMap
 	private readonly HashSet<string> _built = new(PathResolver.Comparer);
 	private readonly HashSet<string> _alwaysRun = new(PathResolver.Comparer);
 	private readonly HashSet<string> _trustsChildren = new(PathResolver.Comparer);
+	private readonly HashSet<string> _buildTools = new(PathResolver.Comparer);
 	private readonly Dictionary<string, HashSet<string>> _inputs = new(PathResolver.Comparer);
 	private readonly List<(string Project, IMSBuildGlob Glob)> _inputGlobs = [];
 	private readonly List<(string Project, bool Compiled, IMSBuildGlob Glob)> _itemGlobs = [];
@@ -202,6 +203,21 @@ public sealed class ProjectMap
 		}
 
 		return closure;
+	}
+
+	/// <summary>
+	/// Gets the projects of a project's references that run at build time, such as source generators and analyzers, and
+	/// what they reference.
+	/// </summary>
+	internal HashSet<string> BuildTimeClosure(string project)
+	{
+		HashSet<string> found = new(PathResolver.Comparer);
+		foreach (string tool in ReferenceClosure(project).Where(_buildTools.Contains))
+		{
+			found.UnionWith(ReferenceClosure(tool));
+		}
+
+		return found;
 	}
 
 	/// <summary>Gets the files that some of the projects own.</summary>
@@ -529,6 +545,10 @@ public sealed class ProjectMap
 			Link(_owners, project, project);
 			AddTestFacts(project, instance);
 			AddInputs(project, instance, resolver);
+			if (string.Equals(instance.GetPropertyValue("IsRoslynComponent"), bool.TrueString, StringComparison.OrdinalIgnoreCase))
+			{
+				_ = _buildTools.Add(project);
+			}
 
 			IEnumerable<string> files = instance.ImportPaths.Concat(
 				_itemTypes.SelectMany(instance.GetItems).Select(static item => item.GetMetadataValue("FullPath")));
@@ -545,6 +565,13 @@ public sealed class ProjectMap
 				if (!PathResolver.Comparer.Equals(referenced, project))
 				{
 					Link(_dependants, referenced, project);
+				}
+
+				// An output that is not referenced as an assembly is used by the build itself.
+				if (reference.GetMetadataValue("OutputItemType").Length > 0
+					|| string.Equals(reference.GetMetadataValue("ReferenceOutputAssembly"), bool.FalseString, StringComparison.OrdinalIgnoreCase))
+				{
+					_ = _buildTools.Add(referenced);
 				}
 			}
 		}
